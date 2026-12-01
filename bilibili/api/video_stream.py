@@ -22,6 +22,7 @@ import aiohttp
 
 from core.exceptions import BilibiliAPIError, InvalidResponseError, NetworkError
 from core.logger import get_logger
+from core.net_guard import host_allowed, is_blocked_ip, is_ip_literal
 
 logger = get_logger(__name__)
 
@@ -43,33 +44,14 @@ _MAX_SUBTITLE_BYTES = 5 * 1024 * 1024
 _MAX_DANMAKU_BYTES = 20 * 1024 * 1024
 
 
-def _is_blocked_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    """判断 IP 是否为私网、环回、链路本地、未指定或保留地址。"""
-    if ip_obj.version == 6 and ip_obj.ipv4_mapped is not None:
-        return _is_blocked_ip(ip_obj.ipv4_mapped)
-    return bool(
-        ip_obj.is_private
-        or ip_obj.is_loopback
-        or ip_obj.is_link_local
-        or ip_obj.is_multicast
-        or ip_obj.is_reserved
-        or ip_obj.is_unspecified
-    )
-
-
-def _is_ip_literal(hostname: str) -> bool:
-    """主机名是否为 IPv4/IPv6 字面量（含 zone id 写法）。"""
-    try:
-        ipaddress.ip_address(hostname.split("%", 1)[0])
-    except ValueError:
-        return False
-    return True
+# 私网判定与 IP 字面量判定与站外热榜共用 core.net_guard，保持同一口径。
+_is_blocked_ip = is_blocked_ip
+_is_ip_literal = is_ip_literal
 
 
 def is_allowed_cdn_host(hostname: str) -> bool:
     """主机名是否严格命中 B站媒体 CDN 后缀白名单。"""
-    host = (hostname or "").strip().lower().rstrip(".")
-    return any(host == suffix or host.endswith("." + suffix) for suffix in _ALLOWED_CDN_SUFFIXES)
+    return host_allowed(hostname, _ALLOWED_CDN_SUFFIXES)
 
 
 async def _validate_bili_cdn_url(url: str) -> str:

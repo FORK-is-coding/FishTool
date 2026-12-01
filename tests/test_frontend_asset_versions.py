@@ -101,6 +101,9 @@ NEW_DARK = {"js": ("app.theme.js",)}
 BUMPED_VIDEO_1201 = {"js": ("app.core.js",)}
 NEW_VIDEO_ANALYSIS = {"js": ("app.video_analysis.js",), "css": ("style.video_analysis.css",)}
 
+# 10 创作工作台 PR：只新增独立资源，页码由新脚本自行注册，不改 app.core.js 等既有资源的 ?v=。
+NEW_CREATOR_LAB = {"js": ("app.creator_lab.js",), "css": ("style.creator_lab.css",)}
+
 
 def _versions(kind: str) -> dict:
     """返回 index.html 中 /static/<kind>/* 的 ?v= 版本号映射。"""
@@ -294,6 +297,17 @@ def test_video_analysis_new_assets_have_version() -> None:
     assert html.index("/static/js/app.ui.js") < html.index("/static/js/app.video_analysis.js")
 
 
+def test_creator_lab_new_assets_have_version() -> None:
+    """创作工作台新增脚本 / 样式表各引用一次，?v= 以 creator 开头；样式表在 style.intro.css 之前，脚本在 app.ui.js 之后。"""
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    for kind, names in NEW_CREATOR_LAB.items():
+        for name in names:
+            match = re.search(rf"/static/{kind}/{re.escape(name)}\?v=([\w-]+)", html)
+            assert match and match.group(1).startswith("creator"), name
+    assert html.index("style.creator_lab.css") < html.index("style.intro.css")
+    assert html.index("/static/js/app.ui.js") < html.index("/static/js/app.creator_lab.js")
+
+
 def test_patrol_assets_have_version() -> None:
     html = INDEX_HTML.read_text(encoding="utf-8")
     for kind, names in (("js", NEW_PATROL["js"]), ("css", NEW_PATROL["css"])):
@@ -310,10 +324,11 @@ def test_each_asset_is_referenced_once() -> None:
             + BUMPED_SEMANTIC["js"] + BUMPED_V030["js"] + BUMPED_V031["js"] + BUMPED_FIX_1107["js"]
             + BUMPED_DARK["js"]
             + ("app.comment.semantic.js",) + NEW_PATROL["js"] + NEW_DARK["js"]
-            + NEW_VIDEO_ANALYSIS["js"]),
+            + NEW_VIDEO_ANALYSIS["js"] + NEW_CREATOR_LAB["js"]),
         ("css", BUMPED_1030["css"] + BUMPED_UI_1101["css"] + BUMPED_V029["css"]
             + BUMPED_DARK["css"]
-            + ("style.comment.semantic.css",) + NEW_PATROL["css"] + NEW_VIDEO_ANALYSIS["css"]),
+            + ("style.comment.semantic.css",) + NEW_PATROL["css"] + NEW_VIDEO_ANALYSIS["css"]
+            + NEW_CREATOR_LAB["css"]),
     )
     for kind, names in groups:
         for name in set(names):

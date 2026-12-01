@@ -527,6 +527,11 @@ class ConfigManager:
                 "enabled": True,
                 "ffmpeg_path": "",
             },
+
+            # 10 创作工作台（站外热点雷达 / 多视频横向对比 / 创作 Brief）
+            "creator_lab": {
+                "enabled": True,
+            },
             
             # 爬虫配置
             "crawler": {
