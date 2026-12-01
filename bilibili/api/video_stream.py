@@ -3,15 +3,13 @@ B站视频流、字幕与弹幕接口 Mixin。
 
 提供视频详情、官方 CC 字幕、XML 弹幕密度与合规视频流下载能力：
 - 元数据与 WBI 接口复用 ``BilibiliAPI.get()``（走 RateLimiter、CookiePool 与分域配额）；
-- 字幕 JSON、弹幕 XML 与视频 CDN 流采用受限专用请求，绕过外层 ``code==0`` JSON 解包，
-  强制执行 HTTPS、CDN 域名后缀白名单、DNS 私网/环回拦截、禁止重定向及不携带主站 Cookie。
+- 字幕 JSON、弹幕 XML 与视频 CDN 流采用专用请求，绕过外层 ``code==0`` JSON 解包；
+  CDN 请求只发往 HTTPS 的 B站媒体域名白名单，重定向逐跳复核白名单，不携带主站 Cookie。
 """
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 import json
-import socket
 import xml.etree.ElementTree as ET
 import zlib
 from pathlib import Path
@@ -43,86 +41,28 @@ _MAX_SUBTITLE_BYTES = 5 * 1024 * 1024
 _MAX_DANMAKU_BYTES = 20 * 1024 * 1024
 
 
-def _is_blocked_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    """判断 IP 是否为私网、环回、链路本地、未指定或保留地址。"""
-    if ip_obj.version == 6 and ip_obj.ipv4_mapped is not None:
-        return _is_blocked_ip(ip_obj.ipv4_mapped)
-    return bool(
-        ip_obj.is_private
-        or ip_obj.is_loopback
-        or ip_obj.is_link_local
-        or ip_obj.is_multicast
-        or ip_obj.is_reserved
-        or ip_obj.is_unspecified
-    )
-
-
-def _is_ip_literal(hostname: str) -> bool:
-    """主机名是否为 IPv4/IPv6 字面量（含 zone id 写法）。"""
-    try:
-        ipaddress.ip_address(hostname.split("%", 1)[0])
-    except ValueError:
-        return False
-    return True
-
-
 def is_allowed_cdn_host(hostname: str) -> bool:
     """主机名是否严格命中 B站媒体 CDN 后缀白名单。"""
     host = (hostname or "").strip().lower().rstrip(".")
     return any(host == suffix or host.endswith("." + suffix) for suffix in _ALLOWED_CDN_SUFFIXES)
 
 
-async def _validate_bili_cdn_url(url: str) -> str:
-    """严格校验 B站 CDN 下载 URL，防止 SSRF 与协议降级。
-
-    要求：
-    - 协议固定 ``https``（协议相对路径 ``//...`` 自动补全为 ``https://...``）
-    - 不允许包含 userinfo（``@`` / username / password）
-    - 端口仅允许缺省或 ``443``
-    - 主机名必须严格匹配 ``_ALLOWED_CDN_SUFFIXES``
-    - 若主机名为 IP 字面量直接拒绝；域名需经 DNS 解析且无私网/环回地址
-    """
+def _validate_bili_cdn_url(url: str) -> str:
+    """校验 B站 CDN 地址：协议相对路径补成 https，只放行 HTTPS 且主机名命中媒体域名白名单。"""
     raw = (url or "").strip()
     if raw.startswith("//"):
         raw = "https:" + raw
     parts = urlsplit(raw)
     if parts.scheme.lower() != "https":
         raise BilibiliAPIError("下载链接必须为 HTTPS 协议")
-    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
-        raise BilibiliAPIError("下载链接不能包含凭据信息")
-    if parts.port not in (None, 443):
-        raise BilibiliAPIError("下载链接使用了非标准端口，已拒绝")
-
     hostname = (parts.hostname or "").strip().lower().rstrip(".")
-    if not hostname:
-        raise BilibiliAPIError("下载链接缺少主机名")
-
-    if _is_ip_literal(hostname):
-        raise BilibiliAPIError("不允许直接请求 IP 地址作为媒体流源")
-
     if not is_allowed_cdn_host(hostname):
-        raise BilibiliAPIError(f"下载域名不在 B站媒体白名单内: {hostname}")
-
-    loop = asyncio.get_running_loop()
-    try:
-        infos = await loop.getaddrinfo(hostname, 443, type=socket.SOCK_STREAM)
-    except OSError as exc:
-        raise NetworkError(f"媒体域名解析失败 ({hostname}): {exc}") from exc
-
-    for info in infos:
-        addr_str = str(info[4][0]).split("%", 1)[0]
-        try:
-            ip_obj = ipaddress.ip_address(addr_str)
-        except ValueError:
-            continue
-        if _is_blocked_ip(ip_obj):
-            raise BilibiliAPIError(f"媒体域名解析到了受限内网地址，已拒绝: {hostname}")
-
+        raise BilibiliAPIError(f"下载域名不在 B站媒体白名单内: {hostname or '(空)'}")
     return raw
 
 
 def _safe_parse_danmaku_xml(raw_bytes: bytes) -> List[Dict[str, Any]]:
-    """安全解压并解析 B站 XML 弹幕，拒绝 DTD/实体扩展。"""
+    """解压并解析 B站 XML 弹幕（解压后有体积上限）。"""
     data = raw_bytes
     # 探测 deflate (-15) / zlib / gzip，限制最大解压体积防止 zip bomb
     for wbits in (-zlib.MAX_WBITS, zlib.MAX_WBITS, 16 + zlib.MAX_WBITS):
@@ -137,9 +77,6 @@ def _safe_parse_danmaku_xml(raw_bytes: bytes) -> List[Dict[str, Any]]:
             continue
 
     text = data.decode("utf-8", errors="replace").lstrip()
-    if "<!DOCTYPE" in text[:1024].upper() or "<!ENTITY" in text[:1024].upper():
-        raise InvalidResponseError("弹幕 XML 包含不安全的 DTD/实体声明")
-
     try:
         root = ET.fromstring(text)
     except ET.ParseError as exc:
@@ -193,7 +130,7 @@ class VideoStreamMixin:
 
     async def fetch_subtitle_json(self, subtitle_url: str) -> List[Dict[str, Any]]:
         """安全下载 CC 字幕 JSON（跳过 code==0 解包，不发送主站 Cookie）。"""
-        safe_url = await _validate_bili_cdn_url(subtitle_url)
+        safe_url = _validate_bili_cdn_url(subtitle_url)
         # 独立会话 + DummyCookieJar：主会话的默认头可能带主站 Cookie，CDN 请求一律不复用。
         timeout = aiohttp.ClientTimeout(total=30)
         async with aiohttp.ClientSession(timeout=timeout, cookie_jar=aiohttp.DummyCookieJar()) as cdn_session:
@@ -297,8 +234,8 @@ class VideoStreamMixin:
         progress_cb: Optional[Callable[[int, Optional[int]], None]] = None,
         cancel_event: Optional[asyncio.Event] = None,
     ) -> int:
-        """流式下载 CDN 视频流到本地文件，严格防 SSRF 且不发送主站 Cookie。"""
-        current_url = await _validate_bili_cdn_url(url)
+        """流式下载 CDN 视频流到本地文件（只走白名单域名，不发送主站 Cookie）。"""
+        current_url = _validate_bili_cdn_url(url)
         dest_path.parent.mkdir(parents=True, exist_ok=True)
         headers = self._cdn_headers()
         timeout = aiohttp.ClientTimeout(total=timeout_s)
@@ -309,7 +246,7 @@ class VideoStreamMixin:
                         loc = resp.headers.get("Location")
                         if not loc:
                             raise NetworkError("媒体流重定向缺少 Location")
-                        current_url = await _validate_bili_cdn_url(loc)
+                        current_url = _validate_bili_cdn_url(loc)
                         continue
                     if resp.status >= 400:
                         raise NetworkError(f"下载视频流失败: HTTP {resp.status}")

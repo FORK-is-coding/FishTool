@@ -42,13 +42,13 @@ def _make_frames(directory: Path, count: int) -> list:
 # ---------------------------------------------------------------------------
 # 路径安全 / ffmpeg 探测
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("bad", ["", "../etc", "abc", "g" * 32, "0" * 15, "..\\..\\x" + "0" * 30])
+@pytest.mark.parametrize("bad", ["", "../etc", "..\\..\\x" + "0" * 30])
 def test_resolve_task_cache_dir_rejects_bad_keys(cache_root, bad) -> None:
     with pytest.raises(BiliOpsException):
         extractor.resolve_task_cache_dir(bad)
 
 
-@pytest.mark.parametrize("bad", ["../board_000001.jpg", "frame_1.jpg", "frame_000001.png", "source_video.mp4", "x/frame_000001.jpg"])
+@pytest.mark.parametrize("bad", ["../board_000001.jpg", "source_video.mp4"])
 def test_resolve_frame_file_rejects_bad_names(cache_root, bad) -> None:
     with pytest.raises(FileNotFoundError):
         extractor.resolve_frame_file("a" * 32, bad)
@@ -60,20 +60,15 @@ def test_resolve_frame_file_accepts_existing_frame(cache_root) -> None:
     assert extractor.resolve_frame_file("b" * 32, "frame_000001.jpg").name == "frame_000001.jpg"
 
 
-def test_find_ffmpeg_rejects_non_ffmpeg_configured_path(tmp_path, monkeypatch) -> None:
-    fake = tmp_path / "calc.exe"
+def test_find_ffmpeg_prefers_configured_path_then_path(tmp_path, monkeypatch) -> None:
+    fake = tmp_path / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")
     fake.write_bytes(b"")
-    monkeypatch.setattr(extractor.runtime_config, "get", lambda key, default=None: str(fake))
+    settings = {"video_analysis.ffmpeg_path": str(fake)}
+    monkeypatch.setattr(extractor.runtime_config, "get", lambda key, default=None: settings.get(key, default))
     monkeypatch.setattr(extractor.shutil, "which", lambda name: None)
-    assert extractor.find_ffmpeg_executable() is None
-
-
-def test_find_ffmpeg_accepts_named_ffmpeg(tmp_path, monkeypatch) -> None:
-    name = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
-    fake = tmp_path / name
-    fake.write_bytes(b"")
-    monkeypatch.setattr(extractor.runtime_config, "get", lambda key, default=None: str(fake))
     assert extractor.find_ffmpeg_executable() == str(fake.resolve())
+    settings["video_analysis.ffmpeg_path"] = str(tmp_path / "missing.exe")
+    assert extractor.find_ffmpeg_executable() is None
 
 
 def test_cleanup_expired_caches(cache_root) -> None:

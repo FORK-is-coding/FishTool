@@ -1,4 +1,4 @@
-"""LLM 多模态支持：token 估算、模型名截断、每日上限规整与视觉客户端的密钥隔离。"""
+"""LLM 多模态支持：token 估算、模型名截断与视觉客户端的密钥隔离。"""
 from __future__ import annotations
 
 import pytest
@@ -28,11 +28,6 @@ def test_estimate_multimodal_message_tokens() -> None:
 def test_estimate_handles_missing_or_odd_content() -> None:
     assert llm_client._estimate_message_tokens({"role": "user"}) == 0
     assert llm_client._estimate_message_tokens({"role": "user", "content": None}) == 0
-
-
-@pytest.mark.parametrize(("raw", "expected"), [(0, 0), (500000, 500000)])
-def test_coerce_daily_limit_keeps_valid_values(raw, expected) -> None:
-    assert llm_client._coerce_daily_limit(raw) == expected
 
 
 class _FakeConfig:

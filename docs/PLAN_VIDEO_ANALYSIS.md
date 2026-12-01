@@ -32,9 +32,9 @@
 1. **SSRF 严防死守**：
    - 用户输入仅接受经 `bilibili/link.py` `require_bvid` / `coerce_bvid` 提取的 `bvid`；
    - B站 CDN 下载链接（字幕 JSON、播放流 MP4/DASH）必须通过统一 URL 安全校验：
-     - `scheme == "https"`；无 `username/password`；`port in (None, 443)`；
+     - `scheme == "https"`；
      - 域名白名单严格后缀匹配（`hdslb.com`、`bilivideo.com`、`bilivideo.cn`、`biliapi.net`、`szbdyd.com`、`akamaized.net`）；
-     - 下载前执行 DNS 解析校验，拒绝任何私网/环回/link-local/多播/未指定 IP；
+     - 地址来自 B站接口返回、域名已白名单，不再做 DNS 私网判定（开代理 fake-ip 时会把正常 CDN 解析到 198.18/15 而误拦）；
      - 请求显式设置 `allow_redirects=False`（或每一跳重定向重跑完整校验），且**流下载绝不携带主站 `Cookie`**（仅带 `Referer: https://www.bilibili.com/` 与 `User-Agent`）；
      - 限制流下载最大字节数（默认 `400MB`）与超时（`120s`）。
    - 视觉模型独立配置 `llm.vision_api_base` / `llm.vision_api_key`：
@@ -42,16 +42,16 @@
      - `vision_api_key` 走 `save_secret('llm_vision_api_key')` 加密存储并在 `GET /api/config/` 与 `GET /api/config/llm` 统一脱敏；
      - 若配置了 `vision_api_base` 但未配置 `vision_api_key`，**严禁**把主 `llm_api_key` 发往 `vision_api_base`；探测模型列表复用 `_validate_models_url` + `_reject_blocked_resolution` + `follow_redirects=False`。
 2. **ffmpeg 命令安全**：
-   - `ffmpeg` 路径仅允许通过 `shutil.which("ffmpeg")` 或受保护配置文件读取且必须为存在的 `ffmpeg(.exe)` 可执行文件；
+   - `ffmpeg` 路径取受保护配置 `video_analysis.ffmpeg_path`（必须是存在的文件，不能经 `PUT /api/config/` 写入），否则 `shutil.which("ffmpeg")`；
    - 使用 `asyncio.create_subprocess_exec` 参数列表调用（禁止 `shell=True`），输入输出全部传绝对路径；设置子进程超时（如 `180s`），任务取消时 `proc.kill()` + `await proc.wait()` 回收进程。
 3. **本机单用户鉴权与防路径穿越**：
    - 前端复用 `/api/comment/semantic/local-token` 获取 `X-Local-Token`（与 AstrBot `proxy.py` 已有 `TOKEN_PATHS` 兼容）；
    - 所有读接口（含 `GET /capabilities`、`GET /history`、`GET /frames/{task_key}/{frame_name}`、`GET /history/{task_key}/export`）挂 `Depends(require_local_read)`；所有写接口（创建任务、取消、删除、规则增删）挂 `Depends(require_local_write)`；
-   - `frames` 读取严格正则校验 `task_key`（32 位 hex）与 `frame_name`（`^(?:frame|board)_\d{6}\.jpg$`），返回 `X-Content-Type-Options: nosniff`；
+   - `frames` 读取由 extractor 严格正则校验 `task_key`（hex）与 `frame_name`（`^(?:frame|board)_\d{6}\.jpg$`）；
    - 删除缓存目录前严格校验 `target.resolve().is_relative_to(cache_root.resolve())` 且 `target != cache_root.resolve()`。
    - 导出文件名过滤 Windows 非法字符 `[\\/:*?"<>|]`。
 4. **XML 弹幕安全**：
-   - 使用 `zlib` 兼容 raw deflate / gzip 解压后，使用 `defusedxml` 或禁用实体扩展的安全解析方式（禁止外部实体/DTD），仅提取 `<d p="...">text</d>` 的时间偏移与文本。
+   - 使用 `zlib` 兼容 raw deflate / gzip 解压（解压后 20MB 上限）后用标准库 ElementTree 解析（不取外部实体，Python 3.11+ 自带的 expat 已限制实体膨胀），仅提取 `<d p="...">text</d>` 的时间偏移与文本。
 5. **Prompt 注入隔离与 Token 预算闸门**：
    - 标题、简介、Tag、弹幕、CC 字幕及花字均为不可信外部数据，统一包进 `DATA_JSON` 并声明忽略内部一切指令；
    - 视觉调用**批间串行执行**（防止并发击穿 `LLMClient` 软每日限额），每批落库 `checkpoint`；
@@ -75,7 +75,7 @@
   - `fetch_subtitle_json(subtitle_url)`：独立 aiohttp 请求（校验白名单域名 + https + 禁重定向 + 不带 Cookie），直接返回 `json['body']`（跳过 `code==0` 解包）；
   - `get_video_danmaku(cid)`：独立 aiohttp 请求 `/x/v1/dm/list.so?oid={cid}`（走 `RateLimiter` 与错误码检测，解压 raw deflate/gzip XML，安全解析 `<d>` 节点按 5 秒桶聚合高能密度与代表弹幕）；
   - `get_video_playurl(bvid, cid, qn=64)`：调用 `self.get('/x/player/wbi/playurl', params={'bvid': bvid, 'cid': cid, 'qn': qn, 'fnval': 1}, need_sign=True)`；若无 `durl` 则降级 `fnval=16` 取 `dash.video` 最小清晰度流；
-  - `download_stream_to_file(url, dest_path, max_bytes=400*1024*1024, progress_cb=...)`：校验 CDN 白名单 + DNS 非私网 + `allow_redirects=False`（最多安全跟踪 3 跳同白名单重定向）+ 无主站 Cookie + 流式落盘校验总字节数。
+  - `download_stream_to_file(url, dest_path, max_bytes=400*1024*1024, progress_cb=...)`：校验 CDN 白名单 + `allow_redirects=False`（最多安全跟踪 3 跳同白名单重定向）+ 无主站 Cookie + 流式落盘校验总字节数。
 
 ### 4.3 数据库模型与迁移（`core/database/models_video_analysis.py`）
 - `VideoAnalysisTask`（表 `video_analysis_tasks`）：`task_key`、`bvid`、`page_num`、`source_url`、`title`、`author`、`mid`、`duration`、`cover`、`rule_key`、`fps`、`max_duration_s`、`status`、`progress`、`stage_message`、`data_adequacy`、`metadata_json`、`timeline_json`、`report_markdown`、`replication_json`、`frames_dir`、`frame_count`、`storyboard_count`、`token_used`、`error`、`created_at`、`updated_at`、`completed_at`。
@@ -106,8 +106,8 @@
 
 ## 5. 测试与验收计划
 1. `tests/test_llm_multimodal.py`：多模态 `content` list 的 token 估算与 `vision_model` 路由测试。
-2. `tests/test_bilibili_video_stream.py`：SSRF 白名单、userinfo 拦截、重定向拦截、Cookie 不泄露给 CDN、deflate XML 弹幕解析、无 Cookie 降级、字节上限保护。
+2. `tests/test_bilibili_video_stream.py`：CDN 域名白名单、重定向拦截、Cookie 不泄露给 CDN、deflate XML 弹幕解析、无 Cookie 降级、字节上限保护。
 3. `tests/test_video_analyzer_service.py`：Mock ffmpeg 抽帧 + 2×2 故事板拼图（含尾页不足 4 帧）、两阶段 LLM 拆解、VLM 不支持图片自动降级、取消与超时清理、路径穿越防护。
 4. `tests/test_web_video_analysis.py`：`local_guard` 读写鉴权（缺 token 403）、503 未装配契约、任务创建/轮询/取消/历史删除/帧图读取安全正则。
-5. `tests/test_frontend_video_analysis.py`：Node VM 沙箱验证 `app.video_analysis.js` XSS 转义、时间戳锚点跳转、`X-Local-Token` 请求头与 ES2019 语法。
+5. `tests/test_frontend_video_analysis.py`：Node VM 沙箱验证 `app.video_analysis.js` XSS 转义、时间戳锚点跳转、`X-Local-Token` 请求头（CSS / JS 兼容语法由仓库级 `test_frontend_qtwebengine_compat.py`、`test_frontend_flex_gap_fallback.py` 统一扫描）。
 6. 全量门禁：`python tools/check_exception_handling.py` + `pytest tests/ -q`（包含 `test_frontend_asset_versions.py`、`test_frontend_xss_contract.py`、`test_frontend_qtwebengine_compat.py`、`test_frontend_flex_gap_fallback.py`、`test_frontend_intro.py`、`test_desktop_ui_theme.py`、`test_docs_consistency.py`）。

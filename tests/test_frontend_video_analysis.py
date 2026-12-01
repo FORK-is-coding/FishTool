@@ -1,6 +1,8 @@
-"""09 视频拆解前端契约：ES2019 语法、无内联事件、报告 Markdown 安全渲染、写请求带 X-Local-Token、页面接线。
+"""09 视频拆解前端契约：无内联事件、报告 Markdown 安全渲染、写请求带 X-Local-Token、页面接线。
 
 前端没有 JS 测试框架，按仓库惯例：静态断言 + 有 node 时在 vm 沙箱里执行真实脚本。
+CSS 的 flex gap / inset / :is() 等兼容约束由仓库级 test_frontend_flex_gap_fallback、
+test_frontend_qtwebengine_compat 统一扫描，这里不重复。
 """
 from __future__ import annotations
 
@@ -14,19 +16,9 @@ import pytest
 
 _ROOT = Path(__file__).resolve().parents[1]
 _JS_DIR = _ROOT / "web" / "frontend" / "static" / "js"
-_CSS = _ROOT / "web" / "frontend" / "static" / "css" / "style.video_analysis.css"
 _JS = _JS_DIR / "app.video_analysis.js"
 _CORE = _JS_DIR / "app.core.js"
 _INDEX = _ROOT / "web" / "frontend" / "templates" / "index.html"
-
-_ES2020_RULES = {
-    "可选链 ?.": re.compile(r"\?\.(?!\d)"),
-    "空值合并 ??": re.compile(r"\?\?"),
-    "逻辑赋值 ||=": re.compile(r"\|\|="),
-    "逻辑赋值 &&=": re.compile(r"&&="),
-    "Array.at": re.compile(r"\.at\("),
-    "String.replaceAll": re.compile(r"\.replaceAll\("),
-}
 
 
 def _strip_comments(text: str) -> str:
@@ -34,25 +26,10 @@ def _strip_comments(text: str) -> str:
     return re.sub(r"(^|[^:'\"`\\])//[^\n]*", r"\1", text)
 
 
-def test_script_uses_es2019_only() -> None:
-    text = _strip_comments(_JS.read_text(encoding="utf-8"))
-    hits = [label for label, pattern in _ES2020_RULES.items() if pattern.search(text)]
-    assert hits == [], hits
-
-
 def test_script_has_no_inline_handlers_or_native_dialogs() -> None:
     text = _JS.read_text(encoding="utf-8")
     assert not re.search(r"\bon[a-z]+=\"", text), "动态 HTML 不写内联事件，改用 data-va-* 委托"
     assert not re.search(r"(?<![\w.])(?:window\.)?(?:confirm|alert|prompt)\s*\(", _strip_comments(text))
-
-
-def test_stylesheet_avoids_flex_gap_and_unsupported_syntax() -> None:
-    css = re.sub(r"/\*.*?\*/", "", _CSS.read_text(encoding="utf-8"), flags=re.S)
-    assert not re.search(r"(?<![-\w])(?:row-|column-)?gap\s*:", css)
-    assert not re.search(r"(?<![-\w])inset\s*:", css)
-    assert ":is(" not in css and ":where(" not in css and ":focus-visible" not in css
-    # 颜色只用变量：不出现十六进制色值
-    assert not re.search(r"#[0-9a-fA-F]{3,8}\b", css)
 
 
 def test_page_wiring_in_index_and_core() -> None:
