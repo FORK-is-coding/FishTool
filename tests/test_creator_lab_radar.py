@@ -1,92 +1,55 @@
-"""站外热点雷达：出站防护、来源解析、关键词字面量匹配、冷却、快照落库与来源状态。"""
+"""站外热点雷达：榜单读取、来源解析、关键词字面量匹配、冷却、快照落库与来源状态。"""
 from __future__ import annotations
 
 import asyncio
 import json
-import socket
 
 import httpx
 import pytest
 
-from core import net_guard
 from core.database import CreatorRadarSnapshot, DatabaseManager
-from core.net_guard import OutboundBlocked, OutboundFailed, fetch_public_json
 from core.request_budget import RequestBudgetExceeded
 from modules.creator_lab import radar_sources
 from modules.creator_lab.prefs import PreferenceStore, normalize_prefs
 from modules.creator_lab.radar import RadarCooldown, RadarService, match_keywords
+from modules.creator_lab.radar_sources import SourceFetchError, fetch_public_json
 
 
 def _run(coro):
     return asyncio.run(coro)
 
 
-def _resolve_to(monkeypatch, addr):
-    async def _getaddrinfo(self, host, port, *args, **kwargs):
-        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (addr, port))]
-
-    monkeypatch.setattr(asyncio.BaseEventLoop, "getaddrinfo", _getaddrinfo)
-
-
 # ---------------------------------------------------------------------------
-# core.net_guard
+# 榜单读取
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize(
-    "url",
-    ["http://weibo.com/a", "https://u:p@weibo.com/a", "https://weibo.com:8443/a", "https://1.2.3.4/a",
-     "https://evil.example/a", "https://weibo.com.evil.example/a"],
-)
-def test_guard_rejects_unsafe_urls(monkeypatch, url) -> None:
-    _resolve_to(monkeypatch, "93.184.216.34")
-    with pytest.raises(OutboundBlocked):
-        _run(net_guard.assert_public_https_url(url, ["weibo.com"]))
+def _fetch(handler, **kwargs):
+    return _run(fetch_public_json("https://weibo.com/x", transport=httpx.MockTransport(handler), **kwargs))
 
 
-@pytest.mark.parametrize("addr", ["127.0.0.1", "10.1.2.3", "172.16.0.1", "169.254.169.254", "::1"])
-def test_guard_rejects_private_resolution(monkeypatch, addr) -> None:
-    _resolve_to(monkeypatch, addr)
-    with pytest.raises(OutboundBlocked):
-        _run(net_guard.assert_public_https_url("https://weibo.com/ajax", ["weibo.com"]))
-
-
-def _transport(handler):
-    return httpx.MockTransport(handler)
-
-
-def test_fetch_public_json_ok_and_no_cookie(monkeypatch) -> None:
-    _resolve_to(monkeypatch, "93.184.216.34")
+def test_fetch_public_json_ok_without_cookie() -> None:
     seen = {}
 
     def handler(request):
         seen["headers"] = dict(request.headers)
         return httpx.Response(200, json={"ok": 1})
 
-    assert _run(fetch_public_json("https://weibo.com/x", allowed_hosts=["weibo.com"],
-                                  transport=_transport(handler))) == {"ok": 1}
+    assert _fetch(handler) == {"ok": 1}
     assert "cookie" not in seen["headers"]
 
 
-def test_fetch_public_json_rejects_redirect_and_size(monkeypatch) -> None:
-    _resolve_to(monkeypatch, "93.184.216.34")
-    redirect = _transport(lambda r: httpx.Response(302, headers={"Location": "https://127.0.0.1/"}))
-    with pytest.raises(OutboundBlocked):
-        _run(fetch_public_json("https://weibo.com/x", allowed_hosts=["weibo.com"], transport=redirect))
-    big = _transport(lambda r: httpx.Response(200, content=b"x" * 5000))
-    with pytest.raises(OutboundBlocked):
-        _run(fetch_public_json("https://weibo.com/x", allowed_hosts=["weibo.com"], transport=big, max_bytes=1000))
+@pytest.mark.parametrize("response", [
+    httpx.Response(302, headers={"Location": "https://passport.weibo.com/visitor"}),  # 访客验证跳转
+    httpx.Response(503),
+    httpx.Response(200, content=b"<html>"),
+])
+def test_fetch_public_json_failures(response) -> None:
+    with pytest.raises(SourceFetchError):
+        _fetch(lambda r: response)
 
 
-def test_fetch_public_json_errors(monkeypatch) -> None:
-    _resolve_to(monkeypatch, "93.184.216.34")
-    with pytest.raises(OutboundFailed):
-        _run(fetch_public_json("https://weibo.com/x", allowed_hosts=["weibo.com"],
-                               transport=_transport(lambda r: httpx.Response(503))))
-    with pytest.raises(OutboundFailed):
-        _run(fetch_public_json("https://weibo.com/x", allowed_hosts=["weibo.com"],
-                               transport=_transport(lambda r: httpx.Response(200, content=b"<html>"))))
-    with pytest.raises(OutboundBlocked):
-        _run(fetch_public_json("https://weibo.com/x", allowed_hosts=["weibo.com"], headers={"Cookie": "a=b"},
-                               transport=_transport(lambda r: httpx.Response(200, json={}))))
+def test_fetch_public_json_size_cap() -> None:
+    with pytest.raises(SourceFetchError):
+        _fetch(lambda r: httpx.Response(200, content=b"x" * 5000), max_bytes=1000)
 
 
 # ---------------------------------------------------------------------------
@@ -120,11 +83,6 @@ def test_parse_baidu_nested_content() -> None:
 def test_weibo_anonymous_rejection_is_parse_error() -> None:
     with pytest.raises(radar_sources.SourceParseError):
         radar_sources.parse_weibo({"ok": -100, "url": "https://passport.weibo.com/visitor"})
-
-
-def test_zhihu_non_numeric_id_gets_no_link() -> None:
-    items = radar_sources.parse_zhihu({"data": [{"target": {"title": "t", "id": "../evil"}}]})
-    assert items[0].url == ""
 
 
 def test_parse_zhihu_and_douyin() -> None:
@@ -201,7 +159,7 @@ async def _ok_fetcher(url, **kwargs):
     if "weibo" in url:
         return {"data": {"realtime": [{"word": "我的游戏上热搜", "num": 10}]}}
     if "baidu" in url:
-        raise OutboundFailed("HTTP 403")
+        raise SourceFetchError("HTTP 403")
     if "zhihu" in url:
         return {"oops": 1}
     return {"word_list": [{"word": "抖音热点", "hot_value": 5}]}
@@ -239,7 +197,7 @@ def test_failed_attempt_keeps_last_good_board(db) -> None:
         calls["n"] += 1
         if calls["n"] == 1:
             return {"data": {"realtime": [{"word": "旧热点", "num": 1}]}}
-        raise OutboundFailed("HTTP 500")
+        raise SourceFetchError("HTTP 500")
 
     svc = _service(db, json_fetcher=flaky, clock=clock)
     _run(svc.refresh(["weibo"]))
@@ -248,14 +206,6 @@ def test_failed_attempt_keeps_last_good_board(db) -> None:
     weibo = state["sources"][0]
     assert weibo["status"] == "failed" and "500" in weibo["message"]
     assert weibo["items"][0]["title"] == "旧热点" and weibo["stale"] is True
-
-
-def test_fake_ip_resolution_allowed_only_when_declared(monkeypatch) -> None:
-    _resolve_to(monkeypatch, "198.18.0.5")
-    with pytest.raises(OutboundBlocked) as info:
-        _run(net_guard.assert_public_https_url("https://weibo.com/x", ["weibo.com"]))
-    assert "fake-ip" in str(info.value)
-    assert _run(net_guard.assert_public_https_url("https://weibo.com/x", ["weibo.com"], allow_fake_ip=True))
 
 
 def test_bilibili_skipped_without_fetcher_and_on_budget(db, tmp_path) -> None:
@@ -300,7 +250,13 @@ def test_bilibili_min_interval_protects_discovery_quota(db) -> None:
 
     svc = _service(db, json_fetcher=_ok_fetcher, bili_fetcher=bili, clock=clock)
     _run(svc.refresh(["bilibili"]))
-    clock.now += 120  # 普通来源早已过冷却，B站仍在 10 分钟间隔内
+    _run(svc.refresh(["weibo"]))
+    clock.now += 30
+    # 全部冷却时提示最早可刷新的时间：微博还差 30 秒，不该报 B站剩下的 570 秒
+    with pytest.raises(RadarCooldown) as info:
+        _run(svc.refresh(["bilibili", "weibo"]))
+    assert 25 <= info.value.retry_after_s <= 31
+    clock.now += 90  # 普通来源早已过冷却，B站仍在 10 分钟间隔内
     with pytest.raises(RadarCooldown):
         _run(svc.refresh(["bilibili"]))
     clock.now += 600

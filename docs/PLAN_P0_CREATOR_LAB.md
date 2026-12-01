@@ -37,14 +37,10 @@
 
 ## 3. 安全设计
 
-### 3.1 站外请求（`core/net_guard.py`）
-- 适配器写死 URL 与 `allowed_hosts`，用户不能传 URL。
-- `fetch_public_json`：仅 HTTPS、端口 443、无 userinfo、非 IP 字面量、域名白名单；DNS 解析后拒绝私网 / 环回 / link-local / 多播 / 保留地址。
-- `httpx.AsyncClient(follow_redirects=False, trust_env=False)`：3xx 失败；不走系统代理环境变量，DNS 校验的地址就是实际连接的地址。
-- 流式读取并计数解码后字节（含 gzip），先看 `Content-Length`，上限 2 MB；拒绝 `Cookie` / `Authorization` 请求头；可注入 `transport` 供测试。
-- 代理 fake-ip（198.18.0.0/15）：雷达的固定 URL 显式 `allow_fake_ip=True` 放行（HTTPS 证书校验仍生效）；其它调用默认拒绝并提示「请把该域名设为直连」。
-- 所有外链由服务端按关键词构造（微博搜索、百度搜索、知乎问题页、抖音搜索、B站搜索），不信任上游 `url` 字段；前端再过 `safeUrl()` 并加 `rel="noopener noreferrer"`。
-- `bilibili/api/video_stream.py` 的私网判定改为复用 `core.net_guard`（保留 `_is_blocked_ip` / `_is_ip_literal` 别名，PR 1 的 SSRF 测试不变且通过）。
+### 3.1 站外请求（`radar_sources.fetch_public_json`）
+- 适配器写死 HTTPS URL，用户不能传 URL，因此不做 DNS 私网判定（v2 曾做，开代理 fake-ip 时会误拦，且目标地址本就固定，已删除）。
+- 匿名请求、不带 Cookie；非 200（含 3xx 访客验证跳转）记为失败；流式计数，响应体上限 2 MB；可注入 `transport` 供测试。
+- 所有外链由服务端按关键词构造（微博搜索、百度搜索、知乎问题页、抖音搜索、B站搜索），不使用上游 `url` 字段；前端再过 `safeUrl()` 并加 `rel="noopener noreferrer"`。
 
 ### 3.2 配额
 - B站热搜复用 06 的 `fetch_hot_keywords + parse_hot_keywords` 与同一 API 单例，计入 `(no_cookie, discovery)`（budget.yaml 保底类别，与 06 常驻发现共用）。为不挤占 06：B站来源最小间隔 10 分钟，其它来源 60 秒。
@@ -73,9 +69,9 @@
 ## 5. 后端（`modules/creator_lab/`）
 
 ```
-common.py         INJECTION_GUARD、JSON 提取、截断、安全文件名、safe_http_url
+common.py         INJECTION_GUARD、JSON 提取、截断、安全文件名
 prefs.py          偏好规整（默认来源不含抖音）与读写
-radar_sources.py  四个外部适配器 + B站归一（纯函数解析，结构变化抛 SourceParseError）
+radar_sources.py  fetch_public_json + 四个外部适配器 + B站归一（纯函数解析，结构变化抛 SourceParseError）
 radar.py          RadarService：refresh / latest / get_item / suggest_angles
 comparison.py     build_matrix（纯函数）+ ComparisonService
 brief.py          BriefService：generate / update / save_to_topic_library / list / delete
@@ -106,9 +102,9 @@ brief.py          BriefService：generate / update / save_to_topic_library / lis
 | GET | `/radar` | read | 最新状态 + 命中 |
 | POST | `/radar/refresh` | write | 来源枚举校验；全部冷却 429 |
 | POST | `/radar/angles` | write | 借势角度；无 LLM 503 |
-| GET / POST | `/comparisons` | read / write | task_key 32 位 hex 校验 |
+| GET / POST | `/comparisons` | read / write | 2–6 条；任务存在与完成状态由服务查库判定 |
 | GET / DELETE | `/comparisons/{key}` | read / write | |
-| GET / POST | `/briefs` | read / write | source_ref 按类型白名单清洗 |
+| GET / POST | `/briefs` | read / write | 服务按 source_type 只读取所需键并查库，找不到 404 |
 | GET / PUT / DELETE | `/briefs/{key}` | read / write / write | PUT 带 `expected_revision`，冲突 409 |
 | POST | `/briefs/{key}/topic` | write | 幂等 |
 | GET | `/briefs/{key}/export` | read | Markdown，文件名过滤 Windows 非法字符 |
@@ -122,15 +118,15 @@ brief.py          BriefService：generate / update / save_to_topic_library / lis
 - 渲染：Markdown 先整体转义再受限替换；榜单标题、命中标题、AI 文本全部 `escapeHtml`；矮窗口（≤840px）侧栏可滚动。
 
 ## 8. 测试（均已实现）
-1. `test_creator_lab_radar.py`：net_guard（协议 / 凭据 / 端口 / IP / 白名单 / 私网 / fake-ip / 3xx / 体积 / 非 JSON / 凭据头）、四个解析器与结构变化、链接服务端构造、关键词字面量匹配、偏好规整、来源状态、默认不含抖音、失败保留旧榜单、部分冷却与全部冷却、B站 10 分钟间隔、配额耗尽 skipped、借势角度引用过滤。
+1. `test_creator_lab_radar.py`：榜单读取（不带 Cookie / 3xx / 非 200 / 非 JSON / 体积）、四个解析器与结构变化、链接服务端构造、关键词字面量匹配、偏好规整、来源状态、默认不含抖音、失败保留旧榜单、部分冷却与全部冷却、B站 10 分钟间隔、配额耗尽 skipped、借势角度引用过滤。
 2. `test_creator_lab_compare_brief.py`：矩阵名次 / 中位数 / 缺失、充分度规则、任务数量与状态校验、无 LLM / LLM 未配置降级、差异 BV 过滤、Brief 白名单、四种来源、模板兜底、revision 乐观锁、存入选题库幂等与 01 回读、Markdown 渲染。
-3. `test_web_creator_lab.py`：读写鉴权、跨站、404 开关、503、偏好与来源校验、429、LLM 错误码、对比与 Brief 路由、source_ref 清洗、导出文件名。
-4. `test_frontend_creator_lab.py`：ES2019、无内联事件 / 原生弹窗、CSS 约束、页面接线、node vm：Markdown 转义、页码注册与顶栏显示 10、第三方标题与 `javascript:` 链接不生效、失败来源如实显示、写请求带 token。
+3. `test_web_creator_lab.py`：读写鉴权、跨站、404 开关、503、偏好与来源校验、429、LLM 错误码、对比与 Brief 路由、导出。
+4. `test_frontend_creator_lab.py`：无内联事件 / 原生弹窗、页面接线（CSS / JS 兼容语法由仓库级扫描覆盖）、node vm：Markdown 转义、页码注册与顶栏显示 10、第三方标题与 `javascript:` 链接不生效、失败来源如实显示、写请求带 token。
 5. `test_frontend_asset_versions.py` 登记 `NEW_CREATOR_LAB`；`test_frontend_video_analysis.py` 顶栏断言改为「不少于 09」。
 6. 门禁：`tools/check_exception_handling.py` + `pytest tests/ integrations/astrbot/tests -q`。
 
 ## 9. 执行顺序（已按此完成）
-net_guard → 模型 → prefs / radar_sources / radar + 测试 → comparison → brief + 测试 → 路由 + main 装配 + 测试 → 前端 + 测试 → 审查整改 → 文档 → 全量门禁 → PR 2（基于 PR 1 分支）。
+模型 → prefs / radar_sources / radar + 测试 → comparison → brief + 测试 → 路由 + main 装配 + 测试 → 前端 + 测试 → 审查整改 → 文档 → 全量门禁 → PR 2（基于 PR 1 分支）。
 
 ## 10. 审查处理表（v1 → v2）
 
@@ -141,8 +137,8 @@ net_guard → 模型 → prefs / radar_sources / radar + 测试 → comparison �
 | 3 | 失败快照覆盖旧榜单；冷却写快照；无保留期；无单飞；429 条件 | `latest` 返回最近尝试 + 最近成功；冷却不写快照；7 天清理；锁内判定；全部冷却才 429 |
 | 4 | LLM 降级不全、超时口径、max_tokens | 覆盖未配置 / 额度 / 其它 LLMError（含截断）；超时统一 60 s；Brief max_tokens ≥ 3000 |
 | 5 | 各平台端点字段与稳定性 | 外链全部服务端构造；微博匿名拒绝识别；知乎链接只用数字 ID；百度嵌套兼容；抖音默认关并标「实验」 |
-| 6 | 体积上限、trust_env、fake-ip、可注入 transport | 流式计数 + Content-Length；`trust_env=False`；雷达放行 fake-ip，其它默认拒绝并提示；支持 `transport` |
-| 7 | 抽 net_guard 影响 PR 1 | 判定逻辑保持与 PR 1 一致并保留别名；PR 1 的 SSRF 测试全部通过（config.py 更严格的 IPv6 内嵌判定用于 LLM Base URL 场景，此处的固定域名场景不需要） |
+| 6 | 体积上限、fake-ip、可注入 transport | 流式计数上限 2 MB；支持 `transport`；精简后不再做 DNS 私网判定，fake-ip 问题随之消失 |
+| 7 | 抽 net_guard 影响 PR 1 | 精简后删除 `core/net_guard.py`：两处地址都是写死或来自 B站接口，只保留 HTTPS / 域名白名单（09）与写死 URL（10） |
 | 8 | 与 hotspot `CreatorBrief` 重名 | 模型 / 表改为 `CreatorPlan` / `creator_plans`，选题库键名 `creator_plan_key` |
 | 9 | 存入选题库细节与并发 | `status=pending`、`ai_suggestions` 对齐、`category`=账号赛道、条件更新防重复 |
 | 10 | updated_at 乐观锁不可靠、缺整体大小限制 | 改整数 `revision` + `WHERE revision=?`；整体 ≤ 20000 字符 |
@@ -151,4 +147,4 @@ net_guard → 模型 → prefs / radar_sources / radar + 测试 → comparison �
 | 13 | 对比数据质量 | 充分度行 + 未读画面不统计段数 / 钩子；提示播放量未按发布时长折算；对比每次新建不去重 |
 | 14 | 导出文件名与快照清理 | 文件名过滤非法字符并加后缀；来源说明在生成时写入 Brief，快照清理后仍可读 |
 | 15 | 范围偏大、合规提示、接线 | 保持一个 PR（三模块互相引用，拆开后 Brief 无来源）；界面与 CHANGELOG 写明非官方接口、手动低频、仅个人参考；接线已补 |
-| 16 | 测试缺口 | 已补：顶栏 10、`javascript:` 链接、配额耗尽保留旧榜单、fake-ip、3xx / 体积、选题库回读、404 开关 |
+| 16 | 测试缺口 | 已补：顶栏 10、`javascript:` 链接、配额耗尽保留旧榜单、3xx / 体积、选题库回读、404 开关 |

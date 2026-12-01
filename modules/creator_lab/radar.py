@@ -18,7 +18,6 @@ from typing import Any, Awaitable, Callable, Dict, Iterable, List, Optional
 from core.database import CreatorRadarSnapshot, get_session
 from core.exceptions import BiliOpsException
 from core.logger import get_logger
-from core.net_guard import OutboundBlocked, OutboundFailed, fetch_public_json
 from core.request_budget import RequestBudgetExceeded
 
 from .common import INJECTION_GUARD, clip_list, clip_text, extract_json_object, usage_tokens
@@ -26,7 +25,9 @@ from .prefs import RADAR_SOURCES, PreferenceStore
 from .radar_sources import (
     EXTERNAL_SOURCES,
     SOURCE_LABELS,
+    SourceFetchError,
     SourceParseError,
+    fetch_public_json,
     parse_bilibili_keywords,
 )
 
@@ -40,7 +41,7 @@ SNAPSHOT_RETENTION_DAYS = 7
 
 #: B站热搜 fetcher：返回 ``BroadKeyword`` 列表（或 dict 列表）；由 web 层注入，复用 06 发现通道。
 BiliFetcher = Callable[[], Awaitable[List[Any]]]
-#: 外部 JSON fetcher（测试可注入）：签名同 :func:`core.net_guard.fetch_public_json`。
+#: 外部 JSON fetcher（测试可注入）：签名同 :func:`radar_sources.fetch_public_json`。
 JsonFetcher = Callable[..., Awaitable[Any]]
 
 
@@ -214,7 +215,8 @@ class RadarService:
                 else:
                     due.append(s)
             if not due:
-                raise RadarCooldown(sorted(cooling), max(cooling.values()))
+                # 提示最早能再刷新的时间（B站 10 分钟间隔不应挡住 60 秒就能再刷的站外来源）。
+                raise RadarCooldown(sorted(cooling), min(cooling.values()))
             for s in due:
                 self._last_refresh[s] = now
         results = await asyncio.gather(*(self._fetch_one(s) for s in due))
@@ -232,16 +234,12 @@ class RadarService:
                 items = parse_bilibili_keywords(await self._bili_fetcher())
             else:
                 spec = EXTERNAL_SOURCES[source]
-                # URL 写死且走 HTTPS 证书校验，放行代理 fake-ip（否则开 TUN 代理的用户所有站外源都会失败）。
-                payload = await self._json_fetcher(
-                    spec.url, allowed_hosts=spec.allowed_hosts, params=spec.params, headers=spec.headers,
-                    allow_fake_ip=True,
-                )
+                payload = await self._json_fetcher(spec.url, params=spec.params, headers=spec.headers)
                 items = spec.parse(payload)
             return dict(base, items=[item.to_dict() for item in items])
         except RequestBudgetExceeded as exc:
             return dict(base, status="skipped", message=f"请求额度或风控冷却中：{exc}"[:300])
-        except (OutboundBlocked, OutboundFailed, SourceParseError) as exc:
+        except (SourceFetchError, SourceParseError) as exc:
             logger.warning("雷达来源 %s 抓取失败: %s", source, exc)
             return dict(base, status="failed", message=str(exc)[:300])
         except Exception as exc:  # noqa: BLE001 - 单来源失败只记入快照，不影响其它来源

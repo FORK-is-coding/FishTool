@@ -19,11 +19,10 @@
 
 - 写接口 ``require_local_write``，读接口 ``require_local_read``；``creator_lab.enabled=false`` 时全部 404；
   服务未装配 503。
-- 路由只做校验与错误码翻译，业务在 ``modules/creator_lab``。
+- 路由只做请求体校验与错误码翻译；记录键、来源引用的存在性由 ``modules/creator_lab`` 查库判定。
 """
 from __future__ import annotations
 
-import re
 from typing import Any, Dict, List, Literal, Optional
 from urllib.parse import quote
 
@@ -40,8 +39,6 @@ from modules.creator_lab.radar import RadarCooldown
 from web.local_guard import require_local_read, require_local_write
 
 logger = get_logger(__name__)
-
-_KEY_RE = re.compile(r"^[0-9a-f]{32}$")
 
 _services: Dict[str, Any] = {}
 
@@ -80,12 +77,6 @@ _WRITE = [Depends(require_local_write)]
 
 def _err(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status_code=status, detail={"error_code": code, "message": message})
-
-
-def _check_key(key: str) -> str:
-    if not _KEY_RE.fullmatch(key or ""):
-        raise _err(404, "not_found", "记录不存在")
-    return key
 
 
 def _translate(exc: BiliOpsException) -> HTTPException:
@@ -157,27 +148,6 @@ class BriefUpdateRequest(BaseModel):
     brief: Optional[Dict[str, Any]] = None
 
 
-def _clean_source_ref(source_type: str, ref: Dict[str, Any]) -> Dict[str, Any]:
-    """只保留各来源需要的键，并做格式校验。"""
-    if source_type == "radar":
-        snapshot_id = str(ref.get("snapshot_id") or "")
-        rank = ref.get("rank")
-        if not _KEY_RE.fullmatch(snapshot_id) or not isinstance(rank, int) or isinstance(rank, bool) or not 1 <= rank <= 100:
-            raise _err(400, "invalid_source_ref", "请选择一条热榜条目")
-        return {"snapshot_id": snapshot_id, "rank": rank}
-    if source_type == "video_task":
-        task_key = str(ref.get("task_key") or "")
-        if not _KEY_RE.fullmatch(task_key):
-            raise _err(400, "invalid_source_ref", "请选择一条已完成的拆解任务")
-        return {"task_key": task_key}
-    if source_type == "comparison":
-        key = str(ref.get("comparison_key") or "")
-        if not _KEY_RE.fullmatch(key):
-            raise _err(400, "invalid_source_ref", "请选择一份对比报告")
-        return {"comparison_key": key}
-    return {}
-
-
 # ---------------------------------------------------------------------------
 # 偏好 / 雷达
 # ---------------------------------------------------------------------------
@@ -225,9 +195,8 @@ async def list_comparisons(limit: int = Query(default=30, ge=1, le=100)) -> Dict
 
 @router.post("/comparisons", dependencies=_WRITE)
 async def create_comparison(req: ComparisonRequest) -> Dict[str, Any]:
-    keys = [_check_key(k) for k in req.task_keys]
     try:
-        data = await _svc("comparison").create(keys, title=req.title)
+        data = await _svc("comparison").create(req.task_keys, title=req.title)
     except BiliOpsException as exc:
         raise _translate(exc) from exc
     return {"success": True, "data": data}
@@ -235,7 +204,7 @@ async def create_comparison(req: ComparisonRequest) -> Dict[str, Any]:
 
 @router.get("/comparisons/{key}", dependencies=_READ)
 async def get_comparison(key: str) -> Dict[str, Any]:
-    data = _svc("comparison").get(_check_key(key))
+    data = _svc("comparison").get(key)
     if data is None:
         raise _err(404, "not_found", "对比报告不存在")
     return {"success": True, "data": data}
@@ -243,7 +212,7 @@ async def get_comparison(key: str) -> Dict[str, Any]:
 
 @router.delete("/comparisons/{key}", dependencies=_WRITE)
 async def delete_comparison(key: str) -> Dict[str, Any]:
-    if not _svc("comparison").delete(_check_key(key)):
+    if not _svc("comparison").delete(key):
         raise _err(404, "not_found", "对比报告不存在")
     return {"success": True}
 
@@ -259,9 +228,8 @@ async def list_briefs(status: str = Query(default="", max_length=16),
 
 @router.post("/briefs", dependencies=_WRITE)
 async def create_brief(req: BriefRequest) -> Dict[str, Any]:
-    ref = _clean_source_ref(req.source_type, req.source_ref)
     try:
-        data = await _svc("brief").generate(source_type=req.source_type, source_ref=ref, topic=req.topic,
+        data = await _svc("brief").generate(source_type=req.source_type, source_ref=req.source_ref, topic=req.topic,
                                             goal=req.goal, duration_s=req.duration_s, extra=req.extra)
     except BiliOpsException as exc:
         raise _translate(exc) from exc
@@ -270,7 +238,7 @@ async def create_brief(req: BriefRequest) -> Dict[str, Any]:
 
 @router.get("/briefs/{key}", dependencies=_READ)
 async def get_brief(key: str) -> Dict[str, Any]:
-    data = _svc("brief").get(_check_key(key))
+    data = _svc("brief").get(key)
     if data is None:
         raise _err(404, "not_found", "Brief 不存在")
     return {"success": True, "data": data}
@@ -279,7 +247,7 @@ async def get_brief(key: str) -> Dict[str, Any]:
 @router.put("/briefs/{key}", dependencies=_WRITE)
 async def update_brief(key: str, req: BriefUpdateRequest) -> Dict[str, Any]:
     try:
-        data = _svc("brief").update(_check_key(key), expected_revision=req.expected_revision,
+        data = _svc("brief").update(key, expected_revision=req.expected_revision,
                                     title=req.title, status=req.status, brief=req.brief)
     except BiliOpsException as exc:
         raise _translate(exc) from exc
@@ -290,14 +258,14 @@ async def update_brief(key: str, req: BriefUpdateRequest) -> Dict[str, Any]:
 
 @router.delete("/briefs/{key}", dependencies=_WRITE)
 async def delete_brief(key: str) -> Dict[str, Any]:
-    if not _svc("brief").delete(_check_key(key)):
+    if not _svc("brief").delete(key):
         raise _err(404, "not_found", "Brief 不存在")
     return {"success": True}
 
 
 @router.post("/briefs/{key}/topic", dependencies=_WRITE)
 async def brief_to_topic(key: str) -> Dict[str, Any]:
-    data = _svc("brief").save_to_topic_library(_check_key(key))
+    data = _svc("brief").save_to_topic_library(key)
     if data is None:
         raise _err(404, "not_found", "Brief 不存在")
     return {"success": True, "data": data}
@@ -305,13 +273,12 @@ async def brief_to_topic(key: str) -> Dict[str, Any]:
 
 @router.get("/briefs/{key}/export", dependencies=_READ)
 async def export_brief(key: str) -> Response:
-    data = _svc("brief").get(_check_key(key))
+    data = _svc("brief").get(key)
     if data is None:
         raise _err(404, "not_found", "Brief 不存在")
     filename = safe_filename(data["title"], "_brief.md")
     return Response(
         content=(data.get("report_markdown") or "").encode("utf-8"),
         media_type="text/markdown; charset=utf-8",
-        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
-                 "X-Content-Type-Options": "nosniff"},
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
     )
