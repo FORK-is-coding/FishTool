@@ -92,7 +92,7 @@ event_discovery_service = None
 # 语义折叠：评论语义去重/折叠服务（由 lifespan 装配后注入 comment_semantic 路由；
 # 装配失败不阻塞 Web 启动，端点按契约返 503）。
 semantic_service = None
-# 09 视频拆解服务（由 lifespan 装配后注入 video_analysis 路由；装配失败端点返 503）。
+# 07 视频拆解服务（由 lifespan 装配后注入 video_analysis 路由；装配失败端点返 503）。
 video_analysis_service = None
 
 
@@ -424,7 +424,7 @@ async def lifespan(app: FastAPI):
             source="web",
         )
 
-    # 09 视频拆解服务：构造期不连库、不发网络；recover_on_startup 把遗留任务标记中断并清理过期帧缓存。
+    # 07 视频拆解服务：构造期不连库、不发网络；recover_on_startup 把遗留任务标记中断并清理过期帧缓存。
     global video_analysis_service
     try:
         from modules.video_analyzer import VideoAnalysisService
@@ -667,7 +667,7 @@ app.include_router(lottery_patrol.router, prefix="/api", tags=["AI伪人巡检"]
 app.include_router(analysis.router, prefix="/api", tags=["UP分析与自诊"])
 # 01 正确排名：候选发现 / 任务编排 / 冻结结果读取
 app.include_router(benchmark.router, prefix="/api", tags=["同行排名"])
-# 09 视频拆解：路由自带 require_local_* 依赖与 video_analysis.enabled 总开关。
+# 07 视频拆解：路由自带 require_local_* 依赖与 video_analysis.enabled 总开关。
 app.include_router(video_analysis.router, prefix="/api", tags=["视频拆解"])
 # 登录态管理（B站扫码登录的 Web 端入口）
 app.include_router(auth_router.router, prefix="/api/auth", tags=["登录态"])

@@ -7,7 +7,7 @@ Web API 路由模块
 - config: 配置管理相关接口
 - logs: 日志查看相关接口
 - analysis: 数据分析相关接口
-- video_analysis: 09 视频拆解接口
+- video_analysis: 07 视频拆解接口
 
 统一由 web/main.py 挂载到 /api 前缀下。
 """

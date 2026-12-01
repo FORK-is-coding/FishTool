@@ -522,7 +522,7 @@ class ConfigManager:
                 "vision_api_base": "",
             },
 
-            # 09 视频拆解：ffmpeg_path 留空时从 PATH 探测（只接受名为 ffmpeg / ffmpeg.exe 的文件）
+            # 07 视频拆解：ffmpeg_path 留空时从 PATH 探测（只接受名为 ffmpeg / ffmpeg.exe 的文件）
             "video_analysis": {
                 "enabled": True,
                 "ffmpeg_path": "",

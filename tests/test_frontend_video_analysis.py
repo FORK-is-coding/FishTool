@@ -1,4 +1,4 @@
-"""09 视频拆解前端契约：无内联事件、报告 Markdown 安全渲染、写请求带 X-Local-Token、页面接线。
+"""07 视频拆解前端契约：无内联事件、报告 Markdown 安全渲染、写请求带 X-Local-Token、页面接线。
 
 前端没有 JS 测试框架，按仓库惯例：静态断言 + 有 node 时在 vm 沙箱里执行真实脚本。
 CSS 的 flex gap / inset / :is() 等兼容约束由仓库级 test_frontend_flex_gap_fallback、
@@ -38,7 +38,7 @@ def test_page_wiring_in_index_and_core() -> None:
     assert 'data-page="video-analysis"' in html and 'id="video-analysis-page"' in html
     assert '<symbol id="i-video"' in html and '<use href="#i-video"/>' in html
     assert '<b id="tb-index">00</b> / 09</span>' in html
-    assert "'video-analysis': 'VIDEO_LAB'" in core and "'video-analysis': '09'" in core
+    assert "'video-analysis': 'VIDEO_LAB'" in core and "'video-analysis': '07'" in core
     # 页面内按钮也走 data-va-action，不写 onclick
     page = html[html.index('id="video-analysis-page"'):html.index("</main>")]
     assert "onclick=" not in page

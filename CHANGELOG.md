@@ -10,8 +10,8 @@
 
 ## [未发布]
 
-### 09 视频拆解
-- 新增「09 视频拆解」页：粘贴 B站视频链接或 BV 号（支持分P），按每秒 2 帧（可选 1 帧 / 0.5 帧）抽帧，每 4 帧拼成带 `[mm:ss.s]` 时间戳的 2×2 故事板，交给视觉模型读取分镜，再结合 CC 字幕、弹幕高能区和互动数据，输出运营拆解报告、复刻要点（母题公式、前 5 秒钩子模板、脚本骨架、剪辑打法）与分镜时间轴。报告里的时间戳可点击跳到对应证据帧。
+### 07 视频拆解
+- 新增「07 视频拆解」页：粘贴 B站视频链接或 BV 号（支持分P），按每秒 2 帧（可选 1 帧 / 0.5 帧）抽帧，每 4 帧拼成带 `[mm:ss.s]` 时间戳的 2×2 故事板，交给视觉模型读取分镜，再结合 CC 字幕、弹幕高能区和互动数据，输出运营拆解报告、复刻要点（母题公式、前 5 秒钩子模板、脚本骨架、剪辑打法）与分镜时间轴。报告里的时间戳可点击跳到对应证据帧。
 - 降级链路：未安装 ffmpeg、或模型不支持图片时，自动改为字幕 / 弹幕 / 数据拆解，并标注数据充分度（`full_vision_and_transcript` / `vision_only` / `transcript_and_meta_only` / `meta_only`）。
 - 视觉模型可单独配置（`llm.vision_model`，留空跟随主模型）；也可配置独立端点 `llm.vision_api_base`，此时只用单独加密保存的 `llm_vision_api_key`，不会把主 Key 发往其他地址。新接口 `POST /api/config/llm/vision`，`llm.vision_api_base` / `llm.vision_api_key` / `video_analysis.ffmpeg_path` 不能经 `PUT /api/config/` 写入。
 - 安全：只接受能识别出 BV 号的输入；字幕与视频流下载只允许 HTTPS 的 B站媒体 CDN 域名（`hdslb.com`、`bilivideo.com/.cn` 等），重定向出白名单一律拒绝，不携带主站 Cookie，单个视频 400MB 上限；ffmpeg 以参数列表调用、不经 shell；帧图片读取按文件名白名单防路径穿越；标题、字幕、弹幕统一作为 DATA_JSON 交给模型。

@@ -14,7 +14,7 @@
 - ``-fix20261107``：文件最后一次修改晚于其 ``?v=`` 最后一次修改的脚本（含之前版本号 PR 漏追加的，#92）。
 - ``-commentmode20261109``：抽奖视频评论采集方式（常规 / 楼中楼）改过的脚本与样式表，必须是这两个文件的最后一段后缀。
 - ``-dark20261115``：暗色主题 PR（灯泡按钮、暗色变量化与图表联动）改过的资源；在它之前的历史后缀全部保留。
-- ``-video20261201``：09 视频拆解 PR 改过的 app.core.js（新增页码）；新增的两个资源以 ``video`` 开头。
+- ``-video20261201``：07 视频拆解 PR 改过的 app.core.js（新增页码）；新增的两个资源以 ``video`` 开头。
 """
 from pathlib import Path
 import re
@@ -96,7 +96,7 @@ NEW_PATROL = {"js": ("app.lottery.patrol.js",), "css": ("style.lottery.patrol.cs
 # 暗色主题：只新增独立脚本与静态纹理，不涉及既有资源的重命名。
 NEW_DARK = {"js": ("app.theme.js",)}
 
-# 09 视频拆解 PR：app.core.js 新增 video-analysis 页码（PAGE_EN / PAGE_NO），追加 -video20261201；
+# 07 视频拆解 PR：app.core.js 新增 video-analysis 页码（PAGE_EN / PAGE_NO），追加 -video20261201；
 # 新增独立资源 app.video_analysis.js / style.video_analysis.css，?v= 以 video 开头。
 BUMPED_VIDEO_1201 = {"js": ("app.core.js",)}
 NEW_VIDEO_ANALYSIS = {"js": ("app.video_analysis.js",), "css": ("style.video_analysis.css",)}
@@ -275,7 +275,7 @@ def test_dark_theme_new_assets_have_version() -> None:
 
 
 def test_video_analysis_core_bump_ends_with_its_suffix() -> None:
-    """09 视频拆解 PR 改过的 app.core.js 以 -video20261201 结尾，历史后缀全部保留。"""
+    """07 视频拆解 PR 改过的 app.core.js 以 -video20261201 结尾，历史后缀全部保留。"""
     versions = _versions("js")
     for name in BUMPED_VIDEO_1201["js"]:
         assert name in versions, f"index.html 未引用 {name}"
