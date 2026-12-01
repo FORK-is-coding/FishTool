@@ -211,7 +211,6 @@ class ResidentCommentMonitor:
         self.discovery_task: Optional[asyncio.Task] = None
         self.stop_event = asyncio.Event()
         self._watch_stop_event = asyncio.Event()
-        self._watch_started_event = asyncio.Event()
         self._watch_lock = asyncio.Lock()
         # 最近一轮评论采集中失败的目标 (bvid, 错误信息)，部分失败时写入 last_error 供状态卡片展示。
         self._last_collect_failures: list[tuple[str, str]] = []
@@ -348,31 +347,17 @@ class ResidentCommentMonitor:
         self._update(status="stopped")
 
     async def enable_watch(self, persist: bool = True) -> dict:
-        """启用 watch 采样，确认任务进入循环后再返回运行快照。"""
+        """启用 watch 采样，装配成功后再持久化开关并返回运行快照。"""
         async with self._watch_lock:
             if self.watch_task is not None and not self.watch_task.done():
                 if persist:
                     self.config.set_and_save_override_aware("monitor.watch_enable", True)
                 return self.snapshot()
 
-            # 先解析间隔并完成装配，确认任务进入循环后再写盘，避免留下已持久化的假开启状态。
+            # 先在当前协程里解析间隔并完成装配：配置有误时直接抛给调用方，不建任务、不写盘。
             max(1, int(self.config.get("monitor.watch_interval", DEFAULT_WATCH_INTERVAL_S)))
             self.watch_service
             self._ensure_watch_task()
-            task = self.watch_task
-            started_waiter = asyncio.create_task(self._watch_started_event.wait())
-            try:
-                await asyncio.wait({started_waiter, task}, return_when=asyncio.FIRST_COMPLETED)
-            finally:
-                if not started_waiter.done():
-                    started_waiter.cancel()
-                    try:
-                        await started_waiter
-                    except asyncio.CancelledError:
-                        pass
-            if task.done():
-                await task
-                raise RuntimeError("watch 采样任务启动后立即退出")
             if persist:
                 try:
                     self.config.set_and_save_override_aware("monitor.watch_enable", True)
@@ -416,7 +401,6 @@ class ResidentCommentMonitor:
         """
         if self.watch_task is None or self.watch_task.done():
             self._watch_stop_event.clear()
-            self._watch_started_event.clear()
             # 名称固定为 "bili-watch"，与另两条常驻 task 命名风格一致。
             self.watch_task = asyncio.create_task(self._watch_loop(), name="bili-watch")
 
@@ -452,7 +436,6 @@ class ResidentCommentMonitor:
         """
         service = self.watch_service
         interval = max(1, int(self.config.get("monitor.watch_interval", DEFAULT_WATCH_INTERVAL_S)))
-        self._watch_started_event.set()
         await service._loop(interval_s=interval, stop_event=self._watch_stop_event)
 
     @property
