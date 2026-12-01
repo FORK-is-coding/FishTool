@@ -69,7 +69,14 @@ logger = get_logger(__name__)
 # 不允许经通用单键接口 PUT /api/config/ 写入的配置路径：
 # LLM 地址与已保存密钥是绑定关系，改地址必须走 POST /llm 同时提交密钥，
 # 否则调用方可先改 api_base 再借 /llm/models 把已保存密钥发往任意地址。
-_PROTECTED_CONFIG_KEYS = {"llm", "llm.api_base", "llm.api_key"}
+_PROTECTED_CONFIG_KEYS = {
+    "llm",
+    "llm.api_base",
+    "llm.api_key",
+    "llm.vision_api_base",
+    "llm.vision_api_key",
+    "video_analysis.ffmpeg_path",
+}
 
 # 全局每日 token 上限的配置键；经 PUT /api/config/ 写入时做取值校验。
 _DAILY_LIMIT_KEY = "llm.daily_token_limit"
@@ -345,6 +352,19 @@ class LLMConfigRequest(BaseModel):
         return value
 
 
+class VisionConfigRequest(BaseModel):
+    """视频拆解视觉模型配置（独立于主 LLM 配置保存）。
+
+    - model：视觉模型名；空串表示清除，跟随主模型。
+    - base_url：独立视觉端点；空串表示清除，复用主端点与主密钥。
+    - api_key：独立端点的密钥。改 base_url 为非空新地址时必须同时提供，
+      否则会把已保存的视觉密钥发往新地址（与 POST /llm 的约束一致）。
+    """
+    model: Optional[str] = Field(default=None, max_length=200)
+    base_url: Optional[str] = Field(default=None, max_length=500)
+    api_key: Optional[str] = Field(default=None, max_length=500)
+
+
 class LLMModelsRequest(BaseModel):
     """获取模型列表的请求体。
 
@@ -419,17 +439,23 @@ async def get_all_config():
         has_llm_node = isinstance(llm_node, dict)
         # 历史版本曾把明文写进 llm.api_key，这里连同一并剔除，响应里只留脱敏串（#88）
         legacy_key = llm_node.pop('api_key', None) if has_llm_node else None
+        legacy_vision_key = llm_node.pop('vision_api_key', None) if has_llm_node else None
         if has_llm_node:
             # 避免上一次污染留下的字段被原样带出
             llm_node.pop('api_key_masked', None)
+            llm_node.pop('vision_api_key_masked', None)
         masked = _mask_api_key(config.get_secret('llm_api_key') or legacy_key)
-        if masked:
+        vision_masked = _mask_api_key(config.get_secret('llm_vision_api_key') or legacy_vision_key)
+        if masked or vision_masked:
             if not has_llm_node:
                 # 前端展示需要 llm 节点存在，这里做惰性初始化（只作用于副本）
                 llm_node = {}
                 all_config['llm'] = llm_node
             # 只暴露脱敏串，完整密钥永不返回给前端
-            llm_node['api_key_masked'] = masked
+            if masked:
+                llm_node['api_key_masked'] = masked
+            if vision_masked:
+                llm_node['vision_api_key_masked'] = vision_masked
         
         return {
             "success": True,
@@ -471,10 +497,15 @@ async def get_llm_config():
         
         # 从 secrets 获取 api_key 并脱敏；历史明文 llm.api_key 也只留脱敏串
         legacy_key = llm_config.pop('api_key', None)
+        legacy_vision_key = llm_config.pop('vision_api_key', None)
         llm_config.pop('api_key_masked', None)
+        llm_config.pop('vision_api_key_masked', None)
         masked = _mask_api_key(config.get_secret('llm_api_key') or legacy_key)
         if masked:
             llm_config['api_key_masked'] = masked
+        vision_masked = _mask_api_key(config.get_secret('llm_vision_api_key') or legacy_vision_key)
+        if vision_masked:
+            llm_config['vision_api_key_masked'] = vision_masked
         
         return {
             "success": True,
@@ -623,6 +654,50 @@ async def update_llm_config(request: LLMConfigRequest):
     except Exception as e:
         # 抛出异常中断流程
         raise HTTPException(status_code=500, detail=f"更新配置失败: {str(e)}")
+
+
+@router.post("/llm/vision")
+async def update_vision_config(request: VisionConfigRequest):
+    """保存视频拆解视觉模型配置（模型名 / 独立端点 / 独立密钥）。
+
+    独立端点与密钥绑定：
+    - base_url 改为非空新地址时必须同时提交 api_key，否则 400；
+    - base_url 置空时一并删除已保存的视觉密钥，回到「复用主端点与主密钥」；
+    - 只提交 model 时不触碰端点与密钥。
+    """
+    config = ConfigManager()
+    saved_base = (config.get('llm.vision_api_base', '') or '').strip()
+    new_key = request.api_key.strip() if request.api_key is not None else None
+
+    if request.base_url is not None:
+        new_base = request.base_url.strip()
+        if new_base:
+            # 与 /llm/models 同一套地址校验：只允许 http/https，拒绝内嵌凭据、元数据与 link-local。
+            _validate_models_url(new_base)
+            await _reject_blocked_resolution(new_base)
+            base_changed = _normalize_base_url(new_base) != _normalize_base_url(saved_base) if saved_base else True
+            if base_changed and not new_key:
+                raise HTTPException(status_code=400, detail="修改视觉端点地址时必须同时填写该端点的 API Key")
+    if new_key is not None and new_key == '':
+        raise HTTPException(status_code=400, detail="api_key 不能为空字符串；不修改请省略该字段")
+
+    try:
+        if request.model is not None:
+            config.set('llm.vision_model', request.model.strip())
+        if request.base_url is not None:
+            new_base = request.base_url.strip()
+            config.set('llm.vision_api_base', new_base)
+            if not new_base:
+                # 回到复用主端点：清掉独立密钥，避免旧密钥残留后被误发到主端点。
+                config.save_secret('llm_vision_api_key', '')
+        if new_key:
+            config.save_secret('llm_vision_api_key', new_key)
+        config.save_config()
+        from core.config import config as runtime_config
+        runtime_config.reload()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"更新视觉模型配置失败: {str(e)}")
+    return {"success": True, "message": "视觉模型配置已更新"}
 
 
 @router.get("/llm/usage")

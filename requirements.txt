@@ -30,6 +30,8 @@ httpx==0.25.2
 beautifulsoup4==4.12.2
 # 二维码生成
 qrcode[pil]==7.4.2
+# 故事板拼图（2fps关键帧网格）
+Pillow>=10.0.0
 # PDF导出
 markdown2==2.4.12
 pdfkit==1.0.0

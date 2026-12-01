@@ -65,11 +65,12 @@ from core.logger import get_logger
 from .signer import WBISigner
 from .client import BilibiliAPICore
 from .user import UserAPIMixin
+from .video_stream import VideoStreamMixin
 
 logger = get_logger(__name__)
 
 
-class BilibiliAPI(BilibiliAPICore, UserAPIMixin):
+class BilibiliAPI(BilibiliAPICore, UserAPIMixin, VideoStreamMixin):
     """B站API基础类 - 封装通用请求逻辑
 
     统一处理会话、Cookie、限频、签名、重试与业务码。
