@@ -516,6 +516,21 @@ class ConfigManager:
                 "daily_token_limit": LLM_DAILY_TOKEN_LIMIT_DEFAULT,
                 # 新安装直接带迁移标记，避免再走一次旧默认值迁移
                 LLM_DAILY_TOKEN_LIMIT_MIGRATED_KEY: 1,
+                # 视频拆解视觉模型（可选）：留空跟随 model；vision_api_base 留空复用主端点与主密钥，
+                # 填了独立端点则只用 secrets 里的 llm_vision_api_key，绝不把主密钥发过去。
+                "vision_model": "",
+                "vision_api_base": "",
+            },
+
+            # 07 视频拆解：ffmpeg_path 留空时从 PATH 探测（只接受名为 ffmpeg / ffmpeg.exe 的文件）
+            "video_analysis": {
+                "enabled": True,
+                "ffmpeg_path": "",
+            },
+
+            # 08 创作工作台（站外热点雷达 / 多视频横向对比 / 创作方案）
+            "creator_lab": {
+                "enabled": True,
             },
             
             # 爬虫配置

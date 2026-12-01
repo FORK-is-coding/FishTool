@@ -1,0 +1,528 @@
+/* ===== style.video_analysis.css —— 07 视频拆解（VIDEO_LAB）=====
+   约束：颜色只用 style.base.css :root 变量（暗色主题自动跟随）；
+   flex 容器不写 gap，统一用相邻兄弟 margin，避免 Chromium 83 下间距为 0；
+   不用 inset 简写、:is()、:where()。 */
+
+.va-layout {
+    display: flex;
+    align-items: flex-start;
+}
+
+.va-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.va-side {
+    flex: 0 0 300px;
+    width: 300px;
+    margin-left: 24px;
+}
+
+.va-form-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+
+.va-form-row > .form-group {
+    flex: 1 1 140px;
+    min-width: 120px;
+    margin-right: 16px;
+}
+
+.va-form-row > .form-group.va-grow {
+    flex: 3 1 320px;
+}
+
+.va-form-row > .form-group:last-child {
+    margin-right: 0;
+}
+
+.va-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.va-actions > * + * {
+    margin-left: 12px;
+}
+
+.va-check {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.va-check input {
+    margin-right: 6px;
+}
+
+.va-hint,
+.va-muted {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.va-chip-row,
+.va-capabilities {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.va-chip {
+    display: inline-block;
+    margin: 0 8px 6px 0;
+    padding: 3px 8px;
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-btn);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.va-chip--ok {
+    border-color: var(--success-color);
+    color: var(--success-color);
+}
+
+.va-chip--warn {
+    border-color: var(--warning-color);
+    color: var(--warning-color);
+}
+
+.va-chip--bad {
+    border-color: var(--danger-color);
+    color: var(--danger-color);
+}
+
+/* ---- 进度 ---- */
+.va-progress-head {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.va-progress-head > * + * {
+    margin-left: 12px;
+}
+
+.va-progress-msg {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.va-status {
+    padding: 2px 8px;
+    color: var(--cta-ink);
+    background: var(--cta-bg);
+    border-radius: var(--r-btn);
+    font: 600 12px/1.5 var(--f-mono);
+}
+
+.va-status--completed {
+    background: var(--success-color);
+}
+
+.va-status--failed,
+.va-status--interrupted {
+    background: var(--danger-color);
+}
+
+.va-status--cancelled {
+    background: var(--ink-3);
+}
+
+.va-error {
+    margin-top: 8px;
+    color: var(--danger-color);
+    font-size: 13px;
+    word-break: break-all;
+}
+
+/* ---- 数据画像 ---- */
+.va-video-head {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 14px;
+}
+
+.va-cover {
+    flex: 0 0 176px;
+    width: 176px;
+    height: 99px;
+    margin-right: 16px;
+    object-fit: cover;
+    background: var(--bg-tertiary);
+    border-radius: var(--r-card);
+}
+
+.va-video-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.va-video-meta h3 {
+    margin: 0 0 6px;
+    color: var(--text-primary);
+    font-size: 16px;
+}
+
+.va-video-meta p {
+    margin: 0 0 8px;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.va-metric-grid {
+    display: -ms-grid;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-card);
+}
+
+.va-metric {
+    padding: 10px 12px;
+    border-right: 1px solid var(--border-color);
+}
+
+.va-metric:last-child {
+    border-right: 0;
+}
+
+.va-metric span {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.va-metric b {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-primary);
+    font: 600 16px/1.2 var(--f-mono);
+}
+
+.va-peaks h4,
+.va-timeline h4,
+.va-frames h4,
+.va-replication h4 {
+    margin: 18px 0 8px;
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+.va-peaks ul,
+.va-replication ul,
+.va-markdown ul {
+    margin: 0 0 8px;
+    padding-left: 20px;
+}
+
+.va-peaks li {
+    margin-bottom: 4px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+/* 时间戳锚点：按钮外观做成行内文字，点击跳到最近的证据帧。 */
+.va-ts {
+    padding: 0 2px;
+    color: var(--info);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px dashed var(--info);
+    font: inherit;
+    font-family: var(--f-mono);
+    cursor: pointer;
+}
+
+.va-ts:hover,
+.va-ts:focus {
+    color: var(--text-primary);
+    border-bottom-color: var(--text-primary);
+    outline: none;
+}
+
+/* ---- 分镜 ---- */
+.va-timeline-list {
+    max-height: 420px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-card);
+}
+
+.va-seg {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.va-seg:last-child {
+    border-bottom: 0;
+}
+
+.va-seg-type,
+.va-seg-role {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 6px;
+    color: var(--text-secondary);
+    background: var(--bg-tertiary);
+    border-radius: var(--r-btn);
+    font-size: 12px;
+}
+
+.va-seg p {
+    margin: 6px 0 0;
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.va-seg .va-seg-text,
+.va-seg .va-seg-note {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+/* ---- 证据帧 ---- */
+.va-viewer {
+    margin: 0 0 10px;
+    padding: 0;
+    background: var(--dark);
+    border-radius: var(--r-card);
+    text-align: center;
+}
+
+.va-viewer img {
+    display: block;
+    max-width: 100%;
+    max-height: 360px;
+    margin: 0 auto;
+}
+
+.va-viewer figcaption {
+    padding: 4px 0;
+    color: var(--ink-4);
+    font: 12px/1.4 var(--f-mono);
+}
+
+.va-thumb-strip {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 6px;
+}
+
+.va-thumb {
+    flex: 0 0 96px;
+    width: 96px;
+    margin-right: 6px;
+    padding: 0;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-btn);
+    cursor: pointer;
+}
+
+.va-thumb:last-child {
+    margin-right: 0;
+}
+
+.va-thumb img {
+    display: block;
+    width: 100%;
+    height: 54px;
+    object-fit: cover;
+}
+
+.va-thumb span {
+    display: block;
+    color: var(--text-secondary);
+    font: 11px/1.6 var(--f-mono);
+}
+
+/* ---- 报告 ---- */
+.va-report-actions {
+    display: flex;
+    align-items: center;
+    margin: 18px 0 10px;
+}
+
+.va-report-actions > * + * {
+    margin-left: 10px;
+}
+
+.va-replication {
+    margin-bottom: 14px;
+    padding: 4px 14px 10px;
+    background: var(--bg-tertiary);
+    border-left: 3px solid var(--signal);
+    border-radius: var(--r-btn);
+}
+
+.va-replication p,
+.va-replication li {
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.va-markdown {
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.75;
+}
+
+.va-markdown h2,
+.va-markdown h3,
+.va-markdown h4,
+.va-markdown h5 {
+    margin: 18px 0 8px;
+    color: var(--text-primary);
+}
+
+.va-markdown code {
+    padding: 0 4px;
+    background: var(--bg-tertiary);
+    border-radius: var(--r-btn);
+    font-family: var(--f-mono);
+    font-size: 12px;
+}
+
+/* ---- 历史记录 ---- */
+.va-history-tools {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.va-history-tools > .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-right: 8px;
+}
+
+.va-history {
+    max-height: 640px;
+    overflow-y: auto;
+}
+
+.va-history-item {
+    display: flex;
+    align-items: stretch;
+    margin-bottom: 6px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-btn);
+}
+
+.va-history-item.is-current {
+    border-color: var(--text-primary);
+}
+
+.va-history-open {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 10px;
+    color: var(--text-primary);
+    background: transparent;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+}
+
+.va-history-open strong,
+.va-history-open span {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.va-history-open strong {
+    font-size: 13px;
+}
+
+.va-history-open span {
+    margin-top: 2px;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.va-history-del {
+    flex: 0 0 auto;
+    padding: 0 10px;
+    color: var(--danger-color);
+    background: transparent;
+    border: 0;
+    border-left: 1px solid var(--border-color);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+/* ---- 规则弹窗 ---- */
+.va-rule-modal {
+    width: 640px;
+    max-width: 92vw;
+    max-height: 86vh;
+    overflow-y: auto;
+}
+
+.va-rule-list {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.va-rule-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.va-rule-row > div {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-right: 12px;
+}
+
+.va-rule-row p {
+    margin: 4px 0 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.va-rule-row .va-chip {
+    margin-left: 8px;
+}
+
+@media (max-width: 1100px) {
+    .va-layout {
+        display: block;
+    }
+
+    .va-side {
+        width: auto;
+        margin-left: 0;
+    }
+
+    .va-metric-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* 10 个导航项（00–09）在矮窗口下允许侧栏滚动，避免遮住底部主操作。 */
+@media (max-height: 760px) {
+    .sidebar {
+        overflow-y: auto;
+    }
+}

@@ -68,7 +68,7 @@ from web.local_guard import is_cross_site_origin
 # 从 routers 导入符号
 from .routers import (
     hotspot, comment, config as config_router, logs, analysis,
-    auth as auth_router, lottery, benchmark, comment_semantic, lottery_patrol,
+    auth as auth_router, lottery, benchmark, comment_semantic, lottery_patrol, video_analysis, creator_lab,
 )
 # 本机同源校验（Host / Origin），用于配置接口防 DNS rebinding 读取
 from .local_guard import require_local_read
@@ -92,6 +92,8 @@ event_discovery_service = None
 # 语义折叠：评论语义去重/折叠服务（由 lifespan 装配后注入 comment_semantic 路由；
 # 装配失败不阻塞 Web 启动，端点按契约返 503）。
 semantic_service = None
+# 07 视频拆解服务（由 lifespan 装配后注入 video_analysis 路由；装配失败端点返 503）。
+video_analysis_service = None
 
 
 class _LazyBilibiliClient:
@@ -260,6 +262,28 @@ def _build_event_discovery_fetcher():
     return _fetcher
 
 
+def _build_creator_bili_fetcher():
+    """创作工作台雷达的 B站热搜来源：复用 06 ``search/square`` 入口、同一 API 单例与 (no_cookie, discovery) 配额。
+
+    Returns:
+        Callable[[], Awaitable[list]]: 返回 ``BroadKeyword`` 列表；接口报错时抛 RuntimeError，由雷达记为该来源失败。
+    """
+
+    async def _fetch() -> list:
+        import time as _time
+
+        from modules.hotspot.discovery.sources import fetch_hot_keywords, parse_hot_keywords
+        from web.routers.hotspot.deps import get_api as _hotspot_get_api
+
+        envelope = await fetch_hot_keywords(_hotspot_get_api(), limit=30)
+        parsed = parse_hot_keywords(envelope, int(_time.time()))
+        if getattr(parsed, "state", "ok") != "ok":
+            raise RuntimeError(f"B站热搜返回错误: {getattr(parsed, 'reason', '') or getattr(parsed, 'error_code', '')}")
+        return list(getattr(parsed, "items", None) or [])
+
+    return _fetch
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """应用生命周期管理
@@ -425,6 +449,60 @@ async def lifespan(app: FastAPI):
             source="web",
         )
 
+    # 07 视频拆解服务：构造期不连库、不发网络；recover_on_startup 把遗留任务标记中断并清理过期帧缓存。
+    global video_analysis_service
+    try:
+        from modules.video_analyzer import VideoAnalysisService
+
+        video_analysis_service = VideoAnalysisService(session_factory=get_session)
+        video_analysis.set_video_analysis_service(video_analysis_service)
+        video_analysis_service.recover_on_startup()
+        logger.info("视频拆解服务已装配（VideoAnalysisService）")
+    except Exception as exc:  # noqa: BLE001 - 装配失败不阻塞 Web 启动，端点按契约返 503
+        video_analysis_service = None
+        video_analysis.set_video_analysis_service(None)
+        report_exception(
+            exc,
+            logger=logger,
+            action="装配视频拆解服务",
+            priority=ErrorPriority.HIGH,
+            toast_title="视频拆解服务不可用",
+            toast_message="视频拆解服务装配失败，相关功能暂时不可用，详细原因已写入日志。",
+            source="web",
+        )
+
+    # 08 创作工作台：雷达 / 对比 / Brief 都是请求驱动，无常驻任务；构造期不发网络。
+    try:
+        from llm.client import get_llm_client
+        from modules.creator_lab import BriefService, ComparisonService, PreferenceStore, RadarService
+
+        creator_prefs = PreferenceStore(get_session)
+        creator_radar = RadarService(
+            session_factory=get_session,
+            prefs=creator_prefs,
+            bili_fetcher=_build_creator_bili_fetcher(),
+            llm_factory=get_llm_client,
+        )
+        creator_lab.set_creator_lab_services({
+            "prefs": creator_prefs,
+            "radar": creator_radar,
+            "comparison": ComparisonService(session_factory=get_session, llm_factory=get_llm_client),
+            "brief": BriefService(session_factory=get_session, prefs=creator_prefs,
+                                  radar_item_lookup=creator_radar.get_item, llm_factory=get_llm_client),
+        })
+        logger.info("创作工作台服务已装配（CreatorLab）")
+    except Exception as exc:  # noqa: BLE001 - 装配失败不阻塞 Web 启动，端点按契约返 503
+        creator_lab.set_creator_lab_services(None)
+        report_exception(
+            exc,
+            logger=logger,
+            action="装配创作工作台服务",
+            priority=ErrorPriority.HIGH,
+            toast_title="创作工作台不可用",
+            toast_message="创作工作台服务装配失败，相关功能暂时不可用，详细原因已写入日志。",
+            source="web",
+        )
+
     logger.info("Web服务已启动")
 
     try:
@@ -453,6 +531,14 @@ async def lifespan(app: FastAPI):
             except Exception as exc:  # noqa: BLE001 - 关闭失败不阻塞进程退出
                 logger.error("语义折叠服务关闭失败: %s", exc, exc_info=True)
         comment_semantic.set_semantic_service(None)
+        # 视频拆解：取消并回收自己的后台任务（含 ffmpeg 子进程）。
+        if video_analysis_service is not None:
+            try:
+                await video_analysis_service.shutdown()
+            except Exception as exc:  # noqa: BLE001 - 关闭失败不阻塞进程退出
+                logger.error("视频拆解服务关闭失败: %s", exc, exc_info=True)
+        video_analysis.set_video_analysis_service(None)
+        creator_lab.set_creator_lab_services(None)
         # 先摘掉 toast 桥，避免关闭阶段再向已断开的 WebSocket 广播。
         toast_unregister()
         logger.info("Web服务关闭中...")
@@ -640,6 +726,10 @@ app.include_router(lottery_patrol.router, prefix="/api", tags=["AI伪人巡检"]
 app.include_router(analysis.router, prefix="/api", tags=["UP分析与自诊"])
 # 01 正确排名：候选发现 / 任务编排 / 冻结结果读取
 app.include_router(benchmark.router, prefix="/api", tags=["同行排名"])
+# 07 视频拆解：路由自带 require_local_* 依赖与 video_analysis.enabled 总开关。
+app.include_router(video_analysis.router, prefix="/api", tags=["视频拆解"])
+# 08 创作工作台：路由自带 require_local_* 依赖与 creator_lab.enabled 总开关。
+app.include_router(creator_lab.router, prefix="/api", tags=["创作工作台"])
 # 登录态管理（B站扫码登录的 Web 端入口）
 app.include_router(auth_router.router, prefix="/api/auth", tags=["登录态"])
 

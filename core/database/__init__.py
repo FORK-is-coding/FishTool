@@ -83,6 +83,8 @@ from .models_lottery_patrol import (
 from .models_hotspot import Hotspot, Topic, Activity
 from .models_hotspot_signal import HotspotSignal, HotKeywordSignal
 from .models_system import Task, OperationLog, LLMUsage, MonitorState
+from .models_video_analysis import VideoAnalysisTask, VideoAnalysisRule
+from .models_creator_lab import CreatorRadarSnapshot, CreatorComparison, CreatorPlan, CreatorPreference
 from .models_benchmark import BenchmarkRun
 from .models_quota import HttpQuotaBucket
 from .models_hotspot_watch import HotspotWatch
@@ -107,6 +109,8 @@ __all__ = [
     'CONTEXT_TOP_LEVEL', 'CONTEXT_REPLY', 'CONTEXT_UNKNOWN',
     'PatrolScan', 'PatrolComment', 'PatrolReport', 'PatrolPreference', 'PatrolLlmCache',
     'Task', 'OperationLog', 'LLMUsage', 'MonitorState', 'BenchmarkRun',
+    'VideoAnalysisTask', 'VideoAnalysisRule',
+    'CreatorRadarSnapshot', 'CreatorComparison', 'CreatorPlan', 'CreatorPreference',
     'HttpQuotaBucket',
     'HotspotWatch',
     'DatabaseManager', 'init_database', 'get_session', 'get_db', 'db_manager',
