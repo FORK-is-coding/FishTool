@@ -345,7 +345,7 @@
                         <input id="hotspot-watch-interval" class="form-control" type="number" min="60" placeholder="采样间隔(秒，可选)">
                         <button class="btn btn-primary" type="button" onclick="submitHotspotWatch()">加入跟踪</button>
                     </div>
-                    <div id="hotspot-watch-collector-hint" class="hotspot-lifecycle-meta" role="status" hidden></div>
+                    <div id="hotspot-watch-collector-hint" class="hotspot-lifecycle-meta" role="status" aria-live="polite"><p>正在检查采集状态...</p></div>
                     <div id="hotspot-watch-list"><p class="text-muted">加载中...</p></div>
                 </section>
 
@@ -1178,30 +1178,80 @@
         return new Date(epoch * 1000).toLocaleString('zh-CN');
     }
 
-    // 采集运行态提示：采样任务未运行时说明开启方式（monitor.watch_enable）与预计请求量。
+    // 常驻采集控制区：无论列表是否为空都展示真实运行态与对应操作。
     function renderHotspotWatchCollectorHint(items, collector) {
         const hint = document.getElementById('hotspot-watch-collector-hint');
         if (!hint) return;
         const status = collector || {};
-        const pending = items.filter(item => item.display_state === 'pending_enable');
-        if (status.running || !pending.length) {
-            hint.hidden = true;
-            hint.innerHTML = '';
-            return;
-        }
+        const tracking = items.filter(item => item.state === 'tracking');
         // 每个目标每次采样发 1 次详情请求，按各自采样间隔折算每日请求量。
-        const dailyRequests = pending.reduce((sum, item) => {
+        const dailyRequests = tracking.reduce((sum, item) => {
             const interval = Number(item.sample_interval_s);
             return sum + (Number.isFinite(interval) && interval > 0 ? Math.ceil(86400 / interval) : 0);
         }, 0);
         const configKey = escapeHtml(status.enable_config_key || 'monitor.watch_enable');
-        const reason = status.status_known
-            ? '后台持续采集未运行，以下目标只保存了记录，还不会定期采样。'
-            : '无法确认后台持续采集是否在运行，以下目标可能还不会定期采样。';
-        hint.innerHTML = `<p><strong>待启用：</strong>${reason}</p>
-            <p>开启方式：在配置目录的 config.yaml（或 user_config.yaml）中设置 <code>${configKey}: true</code>（即 monitor 段下 watch_enable: true），然后重启 FishTool。</p>
-            <p>预计请求量：当前列表 ${pending.length} 个待启用目标按各自采样间隔约 ${dailyRequests} 次/天，实际发送受 config/budget.yaml 中 watch 类别配额限制。</p>`;
         hint.hidden = false;
+
+        if (status.running === true) {
+            hint.innerHTML = `<p><strong>采集中：</strong>后台正在按各视频设定的间隔自动采样。</p>
+                <p>按当前列表 ${tracking.length} 个跟踪目标估算，约 ${dailyRequests} 次/天（受 <code>config/budget.yaml</code> 的 watch 配额限制）。</p>
+                <button class="btn" id="hotspot-watch-collector-toggle" type="button" onclick="setHotspotWatchCollectorEnabled(false)">停止持续采集</button>
+                <p>停止后仅暂停后续采样，已保存的视频和历史数据会保留。</p>`;
+        } else if (status.status_known === true) {
+            hint.innerHTML = `<p><strong>待启用：</strong>后台采集尚未开启，已加入的视频只会保存记录，暂时不会定时采样。</p>
+                <p>按当前列表 ${tracking.length} 个目标估算，开启后约 ${dailyRequests} 次/天（受 <code>config/budget.yaml</code> 的 watch 配额限制）。</p>
+                <button class="btn btn-primary" id="hotspot-watch-collector-toggle" type="button" onclick="setHotspotWatchCollectorEnabled(true)">开启持续采集</button>
+                <p>也可以在配置文件中将 <code>${configKey}</code> 设为 <code>true</code> 后重启。</p>`;
+        } else {
+            hint.innerHTML = `<p><strong>状态未知：</strong>暂时没拿到后台采集状态，可以刷新重试。</p>
+                <button class="btn" type="button" onclick="loadHotspotWatch()">刷新状态</button>`;
+        }
+    }
+
+    let hotspotWatchLocalToken = null;
+
+    async function getHotspotWatchLocalToken(force = false) {
+        if (hotspotWatchLocalToken && !force) return hotspotWatchLocalToken;
+        try {
+            const response = await apiRequest('/comment/semantic/local-token', {}, false);
+            hotspotWatchLocalToken = (response.data || {}).token || null;
+        } catch (error) {
+            hotspotWatchLocalToken = null;
+        }
+        return hotspotWatchLocalToken;
+    }
+
+    async function hotspotWatchCollectorRequest(enabled) {
+        const path = enabled
+            ? '/hotspot/watch/collector/enable'
+            : '/hotspot/watch/collector/disable';
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            const token = await getHotspotWatchLocalToken(attempt > 0);
+            const headers = token ? { 'X-Local-Token': token } : {};
+            try {
+                return await apiRequest(path, {
+                    method: 'POST', headers: headers, body: '{}'
+                }, false);
+            } catch (error) {
+                if (attempt === 0 && error.status === 403 && error.detail === 'local_token_required') continue;
+                throw error;
+            }
+        }
+        return null;
+    }
+
+    async function setHotspotWatchCollectorEnabled(enabled) {
+        const button = document.getElementById('hotspot-watch-collector-toggle');
+        if (button && button.disabled) return;
+        if (button) button.disabled = true;
+        try {
+            await hotspotWatchCollectorRequest(enabled);
+            await loadHotspotWatch();
+        } catch (error) {
+            showAppAlert(`${enabled ? '开启' : '停止'}持续采集失败: ${error.message}`);
+        } finally {
+            if (button) button.disabled = false;
+        }
     }
 
     // 读取当前筛选状态；空字符串表示不筛选（后端默认返回全部）。
@@ -1223,10 +1273,11 @@
             renderHotspotWatchCollectorHint(payload.items || [], payload.collector);
         } catch (error) {
             container.innerHTML = `<p style="color:red;">加载跟踪列表失败: ${escapeHtml(error.message)}</p>`;
+            renderHotspotWatchCollectorHint([], { status_known: false });
         }
     }
 
-    // 渲染跟踪列表：每行显示三态标签、bvid、失败计数、下次应采 epoch 与停追按钮。
+    // 渲染跟踪列表：每行显示三态标签、bvid、失败计数、格式化采样时间与停追按钮。
     function renderHotspotWatchList(items, meta) {
         const container = document.getElementById('hotspot-watch-list');
         if (!container) return;
@@ -1254,7 +1305,7 @@
             return `<div class="hotspot-watch-item">
                 <span class="hotspot-stage-pill">${escapeHtml(label)}</span>
                 <strong>${escapeHtml(item.bvid)}</strong>
-                <span class="hotspot-lifecycle-meta">失败 ${Number(item.failure_count) || 0} 次 · 下次应采 ${Number(item.next_due_epoch_s) || 0} · 最近成功采样 ${escapeHtml(hotspotWatchEpochText(item.last_success_epoch_s))}${stage}${coverage}</span>
+                <span class="hotspot-lifecycle-meta">失败 ${Number(item.failure_count) || 0} 次 · 下次应采 ${escapeHtml(hotspotWatchEpochText(item.next_due_epoch_s))} · 最近成功采样 ${escapeHtml(hotspotWatchEpochText(item.last_success_epoch_s))}${stage}${coverage}</span>
                 ${action}
             </div>`;
         }).join('');
@@ -1288,7 +1339,7 @@
             await loadHotspotWatch();
             // 创建响应带 display_state：采样任务未运行时明确告知「待启用」，避免误以为已在采集。
             if (result && result.data && result.data.display_state === 'pending_enable') {
-                showAppAlert('已加入跟踪，状态为「待启用」：后台持续采集未运行，开启方式见列表上方说明。');
+                showAppAlert('已加入跟踪（待启用）：后台采集还没开，在列表上方点「开启持续采集」就会开始采样。');
             }
         } catch (error) {
             showAppAlert(`加入跟踪失败: ${error.message}`);

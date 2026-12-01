@@ -8,7 +8,8 @@
 - ``POST /watch``                手动加 watch（``bvid`` 必填，``collection_tid`` /
   ``sample_interval_s`` 可选；重复 bvid 走库里幂等 UPSERT，不炸）；
 - ``POST /watch/{bvid}/release`` 手动停追（写 ``stop_reason='manual_stop'`` +
-  ``released_epoch_s``，``active=0``）。
+  ``released_epoch_s``，``active=0``）；
+- ``POST /watch/collector/enable|disable`` 运行时启停持续采集并持久化开关。
 
 口径（批 4 硬要求，照单实现）：
 - 三态判定**唯一复用** ``modules.hotspot.watch_store.classify_state``；本文件不另写
@@ -29,12 +30,13 @@ from __future__ import annotations
 import time
 from typing import Any, Callable, Optional
 
-from fastapi import HTTPException, Query
+from fastapi import Depends, HTTPException, Query
 from sqlalchemy import update
 
 from core.database import HotspotWatch, get_session
 from core.logger import get_logger
 from modules.hotspot.watch_store import WatchState, classify_state, upsert_watch
+from web.local_guard import require_local_write
 
 from . import router
 from .schemas import WatchCreateRequest
@@ -59,6 +61,8 @@ _DISPLAY_PENDING_ENABLE = "pending_enable"
 
 #: 常驻服务运行态提供者（由 ``web/main.py`` lifespan 注入，返回 ``snapshot()`` 结构）。
 _runtime_provider: Optional[Callable[[], dict]] = None
+_enable_watch_controller: Optional[Callable[[], Any]] = None
+_disable_watch_controller: Optional[Callable[[], Any]] = None
 
 
 def configure_runtime(provider: Optional[Callable[[], dict]]) -> None:
@@ -70,6 +74,15 @@ def configure_runtime(provider: Optional[Callable[[], dict]]) -> None:
     """
     global _runtime_provider
     _runtime_provider = provider
+
+
+def configure_collector_controls(
+    enable: Optional[Callable[[], Any]], disable: Optional[Callable[[], Any]]
+) -> None:
+    """注入 watch 运行时启停控制器；应用关闭时须解除注入。"""
+    global _enable_watch_controller, _disable_watch_controller
+    _enable_watch_controller = enable
+    _disable_watch_controller = disable
 
 
 def _collector_status() -> dict[str, Any]:
@@ -186,6 +199,33 @@ def _serialize_watch_dto(row: HotspotWatch, now_epoch_s: int) -> dict[str, Any]:
     dto = _serialize_watch(row, now_epoch_s)
     dto["algorithm_version"] = _WATCH_ALGORITHM_VERSION
     return dto
+
+
+async def _set_collector_enabled(enabled: bool) -> dict[str, Any]:
+    """调用已装配的启停控制器，并返回重新读取的采集状态。"""
+    controller = _enable_watch_controller if enabled else _disable_watch_controller
+    if controller is None:
+        raise HTTPException(status_code=503, detail="watch 采样控制服务尚未初始化")
+    try:
+        await controller()
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"watch 采样配置无效: {exc}") from exc
+    except Exception as exc:
+        logger.error("切换 watch 采样任务失败: %s", exc, exc_info=True)
+        raise HTTPException(status_code=500, detail=f"切换 watch 采样任务失败: {exc}") from exc
+    return {"success": True, "data": {"collector": _collector_status()}}
+
+
+@router.post("/watch/collector/enable", dependencies=[Depends(require_local_write)])
+async def enable_collector():
+    """运行时开启持续采集并持久化开关。"""
+    return await _set_collector_enabled(True)
+
+
+@router.post("/watch/collector/disable", dependencies=[Depends(require_local_write)])
+async def disable_collector():
+    """运行时停止持续采集，保留所有跟踪目标。"""
+    return await _set_collector_enabled(False)
 
 
 @router.get("/watch")
