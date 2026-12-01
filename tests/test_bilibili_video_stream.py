@@ -62,18 +62,22 @@ def test_danmaku_rejects_decompression_bomb(monkeypatch) -> None:
 
 
 class _FakeResp:
-    def __init__(self, status=200, body=b"", headers=None):
+    """模拟分块到达的响应：``read(n)`` 只给第一块（与 aiohttp 行为一致），``iter_chunked`` 给全部。"""
+
+    def __init__(self, status=200, body=b"", headers=None, chunk=None):
         self.status = status
         self._body = body
+        self._chunk = chunk
         self.headers = headers or {}
         self.content = self
 
     async def read(self, n=-1):
-        return self._body
+        return self._body[: self._chunk] if self._chunk else self._body
 
     async def iter_chunked(self, size):
-        for i in range(0, len(self._body), size):
-            yield self._body[i:i + size]
+        step = min(size, self._chunk or size)
+        for i in range(0, len(self._body), step):
+            yield self._body[i:i + step]
 
     async def __aenter__(self):
         return self
@@ -128,6 +132,37 @@ def test_subtitle_fetch_sends_no_main_cookie(recording) -> None:
     assert "Cookie" not in call["headers"]
     assert call["allow_redirects"] is False
     assert isinstance(session.kwargs.get("cookie_jar"), video_stream.aiohttp.DummyCookieJar)
+
+
+def test_subtitle_body_arriving_in_chunks_is_read_fully(recording) -> None:
+    body = ('{"body":[' + ",".join('{"from":%d,"to":%d,"content":"第%d句"}' % (i, i + 1, i) for i in range(200)) + "]}").encode()
+    recording.queue = [_FakeResp(200, body, chunk=512)]
+    result = _run(_Api().fetch_subtitle_json("https://aisubtitle.hdslb.com/bfs/subtitle/a.json"))
+    assert len(result) == 200
+
+
+def test_danmaku_body_arriving_in_chunks_is_read_fully() -> None:
+    """实网弹幕接口分块返回，只读第一块会截断 XML（unclosed token）。"""
+    xml = "<i>" + "".join('<d p="%d,1">弹幕%d</d>' % (i, i) for i in range(300)) + "</i>"
+    compressor = zlib.compressobj(wbits=-zlib.MAX_WBITS)
+    raw = compressor.compress(xml.encode("utf-8")) + compressor.flush()
+
+    class _Session:
+        def get(self, url, params=None, allow_redirects=True):
+            return _FakeResp(200, raw, chunk=256)
+
+    api = _Api()
+    api.BASE_URL = "https://api.bilibili.com"
+    api.rate_limiter = None
+    api.quota_category = None
+    api.session = _Session()
+
+    async def _noop(*args, **kwargs):
+        return None
+
+    api.init_session = _noop
+    api._before_attempt = lambda category: None
+    assert len(_run(api.get_video_danmaku(1))) == 300
 
 
 def test_subtitle_redirect_is_rejected(recording) -> None:

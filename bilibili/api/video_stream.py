@@ -61,6 +61,21 @@ def _validate_bili_cdn_url(url: str) -> str:
     return raw
 
 
+async def _read_capped(resp: Any, max_bytes: int) -> bytes:
+    """读完整个响应体，超过 ``max_bytes`` 即停（返回 ``max_bytes + 1`` 字节供调用方判超限）。
+
+    不能用 ``resp.content.read(n)``：它只返回当前已到达的数据块，分块传输时会截断响应。
+    """
+    chunks: List[bytes] = []
+    total = 0
+    async for chunk in resp.content.iter_chunked(65536):
+        chunks.append(chunk)
+        total += len(chunk)
+        if total > max_bytes:
+            break
+    return b"".join(chunks)[: max_bytes + 1]
+
+
 def _safe_parse_danmaku_xml(raw_bytes: bytes) -> List[Dict[str, Any]]:
     """解压并解析 B站 XML 弹幕（解压后有体积上限）。"""
     data = raw_bytes
@@ -139,7 +154,7 @@ class VideoStreamMixin:
                     raise BilibiliAPIError("字幕地址发生非预期重定向，已拒绝")
                 if resp.status >= 400:
                     raise NetworkError(f"下载字幕失败: HTTP {resp.status}")
-                raw = await resp.content.read(_MAX_SUBTITLE_BYTES + 1)
+                raw = await _read_capped(resp, _MAX_SUBTITLE_BYTES)
         if len(raw) > _MAX_SUBTITLE_BYTES:
             raise InvalidResponseError("字幕文件过大")
         try:
@@ -174,7 +189,7 @@ class VideoStreamMixin:
         async with self.session.get(url, params={"oid": int(cid)}, allow_redirects=False) as resp:
             if resp.status != 200:
                 raise NetworkError(f"拉取弹幕失败: HTTP {resp.status}")
-            raw = await resp.content.read(_MAX_DANMAKU_BYTES + 1)
+            raw = await _read_capped(resp, _MAX_DANMAKU_BYTES)
             if len(raw) > _MAX_DANMAKU_BYTES:
                 raise InvalidResponseError("弹幕响应体超过大小限制")
         return _safe_parse_danmaku_xml(raw)
