@@ -8,11 +8,12 @@ Web API 路由模块
 - logs: 日志查看相关接口
 - analysis: 数据分析相关接口
 - video_analysis: 07 视频拆解接口
+- creator_lab: 08 创作工作台接口（雷达 / 对比 / 创作方案）
 
 统一由 web/main.py 挂载到 /api 前缀下。
 """
-from . import hotspot, comment, config, logs, analysis, lottery, video_analysis
+from . import hotspot, comment, config, logs, analysis, lottery, video_analysis, creator_lab
 
 # 导出所有子路由模块
 # 供 web/main.py 统一 include_router
-__all__ = ['hotspot', 'comment', 'config', 'logs', 'analysis', 'lottery', 'video_analysis']
+__all__ = ['hotspot', 'comment', 'config', 'logs', 'analysis', 'lottery', 'video_analysis', 'creator_lab']

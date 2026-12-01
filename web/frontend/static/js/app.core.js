@@ -93,11 +93,11 @@ function updateNavState(pageName) {
 const PAGE_EN = {
     welcome: 'OVERVIEW', hotspot: 'SIGNALS', comment: 'MONITOR', config: 'CONFIG', analysis: 'ANALYSIS',
     'self-diagnosis': 'DIAGNOSIS', lottery: 'LOTTERY', logs: 'LOGS', usage: 'NOTICE',
-    'video-analysis': 'VIDEO_LAB'
+    'video-analysis': 'VIDEO_LAB', 'creator-lab': 'CREATOR_LAB'
 };
 const PAGE_NO = {
     welcome: '00', hotspot: '01', comment: '02', config: '03', analysis: '04',
-    'self-diagnosis': '05', lottery: '06', 'video-analysis': '07', logs: '08', usage: '09'
+    'self-diagnosis': '05', lottery: '06', 'video-analysis': '07', 'creator-lab': '08', logs: '09', usage: '10'
 };
 
 // 激活块与导航项同处 .nav-menu（定位上下文），CSS 中激活块为 top:0，只需平移到激活项的 offsetTop。

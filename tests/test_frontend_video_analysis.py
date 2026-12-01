@@ -37,7 +37,9 @@ def test_page_wiring_in_index_and_core() -> None:
     core = _CORE.read_text(encoding="utf-8")
     assert 'data-page="video-analysis"' in html and 'id="video-analysis-page"' in html
     assert '<symbol id="i-video"' in html and '<use href="#i-video"/>' in html
-    assert '<b id="tb-index">00</b> / 09</span>' in html
+    # 顶栏总页数随导航项增长（日志、使用说明始终排在最后），这里只校验格式与不少于 09。
+    total = re.search(r'<b id="tb-index">00</b> / (\d{2})</span>', html)
+    assert total and int(total.group(1)) >= 9
     assert "'video-analysis': 'VIDEO_LAB'" in core and "'video-analysis': '07'" in core
     # 页面内按钮也走 data-va-action，不写 onclick
     page = html[html.index('id="video-analysis-page"'):html.index("</main>")]

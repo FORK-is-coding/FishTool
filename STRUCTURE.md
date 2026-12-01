@@ -43,7 +43,8 @@ FishTool/
 │   ├── lottery/                # 抽奖号识别与真人筛选
 │   ├── self_diagnosis/         # 账号自诊与报告生成
 │   ├── up_analyzer/            # 头部UP主拆解与运营策略
-│   └── video_analyzer/         # 视频拆解：2fps 抽帧故事板、视觉模型分镜、运营拆解与复刻思路
+│   ├── video_analyzer/         # 视频拆解：2fps 抽帧故事板、视觉模型分镜、运营拆解与复刻思路
+│   └── creator_lab/            # 创作工作台：站外热点雷达、多视频横向对比、创作方案
 │
 ├── web/                         # WebUI（FastAPI）
 │   ├── main.py                 # FastAPI 应用与 /ws 推送
@@ -135,6 +136,10 @@ FishTool/
   - `extractor.py`：ffmpeg 抽帧（参数列表调用、不经 shell）、2×2 带时间戳故事板、7 天缓存清理
   - `analyzer.py`：两阶段 LLM（视觉分镜 + 运营总拆解），不可信文本统一放进 DATA_JSON
   - `service.py`：任务生命周期、取消、启动恢复；路由在 `web/routers/video_analysis.py`
+- **creator_lab/**: 创作工作台（08 页）
+  - `radar_sources.py` / `radar.py`：微博 / 百度 / 知乎 / 抖音公开热榜（写死 URL、匿名请求、响应 2MB 上限）+ B站热搜（复用 06 发现通道），关键词字面量命中、蹭热度思路
+  - `comparison.py`：基于 09 拆解结果的指标矩阵与 LLM 对比结论
+  - `brief.py`：创作方案生成（LLM / 填空模板兜底）、编辑乐观锁、存入选题库；路由在 `web/routers/creator_lab.py`
 
 ### llm/ - LLM接口
 - **client.py**: OpenAI兼容客户端
