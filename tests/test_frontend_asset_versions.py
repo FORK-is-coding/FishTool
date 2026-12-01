@@ -14,6 +14,7 @@
 - ``-fix20261107``：文件最后一次修改晚于其 ``?v=`` 最后一次修改的脚本（含之前版本号 PR 漏追加的，#92）。
 - ``-commentmode20261109``：抽奖视频评论采集方式（常规 / 楼中楼）改过的脚本与样式表，必须是这两个文件的最后一段后缀。
 - ``-dark20261115``：暗色主题 PR（灯泡按钮、暗色变量化与图表联动）改过的资源；在它之前的历史后缀全部保留。
+- ``-video20261201``：07 视频拆解 PR 改过的 app.core.js（新增页码）；新增的两个资源以 ``video`` 开头。
 """
 from pathlib import Path
 import re
@@ -95,6 +96,11 @@ NEW_PATROL = {"js": ("app.lottery.patrol.js",), "css": ("style.lottery.patrol.cs
 # 暗色主题：只新增独立脚本与静态纹理，不涉及既有资源的重命名。
 NEW_DARK = {"js": ("app.theme.js",)}
 
+# 07 视频拆解 PR：app.core.js 新增 video-analysis 页码（PAGE_EN / PAGE_NO），追加 -video20261201；
+# 新增独立资源 app.video_analysis.js / style.video_analysis.css，?v= 以 video 开头。
+BUMPED_VIDEO_1201 = {"js": ("app.core.js",)}
+NEW_VIDEO_ANALYSIS = {"js": ("app.video_analysis.js",), "css": ("style.video_analysis.css",)}
+
 
 def _versions(kind: str) -> dict:
     """返回 index.html 中 /static/<kind>/* 的 ?v= 版本号映射。"""
@@ -126,6 +132,7 @@ def test_assets_changed_in_ui_redesign_end_with_ui_suffix() -> None:
         | set(BUMPED_FLEXGAP_1105["css"]) | set(BUMPED_FIX_1107["js"])
         | set(BUMPED_COMMENTMODE["js"]) | set(BUMPED_COMMENTMODE["css"])
         | set(BUMPED_DARK["js"]) | set(BUMPED_DARK["css"])
+        | set(BUMPED_VIDEO_1201["js"])
     )
     for kind, names in BUMPED_UI_1101.items():
         versions = _versions(kind)
@@ -267,6 +274,26 @@ def test_dark_theme_new_assets_have_version() -> None:
         assert match and match.group(1).startswith("dark"), name
 
 
+def test_video_analysis_core_bump_ends_with_its_suffix() -> None:
+    """07 视频拆解 PR 改过的 app.core.js 以 -video20261201 结尾，历史后缀全部保留。"""
+    versions = _versions("js")
+    for name in BUMPED_VIDEO_1201["js"]:
+        assert name in versions, f"index.html 未引用 {name}"
+        assert versions[name].endswith("-video20261201"), f"{name} 版本号未更新: {versions[name]}"
+    assert versions["app.core.js"].startswith("progress-20261026-fix20261027-fix20261030-ui20261101")
+
+
+def test_video_analysis_new_assets_have_version() -> None:
+    """视频拆解新增脚本 / 样式表各引用一次，?v= 以 video 开头；样式表在 style.intro.css 之前，脚本在 app.ui.js 之后。"""
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    for kind, names in NEW_VIDEO_ANALYSIS.items():
+        for name in names:
+            match = re.search(rf"/static/{kind}/{re.escape(name)}\?v=([\w-]+)", html)
+            assert match and match.group(1).startswith("video"), name
+    assert html.index("style.video_analysis.css") < html.index("style.intro.css")
+    assert html.index("/static/js/app.ui.js") < html.index("/static/js/app.video_analysis.js")
+
+
 def test_patrol_assets_have_version() -> None:
     html = INDEX_HTML.read_text(encoding="utf-8")
     for kind, names in (("js", NEW_PATROL["js"]), ("css", NEW_PATROL["css"])):
@@ -282,10 +309,11 @@ def test_each_asset_is_referenced_once() -> None:
         ("js", BUMPED_SCRIPTS + BUMPED_1030["js"] + BUMPED_UI_1101["js"] + BUMPED_V029["js"]
             + BUMPED_SEMANTIC["js"] + BUMPED_V030["js"] + BUMPED_V031["js"] + BUMPED_FIX_1107["js"]
             + BUMPED_DARK["js"]
-            + ("app.comment.semantic.js",) + NEW_PATROL["js"] + NEW_DARK["js"]),
+            + ("app.comment.semantic.js",) + NEW_PATROL["js"] + NEW_DARK["js"]
+            + NEW_VIDEO_ANALYSIS["js"]),
         ("css", BUMPED_1030["css"] + BUMPED_UI_1101["css"] + BUMPED_V029["css"]
             + BUMPED_DARK["css"]
-            + ("style.comment.semantic.css",) + NEW_PATROL["css"]),
+            + ("style.comment.semantic.css",) + NEW_PATROL["css"] + NEW_VIDEO_ANALYSIS["css"]),
     )
     for kind, names in groups:
         for name in set(names):

@@ -42,7 +42,8 @@ FishTool/
 │   ├── comment/                # 评论采集、去重、情感分析、舆情预警
 │   ├── lottery/                # 抽奖号识别与真人筛选
 │   ├── self_diagnosis/         # 账号自诊与报告生成
-│   └── up_analyzer/            # 头部UP主拆解与运营策略
+│   ├── up_analyzer/            # 头部UP主拆解与运营策略
+│   └── video_analyzer/         # 视频拆解：2fps 抽帧故事板、视觉模型分镜、运营拆解与复刻思路
 │
 ├── web/                         # WebUI（FastAPI）
 │   ├── main.py                 # FastAPI 应用与 /ws 推送
@@ -130,6 +131,10 @@ FishTool/
 - **lottery/**: 抽奖号识别与真人筛选
 - **self_diagnosis/**: 账号自诊、基准对比与报告生成
 - **up_analyzer/**: 头部UP主数据拆解与运营策略
+- **video_analyzer/**: 视频拆解（07 页）
+  - `extractor.py`：ffmpeg 抽帧（参数列表调用、不经 shell）、2×2 带时间戳故事板、7 天缓存清理
+  - `analyzer.py`：两阶段 LLM（视觉分镜 + 运营总拆解），不可信文本统一放进 DATA_JSON
+  - `service.py`：任务生命周期、取消、启动恢复；路由在 `web/routers/video_analysis.py`
 
 ### llm/ - LLM接口
 - **client.py**: OpenAI兼容客户端

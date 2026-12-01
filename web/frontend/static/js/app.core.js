@@ -92,11 +92,12 @@ function updateNavState(pageName) {
 // 面包屑英文名与页码：与 index.html 各页 .page-head 的编号一致。
 const PAGE_EN = {
     welcome: 'OVERVIEW', hotspot: 'SIGNALS', comment: 'MONITOR', config: 'CONFIG', analysis: 'ANALYSIS',
-    'self-diagnosis': 'DIAGNOSIS', lottery: 'LOTTERY', logs: 'LOGS', usage: 'NOTICE'
+    'self-diagnosis': 'DIAGNOSIS', lottery: 'LOTTERY', logs: 'LOGS', usage: 'NOTICE',
+    'video-analysis': 'VIDEO_LAB'
 };
 const PAGE_NO = {
     welcome: '00', hotspot: '01', comment: '02', config: '03', analysis: '04',
-    'self-diagnosis': '05', lottery: '06', logs: '07', usage: '08'
+    'self-diagnosis': '05', lottery: '06', 'video-analysis': '07', logs: '08', usage: '09'
 };
 
 // 激活块与导航项同处 .nav-menu（定位上下文），CSS 中激活块为 top:0，只需平移到激活项的 offsetTop。
@@ -110,7 +111,7 @@ function moveNavIndicator() {
     bar.style.transform = `translateY(${active.offsetTop}px)`;
 }
 
-// 顶部细条：面包屑写当前页英文名，页码写 00–08；未知页回退为空 / 00。
+// 顶部细条：面包屑写当前页英文名，页码写 00–09；未知页回退为空 / 00。
 function updateTopbarCrumb(pageName) {
     if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
     const crumb = document.getElementById('crumb-current');

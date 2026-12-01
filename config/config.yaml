@@ -127,6 +127,13 @@ supply:
   supply_present_min_addresses: 2         # supply_present 所需最少可确认 addresses 作品数
   policy_version: supply_c_v1             # 供给策略版本；随结果输出
 
+# 07 视频拆解。enabled=false 时 /api/video-analysis/* 全部 404。
+# ffmpeg_path 留空时从 PATH 探测；只接受文件名为 ffmpeg / ffmpeg.exe 的可执行文件。
+# 该键属于受保护配置，不能经 PUT /api/config/ 写入，请直接编辑本文件或 user_config.yaml。
+video_analysis:
+  enabled: true
+  ffmpeg_path: ''
+
 # 抽奖评论候选集复用策略（issue #5-6）。
 # 只有在本窗口内、且标记为完整采集的本地评论快照才会被直接复用；
 # 旧格式缓存、部分采集或超时快照一律重新完整采集。缺失或非法时按 600 秒处理。
