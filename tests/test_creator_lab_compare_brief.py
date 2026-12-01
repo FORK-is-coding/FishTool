@@ -1,4 +1,4 @@
-"""多视频横向对比与创作 Brief：指标矩阵、LLM 结论与降级、Brief 来源解析、编辑乐观锁、存入选题库、导出。"""
+"""多视频横向对比与创作方案（Brief）：指标矩阵、LLM 结论与降级、Brief 来源解析、编辑乐观锁、存入选题库、导出。"""
 from __future__ import annotations
 
 import asyncio
@@ -225,7 +225,7 @@ def test_update_optimistic_lock_and_topic_library(db, monkeypatch) -> None:
         topic = session.query(Topic).filter(Topic.id == first["topic_id"]).one()
         assert topic.source == "creator_brief" and topic.status == "pending"
         assert topic.ai_suggestions["creator_plan_key"] == key
-        assert topic.ai_suggestions["direction"] == "创作 Brief"
+        assert topic.ai_suggestions["direction"] == "创作方案"
         assert session.query(Topic).count() == 1
     finally:
         session.close()

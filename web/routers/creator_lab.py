@@ -4,7 +4,7 @@
     PUT    /api/creator-lab/prefs
     GET    /api/creator-lab/radar                       # 各来源最新快照 + 关键词命中
     POST   /api/creator-lab/radar/refresh               # 刷新；冷却中 429
-    POST   /api/creator-lab/radar/angles                # 借势角度（LLM）
+    POST   /api/creator-lab/radar/angles                # 蹭热度思路（LLM）
     GET    /api/creator-lab/comparisons
     POST   /api/creator-lab/comparisons
     GET    /api/creator-lab/comparisons/{key}
@@ -240,7 +240,7 @@ async def create_brief(req: BriefRequest) -> Dict[str, Any]:
 async def get_brief(key: str) -> Dict[str, Any]:
     data = _svc("brief").get(key)
     if data is None:
-        raise _err(404, "not_found", "Brief 不存在")
+        raise _err(404, "not_found", "方案不存在")
     return {"success": True, "data": data}
 
 
@@ -252,14 +252,14 @@ async def update_brief(key: str, req: BriefUpdateRequest) -> Dict[str, Any]:
     except BiliOpsException as exc:
         raise _translate(exc) from exc
     if data is None:
-        raise _err(404, "not_found", "Brief 不存在")
+        raise _err(404, "not_found", "方案不存在")
     return {"success": True, "data": data}
 
 
 @router.delete("/briefs/{key}", dependencies=_WRITE)
 async def delete_brief(key: str) -> Dict[str, Any]:
     if not _svc("brief").delete(key):
-        raise _err(404, "not_found", "Brief 不存在")
+        raise _err(404, "not_found", "方案不存在")
     return {"success": True}
 
 
@@ -267,7 +267,7 @@ async def delete_brief(key: str) -> Dict[str, Any]:
 async def brief_to_topic(key: str) -> Dict[str, Any]:
     data = _svc("brief").save_to_topic_library(key)
     if data is None:
-        raise _err(404, "not_found", "Brief 不存在")
+        raise _err(404, "not_found", "方案不存在")
     return {"success": True, "data": data}
 
 
@@ -275,7 +275,7 @@ async def brief_to_topic(key: str) -> Dict[str, Any]:
 async def export_brief(key: str) -> Response:
     data = _svc("brief").get(key)
     if data is None:
-        raise _err(404, "not_found", "Brief 不存在")
+        raise _err(404, "not_found", "方案不存在")
     filename = safe_filename(data["title"], "_brief.md")
     return Response(
         content=(data.get("report_markdown") or "").encode("utf-8"),

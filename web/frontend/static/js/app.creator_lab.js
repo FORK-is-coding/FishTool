@@ -1,4 +1,4 @@
-// ===== app.creator_lab.js —— 10 创作工作台（CREATOR_LAB）：站外热点雷达 / 多视频横向对比 / 创作 Brief =====
+// ===== app.creator_lab.js —— 10 创作工作台（CREATOR_LAB）：站外热点雷达 / 多视频横向对比 / 创作方案 =====
 // 依赖 app.core.js 的 apiRequest / escapeHtml / safeUrl / formatDate / API_BASE / PAGE_EN / PAGE_NO，
 // 以及 app.ui.js 的 showAppAlert / showAppConfirm / showToast，必须在二者之后加载。
 // 约束：
@@ -238,7 +238,7 @@
                 return `<li><span class="cl-rank">${escapeHtml(String(item.rank))}</span>
                     <span class="cl-item-title">${extLink(item.url, item.title)}</span>
                     <span class="cl-hot">${escapeHtml(num(item.hot_value))}</span>
-                    <button type="button" class="cl-link-btn" data-cl-brief-radar="${escapeHtml(snap.snapshot_id)}" data-cl-rank="${escapeHtml(String(item.rank))}" data-cl-title="${escapeHtml(item.title)}">写 Brief</button></li>`;
+                    <button type="button" class="cl-link-btn" data-cl-brief-radar="${escapeHtml(snap.snapshot_id)}" data-cl-rank="${escapeHtml(String(item.rank))}" data-cl-title="${escapeHtml(item.title)}">出方案</button></li>`;
             }).join('');
             return `<section class="cl-board-col"><h4>${escapeHtml(snap.source_label)}<small>${escapeHtml(formatDate(snap.captured_at))}</small></h4><ol>${rows}</ol></section>`;
         }).join('');
@@ -248,7 +248,7 @@
     async function suggestAngles() {
         const button = byId('cl-radar-angles');
         if (button) button.disabled = true;
-        setHtml('cl-radar-angles-box', '<p class="cl-muted">正在生成借势角度…</p>');
+        setHtml('cl-radar-angles-box', '<p class="cl-muted">正在生成蹭热度思路…</p>');
         try {
             const data = (await apiWrite('POST', '/radar/angles', { top_n: 10 })).data || {};
             state.angles = data.angles || [];
@@ -258,8 +258,8 @@
                     <p>${escapeHtml(a.why_now)}</p>
                     <p class="cl-muted">形式：${escapeHtml(a.format || '—')} · 风险：${escapeHtml(a.risk || '—')}</p>
                     ${refs ? `<p class="cl-muted">依据：${refs}</p>` : ''}
-                    <button type="button" class="btn btn-secondary btn-sm" data-cl-brief-angle="${escapeHtml(a.angle)}">用这个角度写 Brief</button></article>`;
-            }).join('') : `<p class="cl-muted">模型没有给出可用角度。${escapeHtml(data.raw || '')}</p>`);
+                    <button type="button" class="btn btn-secondary btn-sm" data-cl-brief-angle="${escapeHtml(a.angle)}">按这个思路出方案</button></article>`;
+            }).join('') : `<p class="cl-muted">模型没有给出可用的思路。${escapeHtml(data.raw || '')}</p>`);
         } catch (error) {
             setHtml('cl-radar-angles-box', `<p class="cl-error">${escapeHtml(errorText(error))}</p>`);
         } finally {
@@ -378,13 +378,13 @@
         setHtml('cl-compare-result', `
             <div class="cl-result-head"><h3>${escapeHtml(c.title)}</h3>
                 <span class="cl-chip">${c.generated_by === 'llm' ? 'AI 结论' : '仅指标矩阵'}</span>
-                <button type="button" class="btn btn-secondary btn-sm" data-cl-brief-compare="${escapeHtml(c.comparison_key)}">据此写 Brief</button></div>
+                <button type="button" class="btn btn-secondary btn-sm" data-cl-brief-compare="${escapeHtml(c.comparison_key)}">按对比结论出方案</button></div>
             ${notice}
             <div class="cl-table-wrap"><table class="cl-table cl-matrix"><thead><tr><th>指标</th>${head}</tr></thead><tbody>${adequacyRow}${rows}</tbody></table></div>
             <p class="cl-muted">⭐ 为组内第一；×N 为相对组内中位数的倍数；— 为缺失，不参与排名。播放量未按发布时长折算，新旧视频直接比较时请留意；未读画面的视频不统计分镜段数。</p>
             <article class="cl-markdown">${renderMarkdown((c.report_markdown || '').split('\n').filter(function (l) { return !/^\|/.test(l.trim()); }).join('\n'))}</article>`);
     }
-    // ---- Brief ----
+    // ---- 创作方案 ----
     function setBriefSource(source) {
         state.briefSource = source;
         renderBriefSource();
@@ -432,7 +432,7 @@
             extra: val('cl-brief-extra').trim()
         };
         if (type === 'radar') {
-            if (!state.briefSource || state.briefSource.type !== 'radar') return { error: '请先在「雷达」里点某条热点的「写 Brief」' };
+            if (!state.briefSource || state.briefSource.type !== 'radar') return { error: '请先在「站外热点雷达」里点某条热点旁的「出方案」' };
             req.source_ref = state.briefSource.ref;
         } else if (type === 'video_task') {
             const key = val('cl-brief-task');
@@ -453,7 +453,7 @@
         if (collected.error) { showAppAlert(collected.error); return; }
         const button = byId('cl-brief-run');
         if (button) button.disabled = true;
-        setHtml('cl-brief-result', '<p class="cl-muted">正在生成 Brief…</p>');
+        setHtml('cl-brief-result', '<p class="cl-muted">正在生成创作方案…</p>');
         try {
             state.brief = (await apiWrite('POST', '/briefs', collected.req)).data;
             renderBrief();
@@ -476,7 +476,7 @@
             return `<div class="cl-history-item"><button type="button" class="cl-history-open" data-cl-open-brief="${escapeHtml(b.brief_key)}">
                 <strong>${escapeHtml(b.title)}</strong><small>${escapeHtml(BRIEF_STATUS[b.status] || b.status)} · ${escapeHtml(formatDate(b.updated_at))}</small></button>
                 <button type="button" class="cl-history-del" data-cl-del-brief="${escapeHtml(b.brief_key)}">删除</button></div>`;
-        }).join('') : '<p class="cl-muted">暂无 Brief。</p>');
+        }).join('') : '<p class="cl-muted">还没有方案。</p>');
     }
 
     async function openBrief(key) {
@@ -503,7 +503,7 @@
         }).join('\n');
         setHtml('cl-brief-result', `
             <div class="cl-result-head"><h3>${escapeHtml(b.title)}</h3>
-                <span class="cl-chip">${b.generated_by === 'llm' ? 'AI 生成' : '模板骨架'}</span>
+                <span class="cl-chip">${b.generated_by === 'llm' ? 'AI 生成' : '填空模板'}</span>
                 <span class="cl-chip">${escapeHtml(BRIEF_STATUS[b.status] || b.status)}</span>
                 ${b.topic_id ? `<span class="cl-chip cl-chip--ok">已入选题库 #${escapeHtml(String(b.topic_id))}</span>` : ''}</div>
             ${notice}
@@ -561,7 +561,7 @@
             showToast('已保存', { level: 'info' });
         } catch (error) {
             if (error && error.status === 409) {
-                showAppAlert('这份 Brief 已在其它窗口被修改，已重新载入最新版本。');
+                showAppAlert('这份方案已在别的窗口改过，已重新载入最新内容。');
                 openBrief(b.brief_key);
                 return;
             }
@@ -600,7 +600,7 @@
     }
 
     async function deleteBrief(key) {
-        const ok = await showAppConfirm('删除这份 Brief？已存入选题库的选题不受影响。', { title: '删除 Brief', confirmText: '删除', danger: true });
+        const ok = await showAppConfirm('删除这份方案？已存入选题库的选题不受影响。', { title: '删除方案', confirmText: '删除', danger: true });
         if (!ok) return;
         try {
             await apiWrite('DELETE', `/briefs/${encodeURIComponent(key)}`);
@@ -624,7 +624,7 @@
             document.execCommand('copy');
             ta.remove();
         }
-        showToast('Brief 已复制', { level: 'info' });
+        showToast('方案已复制', { level: 'info' });
     }
     // ---- 事件委托与初始化 ----
     function attr(node, name) { return node && node.getAttribute ? node.getAttribute(name) : null; }
@@ -647,7 +647,7 @@
             }
             const angle = attr(node, 'data-cl-brief-angle');
             if (angle) {
-                setBriefSource({ type: 'manual', ref: {}, label: '借势角度' });
+                setBriefSource({ type: 'manual', ref: {}, label: '蹭热度思路' });
                 const topic = byId('cl-brief-topic');
                 if (topic) topic.value = angle.slice(0, 120);
                 switchTab('brief');

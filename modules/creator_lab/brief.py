@@ -52,7 +52,7 @@ class BriefConflict(BiliOpsException):
     """乐观锁冲突：记录已被其它窗口修改。"""
 
     def __init__(self) -> None:
-        super().__init__("Brief 已在其它地方被修改，请刷新后再编辑", "BRIEF_CONFLICT")
+        super().__init__("这份方案已在别处改过，请刷新后再编辑", "BRIEF_CONFLICT")
 
 
 def sanitize_brief(raw: Any) -> Dict[str, Any]:
@@ -221,14 +221,14 @@ class BriefService:
                 brief, token_used = await self._run_llm(source, inputs)
                 generated_by = "llm"
             except LLMNotConfiguredError:
-                notice = "未配置大模型，已按模板生成骨架"
+                notice = "没配大模型，先给一份填空模板"
             except TokenLimitExceededError as exc:
-                notice = getattr(exc, "user_message", "") or "今日大模型额度已用完，已按模板生成骨架"
+                notice = getattr(exc, "user_message", "") or "今日大模型额度已用完，先给一份填空模板"
             except LLMError as exc:
-                logger.warning("Brief LLM 生成失败: %s", exc)
-                notice = "大模型调用失败，已按模板生成骨架"
+                logger.warning("创作方案 LLM 生成失败: %s", exc)
+                notice = "大模型调用失败，先给一份填空模板"
         else:
-            notice = "未配置大模型，已按模板生成骨架"
+            notice = "没配大模型，先给一份填空模板"
         if generated_by == "template" or not any(brief.values()):
             brief = self._template_brief(source, inputs)
             generated_by = "template"
@@ -257,7 +257,7 @@ class BriefService:
         data = {"source": source["context"], "goal": GOALS[inputs["goal"]], "duration_s": inputs["duration_s"],
                 "account_profile": inputs["profile"], "extra_requirements": inputs["extra"]}
         prompt = (
-            "为 B站 UP 主写一份可直接开拍的创作 Brief。账号定位、时长与目标见 DATA_JSON；"
+            "为 B站 UP 主写一份拿到就能开拍的视频创作方案。账号定位、时长与目标见 DATA_JSON；"
             "参考来源只用于提炼方法，不得照搬原视频文案。避开账号定位里写明的禁区。"
             "严格输出 JSON 对象：{\"angle\":\"选题角度\",\"audience\":\"目标受众\",\"titles\":[\"3 个标题，每个30字内\"],"
             "\"cover_text\":[\"2 条封面大字，每条12字内\"],\"hook_script\":\"前15秒逐秒脚本\","
@@ -356,7 +356,7 @@ class BriefService:
             if brief is not None:
                 new_brief = sanitize_brief(brief)
             if len(json.dumps(new_brief, ensure_ascii=False)) > MAX_BRIEF_JSON_CHARS:
-                raise BiliOpsException("Brief 内容过长", "BRIEF_TOO_LARGE")
+                raise BiliOpsException("方案内容过长", "BRIEF_TOO_LARGE")
             current = int(row.revision or 1)
             changed = (
                 db.query(CreatorPlan)
@@ -422,7 +422,7 @@ class BriefService:
                 # 字段对齐 topic_generator._build_ai_suggestions，01 选题库可直接回读。
                 ai_suggestions={
                     "reason": brief.get("angle") or "",
-                    "direction": "创作 Brief",
+                    "direction": "创作方案",
                     "difficulty": "",
                     "keywords": [],
                     "generated_at": datetime.now().isoformat(),

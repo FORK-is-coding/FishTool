@@ -29,7 +29,7 @@
 <!-- 09 视频拆解页样式；flex 容器不写 gap，放在 flex gap 兜底之前。 -->
 <link rel="stylesheet" href="/static/css/style.video_analysis.css?v=video20261201">
 <!-- 10 创作工作台页样式；flex 容器不写 gap，放在 flex gap 兜底之前。 -->
-<link rel="stylesheet" href="/static/css/style.creator_lab.css?v=creator20261201">
+<link rel="stylesheet" href="/static/css/style.creator_lab.css?v=creator20261201b">
 <!-- 欢迎页启动公告弹窗的样式；不写 flex gap，放在 flex gap 兜底之前。 -->
 <link rel="stylesheet" href="/static/css/style.notice.css?v=notice20261101-dark20261115">
 <!-- 首次启动开场动画与欢迎页重播按钮的样式；不写 flex gap，放在 flex gap 兜底之前。 -->
@@ -1250,20 +1250,20 @@
                 </div>
             </div>
 
-            <!-- 创作工作台：站外热点雷达 → 多视频横向对比 → 创作 Brief。
+            <!-- 创作工作台：站外热点雷达 → 多视频横向对比 → 创作方案。
                  交互全部由 app.creator_lab.js 通过 data-cl-* 事件委托处理，不写内联事件。 -->
             <div id="creator-lab-page" class="page">
                 <div class="page-head">
                     <span class="ph-no">10</span>
                     <div class="ph-title"><span class="ch-tag">creator lab</span><h1>创作工作台</h1></div>
                     <span class="ph-hollow" aria-hidden="true">CREATE</span>
-                    <p class="subtitle">看站外热点找方向，横向对比同题材视频找规律，最后生成一份可直接开拍的创作 Brief。</p>
+                    <p class="subtitle">看站外热点找方向，横向对比同题材视频找规律，最后出一份拿到就能开拍的创作方案。</p>
                 </div>
 
                 <nav class="cl-tabs" aria-label="创作工作台分区">
                     <button type="button" class="is-active" data-cl-tab="radar">站外热点雷达</button>
                     <button type="button" data-cl-tab="compare">多视频横向对比</button>
-                    <button type="button" data-cl-tab="brief">创作 Brief</button>
+                    <button type="button" data-cl-tab="brief">创作方案</button>
                 </nav>
 
                 <div id="cl-panel-radar" class="cl-layout">
@@ -1272,7 +1272,7 @@
                             <h2>各平台热榜</h2>
                             <div class="cl-actions">
                                 <button id="cl-radar-refresh" type="button" class="btn btn-primary" data-cl-action="refresh">刷新热榜</button>
-                                <button id="cl-radar-angles" type="button" class="btn btn-secondary" data-cl-action="angles">生成借势角度</button>
+                                <button id="cl-radar-angles" type="button" class="btn btn-secondary" data-cl-action="angles">生成蹭热度思路</button>
                                 <span class="cl-muted">只在点击时读取各平台网页端公开展示的热榜（非官方接口，可能失效或限流）；同一来源 60 秒内不重复请求，B站热搜 10 分钟一次。榜单仅供个人选题参考，请勿转载分发。</span>
                             </div>
                             <div id="cl-radar-status" class="cl-chip-row" aria-live="polite"></div>
@@ -1283,8 +1283,8 @@
                             <div id="cl-radar-hits"></div>
                         </section>
                         <section class="section">
-                            <h2>借势角度（AI 建议）</h2>
-                            <div id="cl-radar-angles-box"><p class="cl-muted">刷新热榜后点「生成借势角度」。热点只是线索，发布前请核实信息。</p></div>
+                            <h2>蹭热度思路（AI 建议）</h2>
+                            <div id="cl-radar-angles-box"><p class="cl-muted">刷新热榜后点「生成蹭热度思路」，AI 会结合你的账号定位挑几个能蹭的热点。热点只是线索，发布前请核实信息。</p></div>
                         </section>
                     </div>
                     <aside class="cl-side">
@@ -1303,7 +1303,7 @@
                                 <label class="cl-check"><input id="cl-src-zhihu" type="checkbox">知乎</label>
                                 <label class="cl-check"><input id="cl-src-douyin" type="checkbox">抖音（实验）</label>
                             </div>
-                            <h4>账号定位（用于借势角度与 Brief）</h4>
+                            <h4>账号定位（生成蹭热度思路和创作方案时参考）</h4>
                             <div class="form-group"><label for="cl-profile-name">账号名</label><input id="cl-profile-name" class="form-control" maxlength="60"></div>
                             <div class="form-group"><label for="cl-profile-track">赛道 / 分区</label><input id="cl-profile-track" class="form-control" maxlength="60"></div>
                             <div class="form-group"><label for="cl-profile-audience">目标受众</label><input id="cl-profile-audience" class="form-control" maxlength="200"></div>
@@ -1343,7 +1343,8 @@
                 <div id="cl-panel-brief" class="cl-layout" hidden>
                     <div class="cl-main">
                         <section class="section">
-                            <h2>生成 Brief</h2>
+                            <h2>出一份创作方案</h2>
+                            <p class="cl-muted">方案里包括选题角度、标题、封面字、开头 15 秒怎么拍、分段大纲、要准备的素材、剪辑要点、互动设计和风险提示，生成后每一项都能改。</p>
                             <p id="cl-brief-source-note" class="cl-muted">来源：手填主题</p>
                             <div class="cl-form-row">
                                 <div class="form-group"><label for="cl-brief-type">来源</label>
@@ -1373,8 +1374,8 @@
                             <div class="form-group"><label for="cl-brief-extra">补充要求（可选）</label>
                                 <textarea id="cl-brief-extra" class="form-control" rows="2" maxlength="500"></textarea></div>
                             <div class="cl-actions">
-                                <button id="cl-brief-run" type="button" class="btn btn-primary" data-cl-action="brief">生成 Brief</button>
-                                <span class="cl-muted">未配置大模型时按模板生成骨架。</span>
+                                <button id="cl-brief-run" type="button" class="btn btn-primary" data-cl-action="brief">生成方案</button>
+                                <span class="cl-muted">没配大模型时只给一份填空模板。</span>
                             </div>
                         </section>
                         <section class="section">
@@ -1383,7 +1384,7 @@
                     </div>
                     <aside class="cl-side">
                         <section class="section">
-                            <h2>我的 Brief</h2>
+                            <h2>我的方案</h2>
                             <div class="form-group"><label for="cl-brief-filter">状态</label>
                                 <select id="cl-brief-filter" class="form-control">
                                     <option value="">全部</option>
@@ -1421,7 +1422,7 @@
 <!-- 09 视频拆解：依赖 app.core.js 工具与 app.ui.js 的 mountAppModal/showAppConfirm，须在二者之后加载。 -->
 <script src="/static/js/app.video_analysis.js?v=video20261201"></script>
 <!-- 10 创作工作台：依赖 app.core.js 工具（含 PAGE_EN/PAGE_NO）与 app.ui.js 弹窗，须在二者之后加载。 -->
-<script src="/static/js/app.creator_lab.js?v=creator20261201"></script>
+<script src="/static/js/app.creator_lab.js?v=creator20261201b"></script>
 <!-- 欢迎页启动公告：依赖 app.ui.js 的 mountAppModal，必须在它之后加载。 -->
 <script src="/static/js/app.notice.js?v=notice20261101-v030"></script>
 <!-- 主题切换：灯泡按钮的交互与图表联动；不依赖业务脚本，放在业务脚本之后即可。 -->
