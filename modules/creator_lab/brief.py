@@ -164,7 +164,7 @@ class BriefService:
                 title = clip_text(topic, 120) or f"复刻：{row.title or row.bvid}"
                 return {
                     "title": title,
-                    "note": f"09 视频拆解 {row.bvid}《{clip_text(row.title, 60)}》",
+                    "note": f"07 视频拆解 {row.bvid}《{clip_text(row.title, 60)}》",
                     "context": {
                         "reference_video": {"bvid": row.bvid, "title": clip_text(row.title, 120),
                                             "metrics": {k: (row.metadata_json or {}).get(k) for k in

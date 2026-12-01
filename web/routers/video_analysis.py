@@ -1,4 +1,4 @@
-"""09 视频拆解 Web 路由（prefix=/video-analysis，挂在 /api 下）。
+"""07 视频拆解 Web 路由（prefix=/video-analysis，挂在 /api 下）。
 
     GET    /api/video-analysis/capabilities                  # ffmpeg / Pillow / 视觉模型配置状态
     GET    /api/video-analysis/rules                         # 系统预设 + 自定义规则

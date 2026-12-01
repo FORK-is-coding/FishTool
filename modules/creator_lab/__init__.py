@@ -1,4 +1,4 @@
-"""10 创作工作台：站外热点雷达、多视频横向对比、创作 Brief。"""
+"""08 创作工作台：站外热点雷达、多视频横向对比、创作方案。"""
 from .brief import BriefConflict, BriefService
 from .comparison import ComparisonService, build_matrix
 from .prefs import PreferenceStore, normalize_prefs

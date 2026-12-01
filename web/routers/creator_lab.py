@@ -1,4 +1,4 @@
-"""10 创作工作台 Web 路由（prefix=/creator-lab，挂在 /api 下）。
+"""08 创作工作台 Web 路由（prefix=/creator-lab，挂在 /api 下）。
 
     GET    /api/creator-lab/prefs                       # 偏好（关键词 / 来源 / 账号定位）
     PUT    /api/creator-lab/prefs

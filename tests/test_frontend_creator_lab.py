@@ -1,4 +1,4 @@
-"""10 创作工作台前端契约：无内联事件 / 原生弹窗、页面接线、node vm 渲染安全与写请求 token。
+"""08 创作工作台前端契约：无内联事件 / 原生弹窗、页面接线、node vm 渲染安全与写请求 token。
 
 CSS 的 flex gap / inset / :is() 等兼容约束由仓库级 test_frontend_flex_gap_fallback、
 test_frontend_qtwebengine_compat 统一扫描，这里不重复。
@@ -40,8 +40,19 @@ def test_page_wiring() -> None:
     assert "onclick=" not in page
     for tab in ("radar", "compare", "brief"):
         assert f'data-cl-tab="{tab}"' in page and f'id="cl-panel-{tab}"' in page
-    # 页码由新脚本注册，app.core.js 不出现 creator-lab（不改既有资源版本链）
-    assert "creator-lab" not in _CORE.read_text(encoding="utf-8")
+
+
+def test_nav_order_puts_logs_and_usage_last() -> None:
+    """侧栏顺序：… 抽奖 06 → 视频拆解 07 → 创作工作台 08 → 日志 09 → 使用说明 10；页头编号与 PAGE_NO 一致。"""
+    html = _INDEX.read_text(encoding="utf-8")
+    core = _CORE.read_text(encoding="utf-8")
+    order = re.findall(r'class="nav-item[^"]*" data-page="([\w-]+)"', html)
+    assert order[-5:] == ["lottery", "video-analysis", "creator-lab", "logs", "usage"]
+    for page, no in (("video-analysis", "07"), ("creator-lab", "08"), ("logs", "09"), ("usage", "10")):
+        label = re.search(rf'data-page="{page}">.*?<b>(\d\d)</b>', html, re.S)
+        head = re.search(rf'id="{page}-page"[^>]*>\s*<div class="page-head">\s*<span class="ph-no">(\d\d)</span>', html)
+        assert label and label.group(1) == no and head and head.group(1) == no, page
+        assert f"'{page}': '{no}'" in core or f"{page}: '{no}'" in core, page
 
 
 _NODE = r"""
@@ -113,9 +124,8 @@ def test_render_escapes_third_party_text_and_write_carries_token() -> None:
     out = json.loads(proc.stdout)
     assert "<img" not in out["md"] and "&lt;img src=x&gt;" in out["md"]
     assert "<blockquote>" in out["md"] and "<strong>a</strong>" in out["md"] and "<code>c</code>" in out["md"]
-    assert out["pages"]["en"]["creator-lab"] == "CREATOR_LAB" and out["pages"]["no"]["creator-lab"] == "10"
-    # 不改 app.core.js，顶栏也能显示 10 页的面包屑与页码
-    assert out["crumb"] == {"en": "CREATOR_LAB", "no": "10"}
+    assert out["pages"]["en"]["creator-lab"] == "CREATOR_LAB" and out["pages"]["no"]["creator-lab"] == "08"
+    assert out["crumb"] == {"en": "CREATOR_LAB", "no": "08"}
     # 热榜标题与命中标题全部转义；javascript: 链接不生成 a 标签
     assert "<script>" not in out["board"] and "&lt;script&gt;" in out["board"]
     assert 'href="https://s.weibo.com/x"' in out["board"] and 'rel="noopener noreferrer"' in out["board"]

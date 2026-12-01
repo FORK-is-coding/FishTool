@@ -1,4 +1,4 @@
-// ===== app.creator_lab.js —— 10 创作工作台（CREATOR_LAB）：站外热点雷达 / 多视频横向对比 / 创作方案 =====
+// ===== app.creator_lab.js —— 08 创作工作台（CREATOR_LAB）：站外热点雷达 / 多视频横向对比 / 创作方案 =====
 // 依赖 app.core.js 的 apiRequest / escapeHtml / safeUrl / formatDate / API_BASE / PAGE_EN / PAGE_NO，
 // 以及 app.ui.js 的 showAppAlert / showAppConfirm / showToast，必须在二者之后加载。
 // 约束：
@@ -19,10 +19,6 @@
         full_vision_and_transcript: '画面+字幕', vision_only: '仅画面',
         transcript_and_meta_only: '仅字幕/数据', meta_only: '仅元数据'
     };
-
-    // 页码注册：不改 app.core.js，直接往既有映射里加键（对象是 const 引用，键可增）。
-    if (typeof PAGE_EN === 'object' && PAGE_EN) PAGE_EN['creator-lab'] = 'CREATOR_LAB';
-    if (typeof PAGE_NO === 'object' && PAGE_NO) PAGE_NO['creator-lab'] = '10';
 
     const state = {
         localToken: null,
@@ -280,7 +276,7 @@
 
     function renderTaskPicker() {
         if (!state.tasks.length) {
-            setHtml('cl-compare-tasks', '<p class="cl-muted">还没有已完成的视频拆解。先到「09 视频拆解」拆几条同题材视频。</p>');
+            setHtml('cl-compare-tasks', '<p class="cl-muted">还没有已完成的视频拆解。先到「07 视频拆解」拆几条同题材视频。</p>');
             return;
         }
         setHtml('cl-compare-tasks', state.tasks.map(function (t) {
@@ -714,7 +710,7 @@
         switchTab(state.tab);
     }
 
-    // 进入 10 页时懒加载：监听导航点击，不改 app.core.js 的 refreshPageOnEnter。
+    // 进入 08 页时懒加载：监听导航点击，不改 app.core.js 的 refreshPageOnEnter。
     document.addEventListener('click', function (event) {
         let node = event.target;
         while (node && node !== document) {

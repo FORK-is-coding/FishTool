@@ -522,13 +522,13 @@ class ConfigManager:
                 "vision_api_base": "",
             },
 
-            # 09 视频拆解：ffmpeg_path 留空时从 PATH 探测（只接受名为 ffmpeg / ffmpeg.exe 的文件）
+            # 07 视频拆解：ffmpeg_path 留空时从 PATH 探测（只接受名为 ffmpeg / ffmpeg.exe 的文件）
             "video_analysis": {
                 "enabled": True,
                 "ffmpeg_path": "",
             },
 
-            # 10 创作工作台（站外热点雷达 / 多视频横向对比 / 创作 Brief）
+            # 08 创作工作台（站外热点雷达 / 多视频横向对比 / 创作方案）
             "creator_lab": {
                 "enabled": True,
             },

@@ -26,10 +26,10 @@
 <link rel="stylesheet" href="/static/css/style.logviewer.css?v=split-20260824-ui20261101-dark20261115">
 <link rel="stylesheet" href="/static/css/style.help.css?v=split-20260824-ui20261101">
 <link rel="stylesheet" href="/static/css/style.hotspot.css?v=spacing3-20261026-fix20261030-ui20261101-dark20261115">
-<!-- 09 视频拆解页样式；flex 容器不写 gap，放在 flex gap 兜底之前。 -->
+<!-- 07 视频拆解页样式；flex 容器不写 gap，放在 flex gap 兜底之前。 -->
 <link rel="stylesheet" href="/static/css/style.video_analysis.css?v=video20261201">
-<!-- 10 创作工作台页样式；flex 容器不写 gap，放在 flex gap 兜底之前。 -->
-<link rel="stylesheet" href="/static/css/style.creator_lab.css?v=creator20261201b">
+<!-- 08 创作工作台页样式；flex 容器不写 gap，放在 flex gap 兜底之前。 -->
+<link rel="stylesheet" href="/static/css/style.creator_lab.css?v=creator20261201c">
 <!-- 欢迎页启动公告弹窗的样式；不写 flex gap，放在 flex gap 兜底之前。 -->
 <link rel="stylesheet" href="/static/css/style.notice.css?v=notice20261101-dark20261115">
 <!-- 首次启动开场动画与欢迎页重播按钮的样式；不写 flex gap，放在 flex gap 兜底之前。 -->
@@ -118,21 +118,21 @@
                     <span class="icon"><svg><use href="#i-gift"/></svg></span>
                     <span class="nav-label">抽奖工具<b>06</b></span>
                 </a>
-                <a href="#logs" class="nav-item" data-page="logs">
-                    <span class="icon"><svg><use href="#i-log"/></svg></span>
-                    <span class="nav-label">日志<b>07</b></span>
-                </a>
-                <a href="#usage" class="nav-item" data-page="usage">
-                    <span class="icon"><svg><use href="#i-info"/></svg></span>
-                    <span class="nav-label">使用说明<b>08</b></span>
-                </a>
                 <a href="#video-analysis" class="nav-item" data-page="video-analysis">
                     <span class="icon"><svg><use href="#i-video"/></svg></span>
-                    <span class="nav-label">视频拆解<b>09</b></span>
+                    <span class="nav-label">视频拆解<b>07</b></span>
                 </a>
                 <a href="#creator-lab" class="nav-item" data-page="creator-lab">
                     <span class="icon"><svg><use href="#i-spark"/></svg></span>
-                    <span class="nav-label">创作工作台<b>10</b></span>
+                    <span class="nav-label">创作工作台<b>08</b></span>
+                </a>
+                <a href="#logs" class="nav-item" data-page="logs">
+                    <span class="icon"><svg><use href="#i-log"/></svg></span>
+                    <span class="nav-label">日志<b>09</b></span>
+                </a>
+                <a href="#usage" class="nav-item" data-page="usage">
+                    <span class="icon"><svg><use href="#i-info"/></svg></span>
+                    <span class="nav-label">使用说明<b>10</b></span>
                 </a>
             </nav>
             <!-- 系统状态胶囊：本 PR 只放三个静态灰点，暂不接入实时数据。 -->
@@ -1060,7 +1060,7 @@
             <!-- 日志页：来源/级别/关键词筛选 + 2 秒增量轮询 + 问题日志导出。 -->
             <div id="logs-page" class="page">
                 <div class="page-head">
-                    <span class="ph-no">07</span>
+                    <span class="ph-no">09</span>
                     <div class="ph-title"><span class="ch-tag">logs</span><h1>平台日志</h1></div>
                     <span class="ph-hollow" aria-hidden="true">LOGS</span>
                     <p class="subtitle">实时滚动全项目日志，按来源、关键词与级别筛选，可导出问题日志。</p>
@@ -1099,7 +1099,7 @@
             <!-- 使用说明页：展示项目说明与后续补充说明。 -->
             <div id="usage-page" class="page usage-page">
                 <div class="page-head">
-                    <span class="ph-no">08</span>
+                    <span class="ph-no">10</span>
                     <div class="ph-title"><span class="ch-tag">notice</span><h1>使用说明</h1></div>
                     <span class="ph-hollow" aria-hidden="true">NOTICE</span>
                     <p class="subtitle">项目背景、使用声明与免责协议。</p>
@@ -1116,7 +1116,7 @@
                         </div>
                         <div class="usage-card-content" tabindex="0"><!-- 保留可聚焦、可滚轮滚动的正文接口。 -->
                             <div class="usage-item"><!-- 按使用说明条目结构承载分段文案。 -->
-                                <p><strong>技术说明</strong>：本项目完全基于 AstrBot 全流程 vibe coding 制作，当前处于测试阶段。若您发现代码可优化之处、漏洞或架构建议，欢迎提出！</p><!-- 说明项目技术实现与反馈渠道。 -->
+                                <p><strong>技术说明</strong>：本项目完全使用 AstrBot 进行开发，AstrBot 是一款具备完整 Agent 能力的框架，欢迎搜索了解与下载体验！</p><!-- 说明项目技术实现。 -->
                                 <p><strong>产品定位</strong>：本项目是基于个人运营经验打造的验证型产品。若您有功能设想或需求方案，欢迎反馈～</p><!-- 说明产品定位与需求反馈范围。 -->
                                 <p><strong>使用声明</strong>：本项目为在校学生个人制作的技术验证产物，以 AGPL-3.0 开源协议免费发布，供交流学习。请合法合规使用，不得用于破坏平台生态的用途。企业或机构如有业务需求，建议前往 B 站 API 开放平台申请官方接口。</p><!-- 说明允许用途、禁止用途与官方接口指引。 -->
                             </div><!-- 结束项目说明条目。 -->
@@ -1150,7 +1150,7 @@
                  交互全部由 app.video_analysis.js 通过 data-va-* 事件委托处理，不写内联事件。 -->
             <div id="video-analysis-page" class="page">
                 <div class="page-head">
-                    <span class="ph-no">09</span>
+                    <span class="ph-no">07</span>
                     <div class="ph-title"><span class="ch-tag">video lab</span><h1>视频拆解</h1></div>
                     <span class="ph-hollow" aria-hidden="true">VIDEO</span>
                     <p class="subtitle">粘贴 B站视频链接，按每秒 2 帧读取画面，结合字幕、弹幕与互动数据，输出运营拆解、复刻逻辑与剪辑思路。</p>
@@ -1244,7 +1244,7 @@
                             <div class="va-actions">
                                 <button type="button" class="btn btn-secondary btn-sm" data-va-action="save-vision">保存视觉模型</button>
                             </div>
-                            <p class="va-hint">主模型不支持图片时，可在这里单独指定支持视觉的模型。独立端点的 API Key 单独加密保存，不会和主 Key 混用。</p>
+                            <p class="va-hint">主模型不支持图片时，在这里单独指定一个能识图的模型。</p>
                         </section>
                     </aside>
                 </div>
@@ -1254,10 +1254,10 @@
                  交互全部由 app.creator_lab.js 通过 data-cl-* 事件委托处理，不写内联事件。 -->
             <div id="creator-lab-page" class="page">
                 <div class="page-head">
-                    <span class="ph-no">10</span>
+                    <span class="ph-no">08</span>
                     <div class="ph-title"><span class="ch-tag">creator lab</span><h1>创作工作台</h1></div>
                     <span class="ph-hollow" aria-hidden="true">CREATE</span>
-                    <p class="subtitle">看站外热点找方向，横向对比同题材视频找规律，最后出一份拿到就能开拍的创作方案。</p>
+                    <p class="subtitle">掌握全网热点+洞察竞品规律+直出创作方案</p>
                 </div>
 
                 <nav class="cl-tabs" aria-label="创作工作台分区">
@@ -1318,7 +1318,7 @@
                     <div class="cl-main">
                         <section class="section">
                             <h2>选择视频</h2>
-                            <p class="cl-muted">从「09 视频拆解」已完成的任务里勾选 2–6 条同题材视频。指标直接用拆解时保存的数据，不会重新请求 B站。</p>
+                            <p class="cl-muted">从「07 视频拆解」已完成的任务里勾选 2–6 条同题材视频。指标直接用拆解时保存的数据，不会重新请求 B站。</p>
                             <div id="cl-compare-tasks" class="cl-task-list"></div>
                             <div class="cl-form-row">
                                 <div class="form-group"><label for="cl-compare-title">报告标题（可选）</label><input id="cl-compare-title" class="form-control" maxlength="120"></div>
@@ -1344,7 +1344,7 @@
                     <div class="cl-main">
                         <section class="section">
                             <h2>出一份创作方案</h2>
-                            <p class="cl-muted">方案里包括选题角度、标题、封面字、开头 15 秒怎么拍、分段大纲、要准备的素材、剪辑要点、互动设计和风险提示，生成后每一项都能改。</p>
+                            <p class="cl-muted">选题切入点参考、标题封面指导、开头钩子建议、分段大纲、素材、剪辑要点、互动设计和风险提示</p>
                             <p id="cl-brief-source-note" class="cl-muted">来源：手填主题</p>
                             <div class="cl-form-row">
                                 <div class="form-group"><label for="cl-brief-type">来源</label>
@@ -1403,7 +1403,7 @@
     <!-- ECharts 固定为本地静态资源，断网环境不依赖 CDN。 -->
     <script src="/static/vendor/echarts.min.js"></script>
     <!-- 版本参数用于让 8000 端口加载本次弹窗修复后的脚本，避免旧 JS 缓存导致 onclick 无响应。 -->
-    <script src="/static/js/app.core.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-video20261201"></script>
+    <script src="/static/js/app.core.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-video20261201-creator20261201"></script>
 <!-- 开场动画控制器：three.js 与 LOGO 数据只在播放完整版时按需加载。 -->
 <script src="/static/js/app.intro.js?v=ui20261101-v029ui20261101-v030-v031" data-three="/static/vendor/three.min.js?v=r160" data-logo="/static/intro/logo-mark.js?v=ui20261101"></script>
 <script src="/static/js/app.hotspot.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-fix20261107-dark20261115"></script>
@@ -1419,10 +1419,10 @@
 <script src="/static/js/app.comment.semantic.js?v=semantic-20261102-budget20261104-fix20261107"></script>
 <!-- AI 伪人巡检：依赖 app.core.js 工具与 app.ui.js 的 mountAppModal/showAppConfirm，须在二者之后加载。 -->
 <script src="/static/js/app.lottery.patrol.js?v=patrol20261110-ui20261110"></script>
-<!-- 09 视频拆解：依赖 app.core.js 工具与 app.ui.js 的 mountAppModal/showAppConfirm，须在二者之后加载。 -->
+<!-- 07 视频拆解：依赖 app.core.js 工具与 app.ui.js 的 mountAppModal/showAppConfirm，须在二者之后加载。 -->
 <script src="/static/js/app.video_analysis.js?v=video20261201"></script>
-<!-- 10 创作工作台：依赖 app.core.js 工具（含 PAGE_EN/PAGE_NO）与 app.ui.js 弹窗，须在二者之后加载。 -->
-<script src="/static/js/app.creator_lab.js?v=creator20261201b"></script>
+<!-- 08 创作工作台：依赖 app.core.js 工具（含 PAGE_EN/PAGE_NO）与 app.ui.js 弹窗，须在二者之后加载。 -->
+<script src="/static/js/app.creator_lab.js?v=creator20261201c"></script>
 <!-- 欢迎页启动公告：依赖 app.ui.js 的 mountAppModal，必须在它之后加载。 -->
 <script src="/static/js/app.notice.js?v=notice20261101-v030"></script>
 <!-- 主题切换：灯泡按钮的交互与图表联动；不依赖业务脚本，放在业务脚本之后即可。 -->

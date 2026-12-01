@@ -7,8 +7,8 @@ Web API 路由模块
 - config: 配置管理相关接口
 - logs: 日志查看相关接口
 - analysis: 数据分析相关接口
-- video_analysis: 09 视频拆解接口
-- creator_lab: 10 创作工作台接口（雷达 / 对比 / Brief）
+- video_analysis: 07 视频拆解接口
+- creator_lab: 08 创作工作台接口（雷达 / 对比 / 创作方案）
 
 统一由 web/main.py 挂载到 /api 前缀下。
 """

@@ -1,4 +1,4 @@
-// ===== app.video_analysis.js —— 09 视频拆解（VIDEO_LAB）页面 =====
+// ===== app.video_analysis.js —— 07 视频拆解（VIDEO_LAB）页面 =====
 // 依赖 app.core.js 的 apiRequest / escapeHtml / safeUrl / parseVideoInput / formatDate / API_BASE，
 // 以及 app.ui.js 的 mountAppModal / showAppAlert / showAppConfirm / showToast，必须在二者之后加载。
 // 约束：
@@ -672,7 +672,7 @@
         loadVisionConfig();
     }
 
-    // 进入 09 页时懒加载：监听导航点击，不改 app.core.js 的 refreshPageOnEnter。
+    // 进入 07 页时懒加载：监听导航点击，不改 app.core.js 的 refreshPageOnEnter。
     document.addEventListener('click', function (event) {
         let node = event.target;
         while (node && node !== document) {

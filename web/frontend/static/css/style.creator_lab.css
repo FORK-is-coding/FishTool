@@ -1,4 +1,4 @@
-/* ===== style.creator_lab.css —— 10 创作工作台（CREATOR_LAB）=====
+/* ===== style.creator_lab.css —— 08 创作工作台（CREATOR_LAB）=====
    约束：颜色只用 style.base.css :root 变量（暗色主题自动跟随）；
    flex 容器不写 gap，统一用相邻兄弟 margin；不用 inset 简写、:is()、:where()。 */
 
@@ -388,7 +388,7 @@
     border-top: 1px solid var(--border-color);
 }
 
-/* 11 个导航项（00–10）时矮窗口下侧栏允许滚动，避免遮住底部主操作（09 页的同类规则阈值是 760px）。 */
+/* 11 个导航项（00–10）时矮窗口下侧栏允许滚动，避免遮住底部主操作（07 页的同类规则阈值是 760px）。 */
 @media (max-height: 840px) {
     .sidebar {
         overflow-y: auto;

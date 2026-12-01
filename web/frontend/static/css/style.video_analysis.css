@@ -1,4 +1,4 @@
-/* ===== style.video_analysis.css —— 09 视频拆解（VIDEO_LAB）=====
+/* ===== style.video_analysis.css —— 07 视频拆解（VIDEO_LAB）=====
    约束：颜色只用 style.base.css :root 变量（暗色主题自动跟随）；
    flex 容器不写 gap，统一用相邻兄弟 margin，避免 Chromium 83 下间距为 0；
    不用 inset 简写、:is()、:where()。 */

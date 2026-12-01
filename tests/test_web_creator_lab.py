@@ -1,4 +1,4 @@
-"""10 创作工作台路由：本机鉴权、总开关 404、未装配 503、参数边界与业务错误码翻译。"""
+"""08 创作工作台路由：本机鉴权、总开关 404、未装配 503、参数边界与业务错误码翻译。"""
 from __future__ import annotations
 
 from types import SimpleNamespace
