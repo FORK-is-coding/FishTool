@@ -42,10 +42,6 @@ from web.local_guard import require_local_read, require_local_write
 
 logger = get_logger(__name__)
 
-#: task_key 为 uuid4().hex（32 位小写 hex）；路由层先挡一道，service 层再校验。
-_TASK_KEY_RE = re.compile(r"^[0-9a-f]{32}$")
-#: 规则键：系统预设为小写下划线，自定义为 custom_<12 hex>。
-_RULE_KEY_RE = re.compile(r"^[a-z0-9_]{3,64}$")
 #: Windows 文件名非法字符。
 _FILENAME_BAD_CHARS = re.compile(r'[\\/:*?"<>|\r\n\t]+')
 
@@ -120,10 +116,8 @@ class CreateRuleRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # 工具
 # ---------------------------------------------------------------------------
-def _check_task_key(task_key: str) -> str:
-    if not _TASK_KEY_RE.fullmatch(task_key or ""):
-        raise HTTPException(status_code=404, detail={"error_code": "not_found", "message": "任务不存在"})
-    return task_key
+def _not_found(message: str = "任务不存在") -> HTTPException:
+    return HTTPException(status_code=404, detail={"error_code": "not_found", "message": message})
 
 
 def _bad_request(message: str, code: str = "validation_error") -> HTTPException:
@@ -225,15 +219,13 @@ async def create_rule(req: CreateRuleRequest) -> Dict[str, Any]:
 @router.delete("/rules/{rule_key}", dependencies=_WRITE)
 async def delete_rule(rule_key: str) -> Dict[str, Any]:
     """删除自定义规则；系统预设规则返回 409。"""
-    if not _RULE_KEY_RE.fullmatch(rule_key or ""):
-        raise HTTPException(status_code=404, detail={"error_code": "not_found", "message": "规则不存在"})
     service = get_video_analysis_service()
     try:
         deleted = service.delete_rule(rule_key)
     except BiliOpsException as exc:
         raise HTTPException(status_code=409, detail={"error_code": "system_rule", "message": exc.message}) from exc
     if not deleted:
-        raise HTTPException(status_code=404, detail={"error_code": "not_found", "message": "规则不存在"})
+        raise _not_found("规则不存在")
     return {"success": True}
 
 
@@ -245,8 +237,6 @@ async def create_task(req: CreateTaskRequest) -> Dict[str, Any]:
         bvid = require_bvid(req.url_or_bvid)
     except VideoInputError as exc:
         raise _bad_request(str(exc), "invalid_video_input") from exc
-    if not _RULE_KEY_RE.fullmatch(req.rule_key):
-        raise _bad_request("分析规则不存在", "rule_not_found")
     try:
         task = service.create_task(
             url_or_bvid=bvid,
@@ -266,9 +256,9 @@ async def create_task(req: CreateTaskRequest) -> Dict[str, Any]:
 async def get_task(task_key: str) -> Dict[str, Any]:
     """任务状态与结果（含 metadata / timeline / report_markdown / replication / frames）。"""
     service = get_video_analysis_service()
-    task = service.get_task(_check_task_key(task_key))
+    task = service.get_task(task_key)
     if task is None:
-        raise HTTPException(status_code=404, detail={"error_code": "not_found", "message": "任务不存在"})
+        raise _not_found()
     return {"success": True, "data": task}
 
 
@@ -276,8 +266,8 @@ async def get_task(task_key: str) -> Dict[str, Any]:
 async def cancel_task(task_key: str) -> Dict[str, Any]:
     """取消进行中的任务；已结束的任务原样返回。"""
     service = get_video_analysis_service()
-    if not service.cancel_task(_check_task_key(task_key)):
-        raise HTTPException(status_code=404, detail={"error_code": "not_found", "message": "任务不存在"})
+    if not service.cancel_task(task_key):
+        raise _not_found()
     return {"success": True, "data": service.get_task(task_key)}
 
 
@@ -296,8 +286,8 @@ async def list_history(
 async def delete_history(task_key: str) -> Dict[str, Any]:
     """删除历史记录与对应帧缓存目录。"""
     service = get_video_analysis_service()
-    if not service.delete_task(_check_task_key(task_key)):
-        raise HTTPException(status_code=404, detail={"error_code": "not_found", "message": "任务不存在"})
+    if not service.delete_task(task_key):
+        raise _not_found()
     return {"success": True}
 
 
@@ -305,30 +295,22 @@ async def delete_history(task_key: str) -> Dict[str, Any]:
 async def export_history(task_key: str) -> Response:
     """导出拆解结果为 Markdown 附件。"""
     service = get_video_analysis_service()
-    task = service.get_task(_check_task_key(task_key))
+    task = service.get_task(task_key)
     if task is None:
-        raise HTTPException(status_code=404, detail={"error_code": "not_found", "message": "任务不存在"})
+        raise _not_found()
     filename = _safe_export_name(str(task.get("title") or ""), str(task.get("bvid") or "video"))
     return Response(
         content=_build_export_markdown(task).encode("utf-8"),
         media_type="text/markdown; charset=utf-8",
-        headers={
-            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
-            "X-Content-Type-Options": "nosniff",
-        },
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
     )
 
 
 @router.get("/frames/{task_key}/{frame_name}", dependencies=_READ)
 async def get_frame(task_key: str, frame_name: str) -> FileResponse:
-    """读取证据帧 / 故事板 JPEG；task_key 与文件名都走白名单正则，防路径穿越。"""
-    _check_task_key(task_key)
+    """读取证据帧 / 故事板 JPEG；task_key 与文件名由 extractor 按白名单正则校验，防路径穿越。"""
     try:
         path = resolve_frame_file(task_key, frame_name)
     except (FileNotFoundError, BiliOpsException) as exc:
-        raise HTTPException(status_code=404, detail={"error_code": "not_found", "message": "帧图片不存在"}) from exc
-    return FileResponse(
-        str(path),
-        media_type="image/jpeg",
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=86400"},
-    )
+        raise _not_found("帧图片不存在") from exc
+    return FileResponse(str(path), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})

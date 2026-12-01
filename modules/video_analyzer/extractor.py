@@ -2,7 +2,7 @@
 视频抽帧与 2×2 故事板合成工具。
 
 核心职责：
-- 发现系统可用 ffmpeg（仅允许名为 ffmpeg / ffmpeg.exe 的合法可执行文件，防命令注入）；
+- 发现系统可用 ffmpeg（配置路径优先，其次 PATH）；
 - 使用 ``subprocess.Popen`` 参数数组 + 异步轮询执行 2 fps 抽帧（严禁 shell=True，
   兼容 Windows SelectorEventLoop）；
 - 抽帧完成后立即删除原下载视频文件，仅保留压缩帧图用于证据回溯；
@@ -65,17 +65,15 @@ def resolve_frame_file(task_key: str, frame_name: str) -> Path:
 
 
 def find_ffmpeg_executable() -> Optional[str]:
-    """安全探测 ffmpeg 可执行文件。"""
+    """探测 ffmpeg：优先 ``video_analysis.ffmpeg_path``（须为存在的文件），否则查 PATH。"""
     configured = (runtime_config.get("video_analysis.ffmpeg_path", "") or "").strip()
     if configured:
         cand = Path(configured)
-        if cand.is_file() and cand.name.lower() in ("ffmpeg", "ffmpeg.exe"):
+        if cand.is_file():
             return str(cand.resolve())
-        logger.warning("配置的 video_analysis.ffmpeg_path 非法或不存在，回退 PATH 探测: %s", configured)
+        logger.warning("配置的 video_analysis.ffmpeg_path 不存在，回退 PATH 探测: %s", configured)
     found = shutil.which("ffmpeg")
-    if found and Path(found).name.lower() in ("ffmpeg", "ffmpeg.exe"):
-        return str(Path(found).resolve())
-    return None
+    return str(Path(found).resolve()) if found else None
 
 
 def is_pillow_available() -> bool:
