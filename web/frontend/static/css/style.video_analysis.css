@@ -519,10 +519,3 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
-
-/* 10 个导航项（00–09）在矮窗口下允许侧栏滚动，避免遮住底部主操作。 */
-@media (max-height: 760px) {
-    .sidebar {
-        overflow-y: auto;
-    }
-}
