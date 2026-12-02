@@ -102,9 +102,8 @@
 - 数据重启后丢失：确认 `fishtool-data`、`fishtool-config` 卷未被删除，日志与数据库均在 `/app/data` 下。
 
 ## 11.2 单视频跟踪显示「跟踪中」但无数据
-- 先看列表是否显示「待启用」：记录存在不代表 `watch_task_running` 为真。
-- 检查 `monitor.watch_enable`（在 `user_config.yaml` 的 `monitor` 段设置；默认 `config.yaml` 未列出）、可用 Cookie、`config/budget.yaml` 中 watch 配额和目标采样间隔。
-- 关闭采集时只会出现记录，不会定期请求 B 站；开启后再观察最近成功采集时间。
+- 先看列表是否显示「待启用」：有跟踪记录不代表后台采样在跑。在列表上方点「开启持续采集」让状态切到「跟踪中」；若仍无数据，再排查 `monitor.watch_enable`、可用 Cookie、`config/budget.yaml` 里的 watch 配额以及采样间隔。
+- 点「停止持续采集」只会暂停后台采样，已添加的目标和历史数据都会保留，重新开启后看最近成功采样时间即可。
 ## 12. 测试与归档
 
 当前有效脚本优先使用 `tools/test_logs_api.py`、`tools/test_web.ps1`；`tools/run_packaging_test.ps1` 调用的 `run_packaging.py` 不在仓库中，不能直接使用。历史验证资料运行前必须读源码确认端口、数据写入和依赖；禁止把历史诊断脚本当作当前测试入口。

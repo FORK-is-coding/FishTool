@@ -2,8 +2,8 @@
 
 覆盖范围：
 - ConfigManager.__init__ / _init_cipher / _load_config / _get_default_config
-- ConfigManager._deep_merge / get / set / save_config / save_secret / get_secret
-- ConfigManager.reload / export_config / all
+- ConfigManager._deep_merge / get / set / save_config / set_and_save_override_aware
+- ConfigManager.save_secret / get_secret / reload / export_config / all
 
 测试策略：
 - 每个用例使用 tmp_path 下独立的 config 目录，绝不触碰仓库真实 config/。
@@ -125,6 +125,29 @@ def test_save_config_roundtrip_and_excludes_secrets(tmp_path):
     reloaded = ConfigManager(config_dir=str(tmp_path / "cfg"))
     assert reloaded.get("app.debug") is True
     assert reloaded.get_secret("llm_api_key") == "sk-secret-value"
+
+
+@pytest.mark.parametrize("has_user_override", [False, True])
+def test_set_and_save_override_aware_persists_and_rolls_back(tmp_path, monkeypatch, has_user_override):
+    """定点保存写入实际生效层，写盘失败时恢复内存旧值。"""
+    manager = _make_manager(tmp_path)
+    if has_user_override:
+        manager.user_config_path.write_text(
+            "monitor:\n  watch_enable: false\n  check_interval: 123\n", encoding="utf-8"
+        )
+        manager.reload()
+
+    manager.set_and_save_override_aware("monitor.watch_enable", True)
+    reloaded = ConfigManager(config_dir=str(tmp_path / "cfg"))
+    assert reloaded.get("monitor.watch_enable") is True
+    if has_user_override:
+        user_raw = yaml.safe_load(manager.user_config_path.read_text(encoding="utf-8"))
+        assert user_raw["monitor"] == {"watch_enable": True, "check_interval": 123}
+
+    monkeypatch.setattr(manager, "_atomic_write_text", lambda *a, **kw: (_ for _ in ()).throw(OSError("disk full")))
+    with pytest.raises(OSError, match="disk full"):
+        manager.set_and_save_override_aware("monitor.watch_enable", False)
+    assert manager.get("monitor.watch_enable") is True
 
 
 def test_secret_is_encrypted_on_disk_and_multi_key(tmp_path):

@@ -8,7 +8,7 @@
 
 - Cookie 巡检：始终创建 `bili-cookie-check` task，按 CookiePool `check_interval` 周期执行 `check_all_cookies()`。
 - 评论常驻监控：仅在配置/持久化状态允许时创建 `bili-comment-monitor` task，对目标 BV 做增量采集。
-- 单视频跟踪采样：按 `monitor.watch_enable`（在 `config/user_config.yaml` 的 `monitor` 段设置；默认 `config.yaml` 未列出）与可用 Cookie 条件创建 `bili-watch` task，按跟踪目标的采样间隔执行采集。
+- 单视频跟踪采样：受 `monitor.watch_enable`（默认关闭）与可用 Cookie 控制，启用后创建 `bili-watch` task 按目标间隔采样；支持在单视频跟踪页直接开关并持久化，也可在 `config/user_config.yaml` 的 `monitor` 段手动配置后重启。
 - 热点发现：按 `monitor.discovery_enable`（同样在 `user_config.yaml` 的 `monitor` 段设置）与预算条件创建 `bili-discovery` task，从榜单/排行等来源发现候选并接入跟踪池。
 
 动态/活动采集没有常驻任务入口，由 WebUI 请求触发。
