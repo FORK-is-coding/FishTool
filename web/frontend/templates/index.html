@@ -1310,13 +1310,16 @@
                     <p class="subtitle">掌握全网热点+洞察竞品规律+直出创作方案</p>
                 </div>
 
-                <nav class="cl-tabs" aria-label="创作工作台分区">
-                    <button type="button" class="is-active" data-cl-tab="radar">站外热点雷达</button>
-                    <button type="button" data-cl-tab="compare">多视频横向对比</button>
-                    <button type="button" data-cl-tab="brief">创作方案</button>
-                </nav>
+                <div id="cl-tablist" class="cl-tabs" role="tablist" aria-label="创作工作台分区">
+                    <button type="button" id="cl-tab-radar" class="is-active" role="tab" data-cl-tab="radar"
+                            aria-selected="true" aria-controls="cl-panel-radar" tabindex="0">站外热点雷达</button>
+                    <button type="button" id="cl-tab-compare" role="tab" data-cl-tab="compare"
+                            aria-selected="false" aria-controls="cl-panel-compare" tabindex="-1">多视频横向对比</button>
+                    <button type="button" id="cl-tab-brief" role="tab" data-cl-tab="brief"
+                            aria-selected="false" aria-controls="cl-panel-brief" tabindex="-1">创作方案</button>
+                </div>
 
-                <div id="cl-panel-radar" class="cl-layout">
+                <div id="cl-panel-radar" class="cl-layout" role="tabpanel" aria-labelledby="cl-tab-radar" tabindex="0">
                     <div class="cl-main">
                         <section class="section">
                             <h2>各平台热榜</h2>
@@ -1364,7 +1367,7 @@
                     </aside>
                 </div>
 
-                <div id="cl-panel-compare" class="cl-layout" hidden>
+                <div id="cl-panel-compare" class="cl-layout" role="tabpanel" aria-labelledby="cl-tab-compare" tabindex="0" hidden>
                     <div class="cl-main">
                         <section class="section">
                             <h2>选择视频</h2>
@@ -1390,7 +1393,7 @@
                     </aside>
                 </div>
 
-                <div id="cl-panel-brief" class="cl-layout" hidden>
+                <div id="cl-panel-brief" class="cl-layout" role="tabpanel" aria-labelledby="cl-tab-brief" tabindex="0" hidden>
                     <div class="cl-main">
                         <section class="section">
                             <h2>出一份创作方案</h2>

@@ -25,9 +25,18 @@
     font-weight: 600;
 }
 
+.cl-tabs > button:focus {
+    outline: 2px solid var(--text-primary);
+    outline-offset: -2px;
+}
+
 .cl-layout {
     display: flex;
     align-items: flex-start;
+}
+
+.cl-layout[hidden] {
+    display: none;
 }
 
 .cl-main {

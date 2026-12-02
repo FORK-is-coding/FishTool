@@ -112,19 +112,57 @@
     function errorText(error) { return (error && error.message) || '请求失败'; }
 
     // ---- Tab ----
-    function switchTab(tab) {
+    function tabButtons() {
+        return Array.from(document.querySelectorAll('#cl-tablist [data-cl-tab]'));
+    }
+
+    function setTabStop(buttons, target) {
+        buttons.forEach(function (button) { button.tabIndex = button === target ? 0 : -1; });
+    }
+
+    function switchTab(tab, { focus = false } = {}) {
+        const buttons = tabButtons();
+        const selected = buttons.find(function (button) { return attr(button, 'data-cl-tab') === tab; });
+        if (!selected) return;
         state.tab = tab;
-        document.querySelectorAll('#creator-lab-page [data-cl-tab]').forEach(function (btn) {
-            const on = btn.getAttribute('data-cl-tab') === tab;
-            if (btn.classList) { if (on) btn.classList.add('is-active'); else btn.classList.remove('is-active'); }
+        setTabStop(buttons, selected);
+        buttons.forEach(function (button) {
+            const on = button === selected;
+            button.classList.toggle('is-active', on);
+            button.setAttribute('aria-selected', String(on));
+            const panel = byId(attr(button, 'aria-controls'));
+            if (panel) panel.hidden = !on;
         });
-        ['radar', 'compare', 'brief'].forEach(function (name) {
-            const panel = byId(`cl-panel-${name}`);
-            if (panel) panel.hidden = name !== tab;
-        });
+        if (focus) selected.focus();
         if (tab === 'radar') loadRadar();
         if (tab === 'compare') { loadTasks(); loadComparisons(); }
         if (tab === 'brief') { loadBriefs(); loadTasks(); loadComparisons(); renderBriefSource(); }
+    }
+
+    function onTabKeyDown(event) {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const buttons = tabButtons();
+        const index = buttons.indexOf(event.target);
+        if (index === -1) return;
+        let next;
+        switch (event.key) {
+            case 'ArrowLeft': next = (index + buttons.length - 1) % buttons.length; break;
+            case 'ArrowRight': next = (index + 1) % buttons.length; break;
+            case 'Home': next = 0; break;
+            case 'End': next = buttons.length - 1; break;
+            default: return;
+        }
+        event.preventDefault();
+        // 方向键只移动焦点；Enter / Space 由原生按钮触发点击，避免浏览时重复请求。
+        setTabStop(buttons, buttons[next]);
+        buttons[next].focus();
+    }
+
+    function onTabFocusOut(event) {
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        const buttons = tabButtons();
+        const selected = buttons.find(function (button) { return attr(button, 'aria-selected') === 'true'; });
+        if (selected) setTabStop(buttons, selected);
     }
     // ---- 雷达 ----
     async function loadPrefs() {
@@ -630,7 +668,7 @@
         const page = byId('creator-lab-page');
         while (node && node !== page) {
             const tab = attr(node, 'data-cl-tab');
-            if (tab) { switchTab(tab); return; }
+            if (tab) { switchTab(tab, { focus: true }); return; }
             const radarSnap = attr(node, 'data-cl-brief-radar');
             if (radarSnap) {
                 const title = attr(node, 'data-cl-title') || '';
@@ -638,7 +676,7 @@
                                  label: `热榜「${title}」` });
                 const topic = byId('cl-brief-topic');
                 if (topic && !topic.value) topic.value = '';
-                switchTab('brief');
+                switchTab('brief', { focus: true });
                 return;
             }
             const angle = attr(node, 'data-cl-brief-angle');
@@ -646,13 +684,13 @@
                 setBriefSource({ type: 'manual', ref: {}, label: '蹭热度思路' });
                 const topic = byId('cl-brief-topic');
                 if (topic) topic.value = angle.slice(0, 120);
-                switchTab('brief');
+                switchTab('brief', { focus: true });
                 return;
             }
             const cmp = attr(node, 'data-cl-brief-compare');
             if (cmp) {
                 setBriefSource({ type: 'comparison', ref: { comparison_key: cmp }, label: '横向对比报告' });
-                switchTab('brief');
+                switchTab('brief', { focus: true });
                 return;
             }
             const openCmp = attr(node, 'data-cl-open-compare');
@@ -705,6 +743,11 @@
             state.initialized = true;
             page.addEventListener('click', onPageClick);
             page.addEventListener('change', onPageChange);
+            const tablist = byId('cl-tablist');
+            if (tablist) {
+                tablist.addEventListener('keydown', onTabKeyDown);
+                tablist.addEventListener('focusout', onTabFocusOut);
+            }
         }
         loadPrefs();
         switchTab(state.tab);

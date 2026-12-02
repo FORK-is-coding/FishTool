@@ -9,6 +9,7 @@ import json
 import re
 import shutil
 import subprocess
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,7 @@ _JS_DIR = _ROOT / "web" / "frontend" / "static" / "js"
 _JS = _JS_DIR / "app.creator_lab.js"
 _CORE = _JS_DIR / "app.core.js"
 _INDEX = _ROOT / "web" / "frontend" / "templates" / "index.html"
+_CSS = _ROOT / "web" / "frontend" / "static" / "css" / "style.creator_lab.css"
 
 
 def _strip(text: str) -> str:
@@ -40,6 +42,36 @@ def test_page_wiring() -> None:
     assert "onclick=" not in page
     for tab in ("radar", "compare", "brief"):
         assert f'data-cl-tab="{tab}"' in page and f'id="cl-panel-{tab}"' in page
+
+
+def test_tabs_and_panels_have_accessible_initial_state() -> None:
+    class TagsById(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.tags = {}
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if "id" in attrs:
+                self.tags[attrs["id"]] = (tag, attrs)
+
+    parser = TagsById()
+    parser.feed(_INDEX.read_text(encoding="utf-8"))
+    _, tablist = parser.tags.get("cl-tablist", (None, {}))
+    assert tablist.get("role") == "tablist" and tablist.get("aria-label")
+    for name in ("radar", "compare", "brief"):
+        tab_id, panel_id = f"cl-tab-{name}", f"cl-panel-{name}"
+        tag, tab = parser.tags[tab_id]
+        _, panel = parser.tags[panel_id]
+        selected = name == "radar"
+        assert tag == "button" and tab["type"] == "button"
+        assert tab["role"] == "tab" and tab["aria-controls"] == panel_id
+        assert tab["aria-selected"] == str(selected).lower()
+        assert tab["tabindex"] == ("0" if selected else "-1")
+        assert panel["role"] == "tabpanel" and panel["aria-labelledby"] == tab_id
+        assert panel["tabindex"] == "0" and ("hidden" in panel) == (not selected)
+    css = _CSS.read_text(encoding="utf-8")
+    assert re.search(r"\.cl-layout\[hidden\]\s*\{[^}]*display:\s*none", css)
 
 
 def test_nav_order_puts_logs_and_usage_last() -> None:
@@ -134,3 +166,99 @@ def test_render_escapes_third_party_text_and_write_carries_token() -> None:
     assert "百度热搜：失败" in out["status"] and "HTTP 403" in out["status"]
     assert out["refresh"] and out["refresh"][0]["headers"].get("x-local-token") == "tok-9"
     assert out["refresh"][0]["method"] == "POST"
+
+
+_NODE_TABS = r"""
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const names = ['radar', 'compare', 'brief'];
+const elements = new Map();
+function el(id, parentNode, attrs = {}) {
+  const node = {
+    id, parentNode, classList: { toggle() {}, add() {}, remove() {} }, listeners: {},
+    getAttribute: name => attrs[name] ?? null,
+    setAttribute: (name, value) => { attrs[name] = String(value); },
+    addEventListener(type, handler) { this.listeners[type] = handler; },
+    contains(node) { return node === this || (node && node.parentNode === this); },
+    focus() { document.activeElement = this; },
+    dispatch(type, event) {
+      this.listeners[type]?.({ currentTarget: this, ...event });
+    },
+  };
+  elements.set(id, node);
+  return node;
+}
+const page = el('creator-lab-page');
+const list = el('cl-tablist', page);
+const tabs = names.map(name => el('cl-tab-' + name, list, {
+  'data-cl-tab': name, 'aria-controls': 'cl-panel-' + name,
+  'aria-selected': String(name === 'radar'),
+}));
+tabs.forEach((tab, index) => { tab.tabIndex = index === 0 ? 0 : -1; });
+const panels = names.map(name => el('cl-panel-' + name, page));
+const document = {
+  getElementById: id => elements.get(id) || null, addEventListener() {},
+  querySelectorAll: () => tabs,
+};
+const calls = [];
+const window = {};
+const ctx = vm.createContext({ document, window, apiRequest: async path => {
+  calls.push(path);
+  return { data: /\/(comparisons|briefs)\?/.test(path) ? [] : {} };
+} });
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+window.CreatorLabPage.init();
+
+function key(key, modifiers = {}) {
+  let prevented = false;
+  list.dispatch('keydown', { key, target: document.activeElement, ...modifiers,
+    preventDefault() { prevented = true; } });
+  return prevented;
+}
+const selected = () => tabs.map(tab => tab.getAttribute('aria-selected'));
+const tabStops = () => tabs.map(tab => tab.tabIndex);
+tabs[0].focus();
+const initialCalls = calls.length;
+assert.equal(key('ArrowLeft'), true, 'left arrow moves to the last tab');
+assert.equal(document.activeElement, tabs[2]);
+assert.deepEqual(tabStops(), [-1, -1, 0]);
+assert.equal(key('ArrowRight'), true);
+assert.equal(document.activeElement, tabs[0]);
+assert.equal(key('End'), true);
+assert.equal(document.activeElement, tabs[2]);
+assert.equal(key('Home'), true);
+assert.equal(document.activeElement, tabs[0]);
+assert.equal(key('ArrowRight', { altKey: true }), false);
+assert.equal(key('ArrowDown'), false);
+assert.equal(document.activeElement, tabs[0]);
+assert.equal(key('ArrowRight'), true);
+assert.equal(document.activeElement, tabs[1]);
+assert.equal(key('Enter'), false, 'native button handles activation');
+assert.equal(key(' '), false, 'native button handles activation');
+assert.deepEqual(selected(), ['true', 'false', 'false']);
+assert.deepEqual(panels.map(panel => panel.hidden), [false, true, true]);
+assert.equal(calls.length, initialCalls, 'focus movement does not fetch');
+list.dispatch('focusout', { relatedTarget: tabs[1] });
+assert.deepEqual(tabStops(), [-1, 0, -1]);
+list.dispatch('focusout', { relatedTarget: panels[0] });
+assert.deepEqual(tabStops(), [0, -1, -1], 'Tab re-enters on the selected tab');
+page.dispatch('click', { target: tabs[1] });
+assert.deepEqual(selected(), ['false', 'true', 'false']);
+assert.deepEqual(tabStops(), [-1, 0, -1]);
+assert.deepEqual(panels.map(panel => panel.hidden), [true, false, true]);
+const compareAction = el('compare-action', panels[1], { 'data-cl-brief-compare': 'example' });
+compareAction.focus();
+page.dispatch('click', { target: compareAction });
+assert.equal(document.activeElement, tabs[2], 'focus follows the move to the brief tab');
+assert.deepEqual(selected(), ['false', 'false', 'true']);
+assert.deepEqual(tabStops(), [-1, -1, 0]);
+assert.deepEqual(panels.map(panel => panel.hidden), [true, true, false]);
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="本机无 node")
+def test_tab_keyboard_navigation_and_activation() -> None:
+    proc = subprocess.run(["node", "-e", _NODE_TABS, str(_JS)], capture_output=True,
+                          text=True, encoding="utf-8", timeout=60)
+    assert proc.returncode == 0, proc.stderr
