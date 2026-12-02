@@ -35,17 +35,20 @@ import asyncio
 from contextlib import closing
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+from pydantic_core import PydanticCustomError
 from typing import List, Optional
 
 from bilibili.api import BilibiliAPI
 from bilibili.cookie_pool import get_cookie_pool
+from bilibili.link import VideoInputError, coerce_bvid
 from llm.client import LLMClient, get_llm_client as get_global_llm_client
 from core.config import ConfigManager
 from core.database import Comment, Video, get_session
 from core.exceptions import LLMNotConfiguredError
 from core.logger import get_logger
 from modules.comment import CommentCollector, CommentMonitor
+from modules.comment import alerts_service
 
 router = APIRouter()
 logger = get_logger(__name__)
@@ -136,6 +139,7 @@ def get_monitor() -> CommentMonitor:
             llm_client,  # LLM客户端（可能为None）
             alert_callback=push_alert  # 预警回调函数
         )
+        alerts_service.apply_rules_to_monitor(_monitor, alerts_service.load_rules(session_factory=get_session))
     elif _monitor.llm_client is not llm_client:
         # 监控器常驻复用，配置变更后把新客户端同步给监控器与情感分析器
         _monitor.llm_client = llm_client
@@ -144,6 +148,14 @@ def get_monitor() -> CommentMonitor:
 
 
 # ============ 请求/响应数据模型 ============
+
+def _bvid_from_input(value: str) -> str:
+    """bvid 入参允许填视频链接：认出 BV 号就换成 BV 号，b23.tv 短链返回 422。"""
+    try:
+        return coerce_bvid(value)
+    except VideoInputError as exc:
+        raise PydanticCustomError("video_link", str(exc)) from None
+
 
 class CollectRequest(BaseModel):
     """
@@ -184,6 +196,11 @@ class CollectRequest(BaseModel):
     strategy: str = "normal"  # 采集策略: fast/normal/full
     max_count: Optional[int] = None  # 最大采集数量
 
+    @field_validator("bvid")
+    @classmethod
+    def _accept_video_link(cls, value: str) -> str:
+        return _bvid_from_input(value)
+
 
 class MonitorRequest(BaseModel):
     """
@@ -222,10 +239,21 @@ class MonitorRequest(BaseModel):
     enable_sentiment: bool = True  # 是否启用情感分析
     strategy: str = "normal"  # 采集策略: normal(快速100条)/full(全面全量)
 
+    @field_validator("bvid")
+    @classmethod
+    def _accept_video_link(cls, value: str) -> str:
+        return _bvid_from_input(value)
+
 
 class ResidentMonitorRequest(BaseModel):
     """常驻监控控制请求；bvids 为空时沿用 SQLite 中已保存的目标。"""
     bvids: Optional[List[str]] = None
+
+    @field_validator("bvids")
+    @classmethod
+    def _accept_video_links(cls, value: Optional[List[str]]) -> Optional[List[str]]:
+        return None if value is None else [_bvid_from_input(item) for item in value]
+
 class AccountMonitorRequest(BaseModel):
     """
     账号监控请求模型
@@ -271,12 +299,12 @@ class AddKeywordsRequest(BaseModel):
     Attributes:
         keywords: 关键词列表，如['黑你', '取关', '骗子']
                   支持中文、英文、符号
-                  不区分大小写
+                  匹配区分大小写
     
     功能说明：
     - 监控器会实时检测评论中是否包含这些关键词
     - 匹配成功则触发预警（级别为'medium'）
-    - 关键词在当前会话中生效，重启后需重新添加
+    - 关键词重启后继续生效
     
     使用场景：
     - UP主添加行业特定的敏感词
@@ -284,7 +312,7 @@ class AddKeywordsRequest(BaseModel):
     - 补充系统内置敏感词库的不足
     
     注意事项：
-    - 关键词不持久化，仅内存存储
+    - 关键词持久化后立即生效
     - 过多关键词可能影响性能（建议<100个）
     - 关键词采用精确匹配，不支持正则
     """
@@ -783,8 +811,8 @@ async def add_custom_keywords(request: AddKeywordsRequest):
     3. 后续监控会实时检测这些关键词
     
     注意事项：
-    - 关键词仅内存存储，重启后失效
-    - 不区分大小写
+    - 关键词随预警规则持久化
+    - 匹配区分大小写
     - 支持中文、英文、符号
     
     使用场景：
@@ -796,7 +824,8 @@ async def add_custom_keywords(request: AddKeywordsRequest):
         monitor = get_monitor()
         
         # 添加自定义关键词（同步调用）
-        monitor.add_custom_keywords(request.keywords)
+        rules = alerts_service.append_custom_keywords(request.keywords, session_factory=get_session)
+        alerts_service.apply_rules_to_monitor(monitor, rules)
         
         # 成功添加
         return {

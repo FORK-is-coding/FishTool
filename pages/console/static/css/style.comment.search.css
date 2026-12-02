@@ -1,0 +1,56 @@
+/* 评论关键词检索样式：统一使用 grid + gap，不在 flex 容器写 gap。 */
+.cs-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.cs-actions,
+.cs-report-bar,
+.cs-pager {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, max-content));
+    gap: 10px;
+    align-items: center;
+    margin: 10px 0;
+}
+
+.cs-report-bar {
+    grid-template-columns: 1fr max-content;
+}
+
+.cs-summary {
+    margin: 10px 0;
+    padding: 10px 14px;
+    border-radius: var(--r-card, 8px);
+    background: var(--paper, var(--bg-secondary));
+    border: 1px solid var(--border-color);
+    font-size: 13px;
+}
+
+.cs-item {
+    padding: 12px 14px;
+    margin: 8px 0;
+    border-radius: var(--r-card, 8px);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+}
+
+.cs-item-meta {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.cs-report-box {
+    margin-top: 10px;
+    padding: 14px;
+    border-radius: var(--r-card, 8px);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+}
+
+.cs-report-box:empty {
+    display: none;
+}

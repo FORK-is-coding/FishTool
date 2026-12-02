@@ -40,7 +40,7 @@ B站运营工具箱 - 数据库模型
 
 数据库管理器（DatabaseManager）：
 - 使用 SQLite + SQLAlchemy ORM
-- StaticPool + check_same_thread=False 支持多线程访问
+- 文件库 NullPool / 内存库 StaticPool + check_same_thread=False 支持多线程访问
 - 提供建表、会话获取、备份、清库能力
 - 全局单例通过 init_database() 初始化
 
@@ -60,7 +60,7 @@ B站运营工具箱 - 数据库模型
 from .base import Base, logger
 from .models_account import Account, CookiePool
 from .models_video import Video, VideoStats, UPMaster
-from .models_comment import Comment, CommentAlert
+from .models_comment import Comment, CommentAlert, CommentAlertConfig, CommentMonitorBaseline
 from .models_comment_semantic import (
     SemanticRun,
     SemanticGroup,
@@ -83,6 +83,8 @@ from .models_lottery_patrol import (
 from .models_hotspot import Hotspot, Topic, Activity
 from .models_hotspot_signal import HotspotSignal, HotKeywordSignal
 from .models_system import Task, OperationLog, LLMUsage, MonitorState
+from .models_video_analysis import VideoAnalysisTask, VideoAnalysisRule
+from .models_creator_lab import CreatorRadarSnapshot, CreatorComparison, CreatorPlan, CreatorPreference
 from .models_benchmark import BenchmarkRun
 from .models_quota import HttpQuotaBucket
 from .models_hotspot_watch import HotspotWatch
@@ -100,13 +102,16 @@ from .api import init_database, get_session, get_db, db_manager
 __all__ = [
     'Base', 'logger',
     'Account', 'CookiePool', 'Video', 'VideoStats', 'UPMaster',
-    'Comment', 'CommentAlert', 'Hotspot', 'Topic', 'Activity', 'HotspotSignal',
+    'Comment', 'CommentAlert', 'CommentAlertConfig', 'CommentMonitorBaseline',
+    'Hotspot', 'Topic', 'Activity', 'HotspotSignal',
     'HotKeywordSignal',
     'SemanticRun', 'SemanticGroup', 'SemanticGroupMember', 'SemanticPreference',
     'SemanticProtection', 'SemanticAudit', 'SemanticDailyUsage',
     'CONTEXT_TOP_LEVEL', 'CONTEXT_REPLY', 'CONTEXT_UNKNOWN',
     'PatrolScan', 'PatrolComment', 'PatrolReport', 'PatrolPreference', 'PatrolLlmCache',
     'Task', 'OperationLog', 'LLMUsage', 'MonitorState', 'BenchmarkRun',
+    'VideoAnalysisTask', 'VideoAnalysisRule',
+    'CreatorRadarSnapshot', 'CreatorComparison', 'CreatorPlan', 'CreatorPreference',
     'HttpQuotaBucket',
     'HotspotWatch',
     'DatabaseManager', 'init_database', 'get_session', 'get_db', 'db_manager',

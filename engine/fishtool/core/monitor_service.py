@@ -210,6 +210,8 @@ class ResidentCommentMonitor:
         # 第四条常驻 task：discovery 发现循环（默认关闭，仅显式配置 monitor.discovery_enable=True 才拉起）。
         self.discovery_task: Optional[asyncio.Task] = None
         self.stop_event = asyncio.Event()
+        self._watch_stop_event = asyncio.Event()
+        self._watch_lock = asyncio.Lock()
         # 最近一轮评论采集中失败的目标 (bvid, 错误信息)，部分失败时写入 last_error 供状态卡片展示。
         self._last_collect_failures: list[tuple[str, str]] = []
         # watch 服务的构造入口；缺省走缺省装配（导入期不建客户端、不发请求）。
@@ -283,7 +285,8 @@ class ResidentCommentMonitor:
             self.cookie_task = asyncio.create_task(self._cookie_loop(), name="bili-cookie-check")
         # watch 采样循环默认关闭：只有显式配置 monitor.watch_enable=True 才拉起（会真采样、真烧配额）。
         if bool(self.config.get("monitor.watch_enable", False)):
-            self._ensure_watch_task()
+            async with self._watch_lock:
+                self._ensure_watch_task()
         # discovery 发现循环默认关闭：只有显式配置 monitor.discovery_enable=True 才拉起。
         # 注：入池（watch_ingest）跟着本开关走 —— 入池不发请求、不花钱；真正花钱的采样
         # 仍由 monitor.watch_enable 单独把关，两个开关职责不重叠。
@@ -325,14 +328,15 @@ class ResidentCommentMonitor:
         return self.snapshot()
 
     async def shutdown(self) -> None:
-        """取消后台任务并等待退出，避免服务关闭时遗留任务。"""
-        # 先置停止事件让循环自然退出，再取消协程，双保险防止任务悬挂。
+        """取消后台任务并等待退出，不改写用户持久化的 watch 开关。"""
         self.stop_event.set()
-        for task in (self.monitor_task, self.cookie_task, self.watch_task, self.discovery_task):
+        self._watch_stop_event.set()
+        async with self._watch_lock:
+            await self._cancel_watch_task()
+        for task in (self.monitor_task, self.cookie_task, self.discovery_task):
             if task and not task.done():
                 task.cancel()
-        # 逐个等待协程结束，CancelledError 属于正常取消路径，不当作异常处理。
-        for task in (self.monitor_task, self.cookie_task, self.watch_task, self.discovery_task):
+        for task in (self.monitor_task, self.cookie_task, self.discovery_task):
             if task:
                 try:
                     await task
@@ -341,6 +345,50 @@ class ResidentCommentMonitor:
                 except Exception:
                     logger.exception("后台监控任务退出异常")
         self._update(status="stopped")
+
+    async def enable_watch(self, persist: bool = True) -> dict:
+        """启用 watch 采样，装配成功后再持久化开关并返回运行快照。"""
+        async with self._watch_lock:
+            if self.watch_task is not None and not self.watch_task.done():
+                if persist:
+                    self.config.set_and_save_override_aware("monitor.watch_enable", True)
+                return self.snapshot()
+
+            # 先在当前协程里解析间隔并完成装配：配置有误时直接抛给调用方，不建任务、不写盘。
+            max(1, int(self.config.get("monitor.watch_interval", DEFAULT_WATCH_INTERVAL_S)))
+            self.watch_service
+            self._ensure_watch_task()
+            if persist:
+                try:
+                    self.config.set_and_save_override_aware("monitor.watch_enable", True)
+                except BaseException:
+                    self._watch_stop_event.set()
+                    await self._cancel_watch_task()
+                    raise
+            return self.snapshot()
+
+    async def disable_watch(self, persist: bool = True) -> dict:
+        """只停止 watch 采样，保留目标记录与其它常驻任务。"""
+        async with self._watch_lock:
+            self._watch_stop_event.set()
+            await self._cancel_watch_task()
+            if persist:
+                self.config.set_and_save_override_aware("monitor.watch_enable", False)
+            return self.snapshot()
+
+    async def _cancel_watch_task(self) -> None:
+        """取消并回收当前 watch 任务；调用方须持有 ``_watch_lock``。"""
+        task = self.watch_task
+        if task is None:
+            return
+        if not task.done():
+            task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+        except Exception:
+            logger.exception("watch 采样任务退出异常")
 
     def _ensure_watch_task(self) -> None:
         """按既有单实例约定拉起 watch 常驻循环：已存活则复用，不重复创建。
@@ -352,6 +400,7 @@ class ResidentCommentMonitor:
             无。
         """
         if self.watch_task is None or self.watch_task.done():
+            self._watch_stop_event.clear()
             # 名称固定为 "bili-watch"，与另两条常驻 task 命名风格一致。
             self.watch_task = asyncio.create_task(self._watch_loop(), name="bili-watch")
 
@@ -380,20 +429,14 @@ class ResidentCommentMonitor:
         return self._watch_service
 
     async def _watch_loop(self) -> None:
-        """watch 常驻循环桥接：复用 watch 服务的既有 ``_loop``，共享本服务的 ``stop_event``。
+        """复用 watch 服务循环，以独立停止信号支持运行时启停。
 
         依赖注入说明：``WatchService`` 的 ``collector_port`` / ``session_factory`` / ``now_fn``
         三个依赖均由 :func:`build_watch_service` 走缺省装配，本桥接层不重复注入。
-
-        ``_loop`` 内部已做到：``stop_event`` 置位即退出、单轮 tick 异常不中断循环、
-        ``CancelledError`` 原样上抛（不吞取消），故 cancel 后任务能真正结束。
-
-        Returns:
-            无（循环直至停止或被取消）。
         """
+        service = self.watch_service
         interval = max(1, int(self.config.get("monitor.watch_interval", DEFAULT_WATCH_INTERVAL_S)))
-        # watch_service.py 在本批红线冻结内（一行未改），其常驻循环入口即 ``_loop``，故直接复用。
-        await self.watch_service._loop(interval_s=interval, stop_event=self.stop_event)
+        await service._loop(interval_s=interval, stop_event=self._watch_stop_event)
 
     @property
     def discovery_service(self) -> Any:
@@ -585,22 +628,28 @@ class ResidentCommentMonitor:
         self._last_collect_failures = []
         if not bvids:
             return 0
+        from modules.comment.alerts_service import filter_noise_comments, record_and_check_resident_surge
+
         monitor = self.monitor_factory()
         total = 0
         # 逐个目标视频走增量采集（依赖 SQLite checkpoint），已有评论不会重复入库。
         for bvid in bvids:
             try:
                 comments = await monitor.collector.collect_incremental_comments(bvid)
-                # 统计本轮实际新增入库条数；采集器未暴露结果时退化为按评论条数估算。
+                detection_comments, _ = filter_noise_comments(comments, monitor.noise_rules)
+                surge_alert = record_and_check_resident_surge(
+                    bvid, len(detection_comments), multiplier=monitor.COMMENT_SURGE_THRESHOLD,
+                    session_factory=get_session,
+                )
                 if comments:
-                    # 对新增评论执行舆情分析与预警，但不再次全量请求。
-                    # 新评论进入舆情分析流水线，只处理本轮增量，避免全量重算。
-                    sentiment_result = monitor.analyzer.analyze_batch(comments)
-                    monitor._apply_sentiment_results(comments, sentiment_result)
-                    dedup_result = monitor.deduplicator.deduplicate(comments)
-                    processed_comments = dedup_result['deduplicated_comments']
-                    # 命中预警规则时写入告警记录，供前端监控页展示。
-                    alerts = await monitor._detect_alerts(bvid, comments, processed_comments, sentiment_result)
+                    sentiment = monitor.analyzer.analyze_batch(detection_comments)
+                    monitor._apply_sentiment_results(detection_comments, sentiment)
+                    processed = monitor.deduplicator.deduplicate(detection_comments)['deduplicated_comments']
+                    alerts = await monitor._detect_alerts(
+                        bvid, detection_comments, processed, sentiment, check_memory_surge=False,
+                    )
+                    if surge_alert:
+                        alerts.append(surge_alert)
                     await monitor._save_monitoring_record(bvid, comments, alerts)
                     total += len(comments)
             except Exception as exc:

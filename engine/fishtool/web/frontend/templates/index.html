@@ -11,27 +11,45 @@
     <!-- 内嵌空图标，避免浏览器默认请求 /favicon.ico 产生无关 404 console 错误。 -->
     <link rel="icon" href="data:,">
     <!-- 版本参数用于让 8000 端口在修复后主动获取最新前端资源，避免浏览器继续使用旧缓存。 -->
-    <link rel="stylesheet" href="/static/css/style.lottery.css?v=split-20260824-ui20261101-commentmode20261109">
-<link rel="stylesheet" href="/static/css/style.lottery.patrol.css?v=patrol20261110">
-<link rel="stylesheet" href="/static/css/style.resident.css?v=split-20260824-ui20261101">
-<link rel="stylesheet" href="/static/css/style.base.css?v=split-20260824-ui20261101-v029ui20261101">
-<link rel="stylesheet" href="/static/css/style.pages.css?v=ui-20261026-ui20261101">
-<link rel="stylesheet" href="/static/css/style.log.css?v=progress-20261026-ui20261101">
-<link rel="stylesheet" href="/static/css/style.config.css?v=split-20260824-ui20261101">
-<link rel="stylesheet" href="/static/css/style.comment.css?v=progress-20261026-ui20261101">
-<link rel="stylesheet" href="/static/css/style.comment.semantic.css?v=semantic-20261102-budget20261104">
-<link rel="stylesheet" href="/static/css/style.up.css?v=split-20260824-ui20261101">
-<link rel="stylesheet" href="/static/css/style.modal.css?v=split-20261026-toast-fix20261030-ui20261101-v029ui20261101">
+    <link rel="stylesheet" href="/static/css/style.lottery.css?v=split-20260824-ui20261101-commentmode20261109-dark20261115">
+<link rel="stylesheet" href="/static/css/style.lottery.patrol.css?v=patrol20261110-dark20261115">
+<link rel="stylesheet" href="/static/css/style.resident.css?v=split-20260824-ui20261101-dark20261115">
+<link rel="stylesheet" href="/static/css/style.base.css?v=split-20260824-ui20261101-v029ui20261101-dark20261115">
+<link rel="stylesheet" href="/static/css/style.pages.css?v=ui-20261026-ui20261101-dark20261115">
+<link rel="stylesheet" href="/static/css/style.log.css?v=progress-20261026-ui20261101-dark20261115">
+<link rel="stylesheet" href="/static/css/style.config.css?v=split-20260824-ui20261101-dark20261115">
+<link rel="stylesheet" href="/static/css/style.comment.css?v=progress-20261026-ui20261101-dark20261115">
+<link rel="stylesheet" href="/static/css/style.comment.semantic.css?v=semantic-20261102-budget20261104-dark20261115">
+<link rel="stylesheet" href="/static/css/style.comment.search.css?v=commentsearch20261202">
+<link rel="stylesheet" href="/static/css/style.up.css?v=split-20260824-ui20261101-dark20261115">
+<link rel="stylesheet" href="/static/css/style.modal.css?v=split-20261026-toast-fix20261030-ui20261101-v029ui20261101-dark20261115">
 <link rel="stylesheet" href="/static/css/style.responsive.css?v=split-20260824-ui20261101">
-<link rel="stylesheet" href="/static/css/style.logviewer.css?v=split-20260824-ui20261101">
+<link rel="stylesheet" href="/static/css/style.logviewer.css?v=split-20260824-ui20261101-dark20261115">
 <link rel="stylesheet" href="/static/css/style.help.css?v=split-20260824-ui20261101">
-<link rel="stylesheet" href="/static/css/style.hotspot.css?v=spacing3-20261026-fix20261030-ui20261101">
+<link rel="stylesheet" href="/static/css/style.hotspot.css?v=spacing3-20261026-fix20261030-ui20261101-dark20261115">
+<!-- 07 视频拆解页样式；flex 容器不写 gap，放在 flex gap 兜底之前。 -->
+<link rel="stylesheet" href="/static/css/style.video_analysis.css?v=video20261201">
+<!-- 08 创作工作台页样式；flex 容器不写 gap，放在 flex gap 兜底之前。 -->
+<link rel="stylesheet" href="/static/css/style.creator_lab.css?v=creator20261202">
 <!-- 欢迎页启动公告弹窗的样式；不写 flex gap，放在 flex gap 兜底之前。 -->
-<link rel="stylesheet" href="/static/css/style.notice.css?v=notice20261101">
+<link rel="stylesheet" href="/static/css/style.notice.css?v=notice20261101-dark20261115">
+<link rel="stylesheet" href="/static/css/style.comment.ops.css?v=commentops20261202">
 <!-- 首次启动开场动画与欢迎页重播按钮的样式；不写 flex gap，放在 flex gap 兜底之前。 -->
 <link rel="stylesheet" href="/static/css/style.intro.css?v=ui20261101">
 <!-- 桌面端 Chromium 83 的 flex gap 兜底：只在 <html class="no-flex-gap"> 下生效，必须最后加载。 -->
 <link rel="stylesheet" href="/static/css/style.flexgap.css?v=flexgap-20261030-ui20261101-v029ui20261101-flexgap20261105">
+<!-- 主题首帧恢复：必须在 head 同步执行，从 localStorage 读主题并给 <html> 打 data-theme，
+     避免 CSS 加载后先闪一下浅色；读取失败（隐私模式等）时保持默认浅色。
+     放在开场首屏判断脚本之前：后者依约必须是 head 的最后一个脚本。 -->
+<script>
+(function restoreThemeEarly() {
+    try {
+        if (window.localStorage.getItem('fishtool.theme') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+    } catch (error) { /* localStorage 不可用时保持默认浅色 */ }
+})();
+</script>
 <!-- 开场首屏判断：必须在 head 同步执行，决定是否先遮住主界面；不依赖 app.core.js。 -->
 <script src="/static/js/intro-gate.js?v=ui20261101"></script>
 </head>
@@ -42,6 +60,7 @@
         <svg width="0" height="0" aria-hidden="true" focusable="false">
             <defs>
                 <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></symbol>
+                <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M12 3a6.5 6.5 0 0 1 4 11.6c-.8.6-1.2 1.3-1.4 2.4h-5.2c-.2-1.1-.6-1.8-1.4-2.4A6.5 6.5 0 0 1 12 3Z"/><path d="M9.8 19.5h4.4M10.5 22h3"/></symbol>
                 <symbol id="i-hot" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 2 1.3 3 2.5 3-1-3 0-6 0-8Z"/></symbol>
                 <symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol>
                 <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></symbol>
@@ -54,6 +73,8 @@
                 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
                 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
                 <symbol id="i-chat" viewBox="0 0 24 24"><path d="M3 6h12v8H8l-5 4z"/><path d="M15 9h6v8l-3-2h-5v-1"/></symbol>
+                <symbol id="i-video" viewBox="0 0 24 24"><path d="M3 6h13v12H3z"/><path d="m16 10 5-3v10l-5-3"/><path d="M7 10v4l3-2z"/></symbol>
+                <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m12 8 1.5 2.5L16 12l-2.5 1.5L12 16l-1.5-2.5L8 12l2.5-1.5z"/></symbol>
             </defs>
         </svg>
 
@@ -66,7 +87,7 @@
                 <span class="logo-mark" aria-hidden="true">FISH<br>TOOL</span>
                 <div class="logo-copy">
                     <h2>FishTool运营助手</h2>
-                    <span class="logo-version">v0.3.1测试版</span>
+                    <span class="logo-version">v0.3.5测试版</span>
                 </div>
             </div>
             <nav class="nav-menu">
@@ -99,13 +120,21 @@
                     <span class="icon"><svg><use href="#i-gift"/></svg></span>
                     <span class="nav-label">抽奖工具<b>06</b></span>
                 </a>
+                <a href="#video-analysis" class="nav-item" data-page="video-analysis">
+                    <span class="icon"><svg><use href="#i-video"/></svg></span>
+                    <span class="nav-label">视频拆解<b>07</b></span>
+                </a>
+                <a href="#creator-lab" class="nav-item" data-page="creator-lab">
+                    <span class="icon"><svg><use href="#i-spark"/></svg></span>
+                    <span class="nav-label">创作工作台<b>08</b></span>
+                </a>
                 <a href="#logs" class="nav-item" data-page="logs">
                     <span class="icon"><svg><use href="#i-log"/></svg></span>
-                    <span class="nav-label">日志<b>07</b></span>
+                    <span class="nav-label">日志<b>09</b></span>
                 </a>
                 <a href="#usage" class="nav-item" data-page="usage">
                     <span class="icon"><svg><use href="#i-info"/></svg></span>
-                    <span class="nav-label">使用说明<b>08</b></span>
+                    <span class="nav-label">使用说明<b>10</b></span>
                 </a>
             </nav>
             <!-- 系统状态胶囊：本 PR 只放三个静态灰点，暂不接入实时数据。 -->
@@ -120,7 +149,7 @@
                 <i class="cta-rule"></i>
                 <span>开始<br>监控</span>
             </a>
-            <span class="side-ver">v0.3.1</span>
+            <span class="side-ver">v0.3.5</span>
         </aside>
 
         <!-- 主内容区：首个子元素是吸顶细条，面包屑 / 页码 / 时钟由 app.core.js 更新。 -->
@@ -129,8 +158,12 @@
                 <span class="tb-rec">[ <b>REC</b> ]</span>
                 <span class="tb-path">FISHTOOL // <b id="crumb-current">OVERVIEW</b></span>
                 <span class="tb-fill" aria-hidden="true"></span>
-                <span class="tb-page"><b id="tb-index">00</b> / 08</span>
+                <span class="tb-page"><b id="tb-index">00</b> / 10</span>
                 <span class="tb-clock" id="topbar-clock">--:--:--</span>
+                <!-- 主题切换：右上角灯泡按钮，点击在浅色 / 暗色之间切换，选择持久化在 localStorage。 -->
+                <button type="button" class="tb-theme-toggle" id="theme-toggle-btn" aria-label="切换暗色模式" aria-pressed="false" title="切换暗色模式">
+                    <svg aria-hidden="true"><use href="#i-bulb"/></svg>
+                </button>
             </header>
             <!-- 欢迎页：默认激活。主视觉（测绘环 + 空心大字 + 网点波形带）右侧承载 B站登录态，下接指标行、快速开始与「更多」。 -->
             <div id="welcome-page" class="page active">
@@ -141,7 +174,7 @@
                     <div class="hero-meta">
                         <span class="meta-lattice" aria-hidden="true"></span>
                         <span>INFO.// FISHTOOL OPERATIONS CONSOLE</span>
-                        <span class="meta-r">BUILD 0.3.1</span>
+                        <span class="meta-r">BUILD 0.3.5</span>
                         <!-- 重播开场动画：24px 浅灰颗粒小方块 + 回旋箭头；悬停时变深灰斜纹、左侧黄色短竖条，并向左展开 REPLAY INTRO -->
                         <button type="button" class="intro-replay" id="intro-replay-btn" onclick="FishIntro.replay(event)" aria-label="重播开场动画" title="重播开场动画">
                             <span class="intro-replay-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg></span>
@@ -324,11 +357,11 @@
                     </div>
                     <div class="form-group">
                         <label for="hotspot-watch-bvid">新增跟踪：</label>
-                        <input id="hotspot-watch-bvid" class="form-control" type="text" placeholder="输入 BV 号，如 BV1xx411c7mD">
+                        <input id="hotspot-watch-bvid" class="form-control" type="text" placeholder="BV 号或视频链接，如 BV1xx411c7mD">
                         <input id="hotspot-watch-interval" class="form-control" type="number" min="60" placeholder="采样间隔(秒，可选)">
                         <button class="btn btn-primary" type="button" onclick="submitHotspotWatch()">加入跟踪</button>
                     </div>
-                    <div id="hotspot-watch-collector-hint" class="hotspot-lifecycle-meta" role="status" hidden></div>
+                    <div id="hotspot-watch-collector-hint" class="hotspot-lifecycle-meta" role="status" aria-live="polite"><p>正在检查采集状态...</p></div>
                     <div id="hotspot-watch-list"><p class="text-muted">加载中...</p></div>
                 </section>
 
@@ -497,7 +530,7 @@
                         <span>失败退避 <strong id="resident-failures">0</strong> 次</span>
                     </div>
                     <div class="resident-monitor-controls">
-                        <input id="resident-bvids" class="form-control" placeholder="BV号，多个用逗号分隔">
+                        <input id="resident-bvids" class="form-control" placeholder="BV号或视频链接，多个用逗号分隔">
                         <button class="btn btn-primary" onclick="enableResidentMonitor()">开启/恢复</button>
                         <button class="btn btn-secondary" onclick="pauseResidentMonitor()">暂停</button>
                         <button class="btn btn-secondary" onclick="stopResidentMonitor()">停止</button>
@@ -510,7 +543,7 @@
                     <div class="monitor-target-grid">
                         <div class="form-group">
                             <label for="monitor-bvid">视频BV号：</label>
-                            <input type="text" id="monitor-bvid" class="form-control" placeholder="BV1xx411c7XZ" autocomplete="off">
+                            <input type="text" id="monitor-bvid" class="form-control" placeholder="BV1xx411c7XZ 或视频链接" autocomplete="off">
                         </div>
                         <div class="form-group">
                             <label for="monitor-uid">UP主UID：</label>
@@ -594,6 +627,46 @@
                     </section>
                 </section>
 
+                <section id="comment-search-panel" class="section" aria-live="polite">
+                    <h2>评论关键词检索</h2>
+                    <div class="cs-filters">
+                        <input type="text" id="cs-keywords" class="form-control" placeholder="包含关键词（多个用逗号分隔，支持短语）" autocomplete="off">
+                        <input type="text" id="cs-exclude" class="form-control" placeholder="排除关键词（多个用逗号分隔）" autocomplete="off">
+                        <select id="cs-match-mode" class="form-control" aria-label="匹配模式">
+                            <option value="any">命中任一关键词</option>
+                            <option value="all">同时包含全部</option>
+                        </select>
+                        <select id="cs-video" class="form-control" aria-label="视频筛选">
+                            <option value="">全部已采集视频</option>
+                        </select>
+                        <input type="date" id="cs-start-date" class="form-control" aria-label="开始日期">
+                        <input type="date" id="cs-end-date" class="form-control" aria-label="结束日期">
+                        <select id="cs-sentiment" class="form-control" aria-label="情感筛选">
+                            <option value="all">全部情感</option>
+                            <option value="negative">负面</option>
+                            <option value="risk">风险</option>
+                            <option value="positive">正面</option>
+                            <option value="neutral">中性</option>
+                        </select>
+                        <select id="cs-sort" class="form-control" aria-label="排序方式">
+                            <option value="ctime_desc">按时间倒序</option>
+                            <option value="like_desc">按点赞降序</option>
+                        </select>
+                    </div>
+                    <div class="cs-actions">
+                        <button type="button" class="btn btn-primary" data-cs-action="search">检索</button>
+                        <button type="button" class="btn btn-secondary" data-cs-action="reset">重置</button>
+                        <button type="button" class="btn btn-secondary" data-cs-action="export">导出 CSV</button>
+                    </div>
+                    <div id="cs-summary" class="cs-summary"></div>
+                    <div id="cs-results" class="cs-results"><p class="text-muted">填写条件后点击「检索」查看本地已采集评论。</p></div>
+                    <div class="cs-report-bar">
+                        <input type="text" id="cs-report-req" class="form-control" maxlength="500" placeholder="可选：补充归纳要求（如重点关注某版本或某类反馈）">
+                        <button type="button" id="cs-report-btn" class="btn btn-secondary" data-cs-action="report" disabled>生成 AI 归纳报告</button>
+                    </div>
+                    <div id="cs-report-box" class="cs-report-box"></div>
+                </section>
+
                 <!-- 语义折叠（可逆）实验面板：评论页常驻，由 app.comment.semantic.js 驱动。
                      可独立输入 BV，也会在单视频采集成功后自动带入当前 BV；
                      不随页面加载自动计费（仅点「开始分析」才发起模型请求），首次使用弹同意模态。 -->
@@ -606,16 +679,24 @@
                     </div>
                     <!-- 独立 BV 选择：历史数据 / 刷新后也有入口，不依赖本次采集。 -->
                     <div class="semantic-selector">
-                        <input type="text" id="semantic-bvid" class="form-control" placeholder="BV号（留空则用当前采集视频）" autocomplete="off">
+                        <input type="text" id="semantic-bvid" class="form-control" placeholder="BV号或视频链接（留空则用当前采集视频）" autocomplete="off">
                         <button type="button" id="semantic-load-btn" class="btn btn-secondary">加载</button>
                     </div>
                     <div id="semantic-body"><p class="semantic-hint">输入视频 BV 号并点「加载」，或先采集单个视频后在此按语义折叠等价评论。</p></div>
                 </section>
 
-                <section class="section">
-                    <h2>预警记录</h2>
-                    <button class="btn btn-secondary" onclick="loadAlerts()">刷新预警</button>
-                    <div id="alerts-list" class="result-area"></div>
+                <section id="alerts-center" class="section">
+                    <h2>预警中心</h2>
+                    <div class="co-controls">
+                        <button class="btn btn-secondary" data-co-action="refresh">刷新</button>
+                        <button class="btn btn-secondary" data-co-action="rules">规则设置</button>
+                        <button class="btn btn-secondary" data-co-action="clear">清理记录</button>
+                        <select id="co-video" class="form-control" aria-label="视频筛选"><option value="">全部视频</option></select>
+                        <select id="co-level" class="form-control" aria-label="级别筛选"><option value="">全部级别</option><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select>
+                    </div>
+                    <div id="alerts-rules-panel" hidden></div>
+                    <div id="co-tabs" class="co-controls" aria-label="状态筛选"></div>
+                    <div id="alerts-list" aria-live="polite"></div>
                 </section>
             </div>
 
@@ -928,7 +1009,7 @@
                                 <input id="lottery-date-end" class="form-control" type="date">
                             </div>
                         </div>
-                        <label class="lottery-toggle"><input id="lottery-unique-users" type="checkbox" checked><span>同一 UID 只保留一次抽奖机会</span></label>
+                        <label class="lottery-toggle"><input id="lottery-unique-users" type="checkbox" checked><span>同一 UID 只保留一次抽奖机会（关闭后多评论只增加权重，仍不会重复中奖）</span></label>
                         <button id="lottery-preview-button" class="btn btn-primary" type="button" onclick="previewLotteryDraw()">核对内容并开始</button>
                         <div id="lottery-preview-result" class="lottery-preview" aria-live="polite"></div>
                         <div id="lottery-draw-result" class="result-area" aria-live="polite"></div>
@@ -1029,7 +1110,7 @@
             <!-- 日志页：来源/级别/关键词筛选 + 2 秒增量轮询 + 问题日志导出。 -->
             <div id="logs-page" class="page">
                 <div class="page-head">
-                    <span class="ph-no">07</span>
+                    <span class="ph-no">09</span>
                     <div class="ph-title"><span class="ch-tag">logs</span><h1>平台日志</h1></div>
                     <span class="ph-hollow" aria-hidden="true">LOGS</span>
                     <p class="subtitle">实时滚动全项目日志，按来源、关键词与级别筛选，可导出问题日志。</p>
@@ -1068,7 +1149,7 @@
             <!-- 使用说明页：展示项目说明与后续补充说明。 -->
             <div id="usage-page" class="page usage-page">
                 <div class="page-head">
-                    <span class="ph-no">08</span>
+                    <span class="ph-no">10</span>
                     <div class="ph-title"><span class="ch-tag">notice</span><h1>使用说明</h1></div>
                     <span class="ph-hollow" aria-hidden="true">NOTICE</span>
                     <p class="subtitle">项目背景、使用声明与免责协议。</p>
@@ -1085,7 +1166,7 @@
                         </div>
                         <div class="usage-card-content" tabindex="0"><!-- 保留可聚焦、可滚轮滚动的正文接口。 -->
                             <div class="usage-item"><!-- 按使用说明条目结构承载分段文案。 -->
-                                <p><strong>技术说明</strong>：本项目完全基于 AstrBot 全流程 vibe coding 制作，当前处于测试阶段。若您发现代码可优化之处、漏洞或架构建议，欢迎提出！</p><!-- 说明项目技术实现与反馈渠道。 -->
+                                <p><strong>技术说明</strong>：本项目完全使用 AstrBot 进行开发，AstrBot 是一款具备完整 Agent 能力的框架，欢迎搜索了解与下载体验！</p><!-- 说明项目技术实现。 -->
                                 <p><strong>产品定位</strong>：本项目是基于个人运营经验打造的验证型产品。若您有功能设想或需求方案，欢迎反馈～</p><!-- 说明产品定位与需求反馈范围。 -->
                                 <p><strong>使用声明</strong>：本项目为在校学生个人制作的技术验证产物，以 AGPL-3.0 开源协议免费发布，供交流学习。请合法合规使用，不得用于破坏平台生态的用途。企业或机构如有业务需求，建议前往 B 站 API 开放平台申请官方接口。</p><!-- 说明允许用途、禁止用途与官方接口指引。 -->
                             </div><!-- 结束项目说明条目。 -->
@@ -1114,30 +1195,293 @@
                     </section>
                 </div>
             </div>
+
+            <!-- 视频拆解页：B站视频 → 2fps 抽帧故事板 → 视觉模型分镜 → 运营拆解 / 复刻逻辑 / 剪辑思路。
+                 交互全部由 app.video_analysis.js 通过 data-va-* 事件委托处理，不写内联事件。 -->
+            <div id="video-analysis-page" class="page">
+                <div class="page-head">
+                    <span class="ph-no">07</span>
+                    <div class="ph-title"><span class="ch-tag">video lab</span><h1>视频拆解</h1></div>
+                    <span class="ph-hollow" aria-hidden="true">VIDEO</span>
+                    <p class="subtitle">粘贴 B站视频链接，按每秒 2 帧读取画面，结合字幕、弹幕与互动数据，输出运营拆解、复刻逻辑与剪辑思路。</p>
+                </div>
+
+                <div class="va-layout">
+                    <div class="va-main">
+                        <section class="section">
+                            <h2>发起拆解</h2>
+                            <div id="va-capabilities" class="va-capabilities" aria-live="polite"></div>
+                            <div class="va-form-row">
+                                <div class="form-group va-grow">
+                                    <label for="va-input">视频链接 / BV 号</label>
+                                    <input id="va-input" class="form-control" type="text" maxlength="500" autocomplete="off"
+                                           placeholder="https://www.bilibili.com/video/BV… 或直接填 BV 号">
+                                </div>
+                                <div class="form-group">
+                                    <label for="va-page">分P</label>
+                                    <input id="va-page" class="form-control" type="number" min="1" step="1" value="1">
+                                </div>
+                            </div>
+                            <div class="va-form-row">
+                                <div class="form-group va-grow">
+                                    <label for="va-rule">拆解规则</label>
+                                    <select id="va-rule" class="form-control"></select>
+                                    <small id="va-rule-hint" class="va-hint"></small>
+                                </div>
+                                <div class="form-group">
+                                    <label for="va-fps">抽帧密度</label>
+                                    <select id="va-fps" class="form-control">
+                                        <option value="2" selected>每秒 2 帧（推荐）</option>
+                                        <option value="1">每秒 1 帧（省 token）</option>
+                                        <option value="0.5">每 2 秒 1 帧</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="va-duration">最多分析</label>
+                                    <select id="va-duration" class="form-control">
+                                        <option value="120">前 2 分钟</option>
+                                        <option value="300" selected>前 5 分钟</option>
+                                        <option value="600">前 10 分钟</option>
+                                        <option value="900">前 15 分钟</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="va-actions">
+                                <button id="va-start" type="button" class="btn btn-primary" data-va-action="start">开始拆解</button>
+                                <button type="button" class="btn btn-secondary" data-va-action="rules">管理规则</button>
+                                <label class="va-check"><input id="va-fallback" type="checkbox" checked>ffmpeg 或视觉模型不可用时降级为字幕 / 数据拆解</label>
+                            </div>
+                        </section>
+
+                        <section id="va-result" class="section" hidden>
+                            <h2>拆解结果</h2>
+                            <div id="va-progress" hidden></div>
+                            <div id="va-metrics"></div>
+                            <div id="va-timeline" class="va-timeline"></div>
+                            <div id="va-frames" class="va-frames"></div>
+                            <div id="va-report"></div>
+                        </section>
+                    </div>
+
+                    <aside class="va-side">
+                        <section class="section">
+                            <h2>历史记录</h2>
+                            <div class="va-history-tools">
+                                <input id="va-history-keyword" class="form-control" type="search" maxlength="100" placeholder="BV号 / 标题 / UP主">
+                                <button type="button" class="btn btn-secondary btn-sm" data-va-action="history">搜索</button>
+                            </div>
+                            <div id="va-history" class="va-history"></div>
+                        </section>
+
+                        <section class="section">
+                            <h2>视觉模型</h2>
+                            <div class="form-group">
+                                <label for="va-vision-model">模型名（留空跟随 03 配置的主模型）</label>
+                                <input id="va-vision-model" class="form-control" type="text" maxlength="200" autocomplete="off" placeholder="例如 qwen-vl-max / gpt-4o-mini">
+                            </div>
+                            <label class="va-check"><input id="va-vision-separate" type="checkbox">使用独立的视觉模型端点</label>
+                            <div id="va-vision-separate-fields" hidden>
+                                <div class="form-group">
+                                    <label for="va-vision-base">Base URL</label>
+                                    <input id="va-vision-base" class="form-control" type="text" maxlength="500" autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label for="va-vision-key">API Key</label>
+                                    <input id="va-vision-key" class="form-control" type="password" maxlength="500" autocomplete="off" placeholder="改地址时必填">
+                                    <small id="va-vision-key-hint" class="va-hint"></small>
+                                </div>
+                            </div>
+                            <div class="va-actions">
+                                <button type="button" class="btn btn-secondary btn-sm" data-va-action="save-vision">保存视觉模型</button>
+                            </div>
+                            <p class="va-hint">主模型不支持图片时，在这里单独指定一个能识图的模型。</p>
+                        </section>
+                    </aside>
+                </div>
+            </div>
+
+            <!-- 创作工作台：站外热点雷达 → 多视频横向对比 → 创作方案。
+                 交互全部由 app.creator_lab.js 通过 data-cl-* 事件委托处理，不写内联事件。 -->
+            <div id="creator-lab-page" class="page">
+                <div class="page-head">
+                    <span class="ph-no">08</span>
+                    <div class="ph-title"><span class="ch-tag">creator lab</span><h1>创作工作台</h1></div>
+                    <span class="ph-hollow" aria-hidden="true">CREATE</span>
+                    <p class="subtitle">掌握全网热点+洞察竞品规律+直出创作方案</p>
+                </div>
+
+                <div id="cl-tablist" class="cl-tabs" role="tablist" aria-label="创作工作台分区">
+                    <button type="button" id="cl-tab-radar" class="is-active" role="tab" data-cl-tab="radar"
+                            aria-selected="true" aria-controls="cl-panel-radar" tabindex="0">站外热点雷达</button>
+                    <button type="button" id="cl-tab-compare" role="tab" data-cl-tab="compare"
+                            aria-selected="false" aria-controls="cl-panel-compare" tabindex="-1">多视频横向对比</button>
+                    <button type="button" id="cl-tab-brief" role="tab" data-cl-tab="brief"
+                            aria-selected="false" aria-controls="cl-panel-brief" tabindex="-1">创作方案</button>
+                </div>
+
+                <div id="cl-panel-radar" class="cl-layout" role="tabpanel" aria-labelledby="cl-tab-radar" tabindex="0">
+                    <div class="cl-main">
+                        <section class="section">
+                            <h2>各平台热榜</h2>
+                            <div class="cl-actions">
+                                <button id="cl-radar-refresh" type="button" class="btn btn-primary" data-cl-action="refresh">刷新热榜</button>
+                                <button id="cl-radar-angles" type="button" class="btn btn-secondary" data-cl-action="angles">生成蹭热度思路</button>
+                                <span class="cl-muted">只在点击时读取各平台网页端公开展示的热榜（非官方接口，可能失效或限流）；同一来源 60 秒内不重复请求，B站热搜 10 分钟一次。榜单仅供个人选题参考，请勿转载分发。</span>
+                            </div>
+                            <div id="cl-radar-status" class="cl-chip-row" aria-live="polite"></div>
+                            <div id="cl-radar-board" class="cl-board"></div>
+                        </section>
+                        <section class="section">
+                            <h2>关键词命中</h2>
+                            <div id="cl-radar-hits"></div>
+                        </section>
+                        <section class="section">
+                            <h2>蹭热度思路（AI 建议）</h2>
+                            <div id="cl-radar-angles-box"><p class="cl-muted">刷新热榜后点「生成蹭热度思路」，AI 会结合你的账号定位挑几个能蹭的热点。热点只是线索，发布前请核实信息。</p></div>
+                        </section>
+                    </div>
+                    <aside class="cl-side">
+                        <section class="section">
+                            <h2>雷达设置</h2>
+                            <div class="form-group"><label for="cl-kw-mine">我的关键词（账号名、作品名）</label>
+                                <textarea id="cl-kw-mine" class="form-control" rows="2" placeholder="用逗号或换行分隔"></textarea></div>
+                            <div class="form-group"><label for="cl-kw-track">赛道词</label>
+                                <textarea id="cl-kw-track" class="form-control" rows="2"></textarea></div>
+                            <div class="form-group"><label for="cl-kw-competitor">竞品词</label>
+                                <textarea id="cl-kw-competitor" class="form-control" rows="2"></textarea></div>
+                            <div>
+                                <label class="cl-check"><input id="cl-src-bilibili" type="checkbox">B站热搜</label>
+                                <label class="cl-check"><input id="cl-src-weibo" type="checkbox">微博</label>
+                                <label class="cl-check"><input id="cl-src-baidu" type="checkbox">百度</label>
+                                <label class="cl-check"><input id="cl-src-zhihu" type="checkbox">知乎</label>
+                                <label class="cl-check"><input id="cl-src-douyin" type="checkbox">抖音（实验）</label>
+                            </div>
+                            <h4>账号定位（生成蹭热度思路和创作方案时参考）</h4>
+                            <div class="form-group"><label for="cl-profile-name">账号名</label><input id="cl-profile-name" class="form-control" maxlength="60"></div>
+                            <div class="form-group"><label for="cl-profile-track">赛道 / 分区</label><input id="cl-profile-track" class="form-control" maxlength="60"></div>
+                            <div class="form-group"><label for="cl-profile-audience">目标受众</label><input id="cl-profile-audience" class="form-control" maxlength="200"></div>
+                            <div class="form-group"><label for="cl-profile-style">内容风格</label><input id="cl-profile-style" class="form-control" maxlength="200"></div>
+                            <div class="form-group"><label for="cl-profile-taboo">禁区（不碰的话题、措辞）</label><input id="cl-profile-taboo" class="form-control" maxlength="300"></div>
+                            <div class="cl-actions"><button type="button" class="btn btn-secondary btn-sm" data-cl-action="save-prefs">保存设置</button></div>
+                        </section>
+                    </aside>
+                </div>
+
+                <div id="cl-panel-compare" class="cl-layout" role="tabpanel" aria-labelledby="cl-tab-compare" tabindex="0" hidden>
+                    <div class="cl-main">
+                        <section class="section">
+                            <h2>选择视频</h2>
+                            <p class="cl-muted">从「07 视频拆解」已完成的任务里勾选 2–6 条同题材视频。指标直接用拆解时保存的数据，不会重新请求 B站。</p>
+                            <div id="cl-compare-tasks" class="cl-task-list"></div>
+                            <div class="cl-form-row">
+                                <div class="form-group"><label for="cl-compare-title">报告标题（可选）</label><input id="cl-compare-title" class="form-control" maxlength="120"></div>
+                            </div>
+                            <div class="cl-actions">
+                                <button id="cl-compare-run" type="button" class="btn btn-primary" data-cl-action="compare">开始对比</button>
+                                <span id="cl-compare-count" class="cl-muted">已选 0 / 6</span>
+                            </div>
+                        </section>
+                        <section class="section">
+                            <div id="cl-compare-result"></div>
+                        </section>
+                    </div>
+                    <aside class="cl-side">
+                        <section class="section">
+                            <h2>对比报告</h2>
+                            <div id="cl-compare-history" class="cl-history"></div>
+                        </section>
+                    </aside>
+                </div>
+
+                <div id="cl-panel-brief" class="cl-layout" role="tabpanel" aria-labelledby="cl-tab-brief" tabindex="0" hidden>
+                    <div class="cl-main">
+                        <section class="section">
+                            <h2>出一份创作方案</h2>
+                            <p class="cl-muted">选题切入点参考、标题封面指导、开头钩子建议、分段大纲、素材、剪辑要点、互动设计和风险提示</p>
+                            <p id="cl-brief-source-note" class="cl-muted">来源：手填主题</p>
+                            <div class="cl-form-row">
+                                <div class="form-group"><label for="cl-brief-type">来源</label>
+                                    <select id="cl-brief-type" class="form-control">
+                                        <option value="manual">手填主题</option>
+                                        <option value="radar">雷达热点</option>
+                                        <option value="video_task">视频拆解</option>
+                                        <option value="comparison">横向对比</option>
+                                    </select></div>
+                                <div class="form-group"><label for="cl-brief-task">来源记录</label>
+                                    <select id="cl-brief-task" class="form-control" hidden></select>
+                                    <select id="cl-brief-compare" class="form-control" hidden></select></div>
+                            </div>
+                            <div class="form-group"><label for="cl-brief-topic">选题主题（手填必填，其它来源可留空沿用来源标题）</label>
+                                <input id="cl-brief-topic" class="form-control" maxlength="120"></div>
+                            <div class="cl-form-row">
+                                <div class="form-group"><label for="cl-brief-goal">目标</label>
+                                    <select id="cl-brief-goal" class="form-control">
+                                        <option value="growth">涨粉</option>
+                                        <option value="engagement">互动</option>
+                                        <option value="conversion">转化</option>
+                                        <option value="reputation">口碑</option>
+                                    </select></div>
+                                <div class="form-group"><label for="cl-brief-duration">计划时长（秒）</label>
+                                    <input id="cl-brief-duration" class="form-control" type="number" min="30" max="1200" step="10" value="180"></div>
+                            </div>
+                            <div class="form-group"><label for="cl-brief-extra">补充要求（可选）</label>
+                                <textarea id="cl-brief-extra" class="form-control" rows="2" maxlength="500"></textarea></div>
+                            <div class="cl-actions">
+                                <button id="cl-brief-run" type="button" class="btn btn-primary" data-cl-action="brief">生成方案</button>
+                                <span class="cl-muted">没配大模型时只给一份填空模板。</span>
+                            </div>
+                        </section>
+                        <section class="section">
+                            <div id="cl-brief-result"></div>
+                        </section>
+                    </div>
+                    <aside class="cl-side">
+                        <section class="section">
+                            <h2>我的方案</h2>
+                            <div class="form-group"><label for="cl-brief-filter">状态</label>
+                                <select id="cl-brief-filter" class="form-control">
+                                    <option value="">全部</option>
+                                    <option value="draft">草稿</option>
+                                    <option value="adopted">已采用</option>
+                                    <option value="archived">已归档</option>
+                                </select></div>
+                            <div id="cl-brief-history" class="cl-history"></div>
+                        </section>
+                    </aside>
+                </div>
+            </div>
         </main>
     </div>
 
     <!-- ECharts 固定为本地静态资源，断网环境不依赖 CDN。 -->
     <script src="/static/vendor/echarts.min.js"></script>
     <!-- 版本参数用于让 8000 端口加载本次弹窗修复后的脚本，避免旧 JS 缓存导致 onclick 无响应。 -->
-    <script src="/static/js/app.core.js?v=progress-20261026-fix20261027-fix20261030-ui20261101"></script>
+    <script src="/static/js/app.core.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-video20261201-creator20261201"></script>
 <!-- 开场动画控制器：three.js 与 LOGO 数据只在播放完整版时按需加载。 -->
-<script src="/static/js/app.intro.js?v=ui20261101-v029ui20261101-v030-v031" data-three="/static/vendor/three.min.js?v=r160" data-logo="/static/intro/logo-mark.js?v=ui20261101"></script>
-<script src="/static/js/app.hotspot.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-fix20261107"></script>
+<script src="/static/js/app.intro.js?v=ui20261101-v029ui20261101-v030-v031-v035" data-three="/static/vendor/three.min.js?v=r160" data-logo="/static/intro/logo-mark.js?v=ui20261101"></script>
+<script src="/static/js/app.hotspot.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-fix20261107-dark20261115"></script>
 <!-- 第三批 g：事件工作台 / 机会列表 / 证据回看 / 最小反馈（新增脚本，不改既有结构）。 -->
 <script src="/static/js/app.events.js?v=batch3h-20261003-fix20261027-fix20261107"></script>
-<script src="/static/js/app.comment.js?v=progress-20261026-ui20261101-semantic20261102-budget20261104"></script>
+<script src="/static/js/app.comment.js?v=progress-20261026-ui20261101-semantic20261102-budget20261104-dark20261115"></script>
 <script src="/static/js/app.config.js?v=split-20260824-fix20261030-fix20261107"></script>
-<script src="/static/js/app.up.js?v=report5-20261026-fix20261027-ui20261101"></script>
+<script src="/static/js/app.up.js?v=report5-20261026-fix20261027-ui20261101-dark20261115"></script>
 <script src="/static/js/app.auth.js?v=split-20260824-fix20261027-fix20261030-ui20261101-v029ui20261101"></script>
 <script src="/static/js/app.lottery.js?v=welcomefix-20261026-fix20261027-fix20261030-v029ui20261101-fix20261107-commentmode20261109"></script>
-<script src="/static/js/app.ui.js?v=split-20261026-toast-fix20261030-v029ui20261101"></script>
+<script src="/static/js/app.ui.js?v=split-20261026-toast-fix20261030-v029ui20261101-alert20261202"></script>
+<script src="/static/js/app.comment.ops.js?v=commentops20261202"></script>
 <!-- 语义折叠实验面板：依赖 app.core.js 工具与 app.ui.js 的 mountAppModal/showAppConfirm，须在二者之后加载。 -->
 <script src="/static/js/app.comment.semantic.js?v=semantic-20261102-budget20261104-fix20261107"></script>
+<script src="/static/js/app.comment.search.js?v=commentsearch20261202"></script>
 <!-- AI 伪人巡检：依赖 app.core.js 工具与 app.ui.js 的 mountAppModal/showAppConfirm，须在二者之后加载。 -->
 <script src="/static/js/app.lottery.patrol.js?v=patrol20261110-ui20261110"></script>
+<!-- 07 视频拆解：依赖 app.core.js 工具与 app.ui.js 的 mountAppModal/showAppConfirm，须在二者之后加载。 -->
+<script src="/static/js/app.video_analysis.js?v=video20261201"></script>
+<!-- 08 创作工作台：依赖 app.core.js 工具（含 PAGE_EN/PAGE_NO）与 app.ui.js 弹窗，须在二者之后加载。 -->
+<script src="/static/js/app.creator_lab.js?v=creator20261202"></script>
 <!-- 欢迎页启动公告：依赖 app.ui.js 的 mountAppModal，必须在它之后加载。 -->
 <script src="/static/js/app.notice.js?v=notice20261101-v030"></script>
+<!-- 主题切换：灯泡按钮的交互与图表联动；不依赖业务脚本，放在业务脚本之后即可。 -->
+<script src="/static/js/app.theme.js?v=dark20261115"></script>
 
     <!-- 单视频跟踪（watch）区块的配套 JS：本批唯一新增脚本，内联在 index.html 内，
          不改动 static/ 下任何既有脚本，也不改动上方任何既有结构。
@@ -1159,30 +1503,80 @@
         return new Date(epoch * 1000).toLocaleString('zh-CN');
     }
 
-    // 采集运行态提示：采样任务未运行时说明开启方式（monitor.watch_enable）与预计请求量。
+    // 常驻采集控制区：无论列表是否为空都展示真实运行态与对应操作。
     function renderHotspotWatchCollectorHint(items, collector) {
         const hint = document.getElementById('hotspot-watch-collector-hint');
         if (!hint) return;
         const status = collector || {};
-        const pending = items.filter(item => item.display_state === 'pending_enable');
-        if (status.running || !pending.length) {
-            hint.hidden = true;
-            hint.innerHTML = '';
-            return;
-        }
+        const tracking = items.filter(item => item.state === 'tracking');
         // 每个目标每次采样发 1 次详情请求，按各自采样间隔折算每日请求量。
-        const dailyRequests = pending.reduce((sum, item) => {
+        const dailyRequests = tracking.reduce((sum, item) => {
             const interval = Number(item.sample_interval_s);
             return sum + (Number.isFinite(interval) && interval > 0 ? Math.ceil(86400 / interval) : 0);
         }, 0);
         const configKey = escapeHtml(status.enable_config_key || 'monitor.watch_enable');
-        const reason = status.status_known
-            ? '后台持续采集未运行，以下目标只保存了记录，还不会定期采样。'
-            : '无法确认后台持续采集是否在运行，以下目标可能还不会定期采样。';
-        hint.innerHTML = `<p><strong>待启用：</strong>${reason}</p>
-            <p>开启方式：在配置目录的 config.yaml（或 user_config.yaml）中设置 <code>${configKey}: true</code>（即 monitor 段下 watch_enable: true），然后重启 FishTool。</p>
-            <p>预计请求量：当前列表 ${pending.length} 个待启用目标按各自采样间隔约 ${dailyRequests} 次/天，实际发送受 config/budget.yaml 中 watch 类别配额限制。</p>`;
         hint.hidden = false;
+
+        if (status.running === true) {
+            hint.innerHTML = `<p><strong>采集中：</strong>后台正在按各视频设定的间隔自动采样。</p>
+                <p>按当前列表 ${tracking.length} 个跟踪目标估算，约 ${dailyRequests} 次/天（受 <code>config/budget.yaml</code> 的 watch 配额限制）。</p>
+                <button class="btn" id="hotspot-watch-collector-toggle" type="button" onclick="setHotspotWatchCollectorEnabled(false)">停止持续采集</button>
+                <p>停止后仅暂停后续采样，已保存的视频和历史数据会保留。</p>`;
+        } else if (status.status_known === true) {
+            hint.innerHTML = `<p><strong>待启用：</strong>后台采集尚未开启，已加入的视频只会保存记录，暂时不会定时采样。</p>
+                <p>按当前列表 ${tracking.length} 个目标估算，开启后约 ${dailyRequests} 次/天（受 <code>config/budget.yaml</code> 的 watch 配额限制）。</p>
+                <button class="btn btn-primary" id="hotspot-watch-collector-toggle" type="button" onclick="setHotspotWatchCollectorEnabled(true)">开启持续采集</button>
+                <p>也可以在配置文件中将 <code>${configKey}</code> 设为 <code>true</code> 后重启。</p>`;
+        } else {
+            hint.innerHTML = `<p><strong>状态未知：</strong>暂时没拿到后台采集状态，可以刷新重试。</p>
+                <button class="btn" type="button" onclick="loadHotspotWatch()">刷新状态</button>`;
+        }
+    }
+
+    let hotspotWatchLocalToken = null;
+
+    async function getHotspotWatchLocalToken(force = false) {
+        if (hotspotWatchLocalToken && !force) return hotspotWatchLocalToken;
+        try {
+            const response = await apiRequest('/comment/semantic/local-token', {}, false);
+            hotspotWatchLocalToken = (response.data || {}).token || null;
+        } catch (error) {
+            hotspotWatchLocalToken = null;
+        }
+        return hotspotWatchLocalToken;
+    }
+
+    async function hotspotWatchCollectorRequest(enabled) {
+        const path = enabled
+            ? '/hotspot/watch/collector/enable'
+            : '/hotspot/watch/collector/disable';
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            const token = await getHotspotWatchLocalToken(attempt > 0);
+            const headers = token ? { 'X-Local-Token': token } : {};
+            try {
+                return await apiRequest(path, {
+                    method: 'POST', headers: headers, body: '{}'
+                }, false);
+            } catch (error) {
+                if (attempt === 0 && error.status === 403 && error.detail === 'local_token_required') continue;
+                throw error;
+            }
+        }
+        return null;
+    }
+
+    async function setHotspotWatchCollectorEnabled(enabled) {
+        const button = document.getElementById('hotspot-watch-collector-toggle');
+        if (button && button.disabled) return;
+        if (button) button.disabled = true;
+        try {
+            await hotspotWatchCollectorRequest(enabled);
+            await loadHotspotWatch();
+        } catch (error) {
+            showAppAlert(`${enabled ? '开启' : '停止'}持续采集失败: ${error.message}`);
+        } finally {
+            if (button) button.disabled = false;
+        }
     }
 
     // 读取当前筛选状态；空字符串表示不筛选（后端默认返回全部）。
@@ -1204,10 +1598,11 @@
             renderHotspotWatchCollectorHint(payload.items || [], payload.collector);
         } catch (error) {
             container.innerHTML = `<p style="color:red;">加载跟踪列表失败: ${escapeHtml(error.message)}</p>`;
+            renderHotspotWatchCollectorHint([], { status_known: false });
         }
     }
 
-    // 渲染跟踪列表：每行显示三态标签、bvid、失败计数、下次应采 epoch 与停追按钮。
+    // 渲染跟踪列表：每行显示三态标签、bvid、失败计数、格式化采样时间与停追按钮。
     function renderHotspotWatchList(items, meta) {
         const container = document.getElementById('hotspot-watch-list');
         if (!container) return;
@@ -1235,7 +1630,7 @@
             return `<div class="hotspot-watch-item">
                 <span class="hotspot-stage-pill">${escapeHtml(label)}</span>
                 <strong>${escapeHtml(item.bvid)}</strong>
-                <span class="hotspot-lifecycle-meta">失败 ${Number(item.failure_count) || 0} 次 · 下次应采 ${Number(item.next_due_epoch_s) || 0} · 最近成功采样 ${escapeHtml(hotspotWatchEpochText(item.last_success_epoch_s))}${stage}${coverage}</span>
+                <span class="hotspot-lifecycle-meta">失败 ${Number(item.failure_count) || 0} 次 · 下次应采 ${escapeHtml(hotspotWatchEpochText(item.next_due_epoch_s))} · 最近成功采样 ${escapeHtml(hotspotWatchEpochText(item.last_success_epoch_s))}${stage}${coverage}</span>
                 ${action}
             </div>`;
         }).join('');
@@ -1249,7 +1644,12 @@
     async function submitHotspotWatch() {
         const bvidInput = document.getElementById('hotspot-watch-bvid');
         const intervalInput = document.getElementById('hotspot-watch-interval');
-        const bvid = bvidInput ? bvidInput.value.trim() : '';
+        const video = parseVideoInput(bvidInput ? bvidInput.value : '');
+        if (video.error) {
+            showAppAlert(video.error);
+            return;
+        }
+        const bvid = video.bvid;
         if (!bvid) {
             showAppAlert('请输入 BV 号');
             return;
@@ -1264,7 +1664,7 @@
             await loadHotspotWatch();
             // 创建响应带 display_state：采样任务未运行时明确告知「待启用」，避免误以为已在采集。
             if (result && result.data && result.data.display_state === 'pending_enable') {
-                showAppAlert('已加入跟踪，状态为「待启用」：后台持续采集未运行，开启方式见列表上方说明。');
+                showAppAlert('已加入跟踪（待启用）：后台采集还没开，在列表上方点「开启持续采集」就会开始采样。');
             }
         } catch (error) {
             showAppAlert(`加入跟踪失败: ${error.message}`);

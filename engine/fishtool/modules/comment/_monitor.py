@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 
 from core.exceptions import CircuitBreakerError, RateLimitError
 from core.logger import get_logger
+from .alerts_service import filter_noise_comments
 from .collector import CommentCollector
 
 logger = get_logger(__name__)
@@ -74,14 +75,14 @@ class MonitorActionsMixin:
                 'error': '未采集到评论数据，请检查B站Cookie/登录态是否有效，或确认接口是否触发风控'
             }
         
-        # 2. 情感分析（在去重前进行，以便时间窗热点检测能获取sentiment）
+        # 3. 情感分析（在去重前进行，以便时间窗热点检测能获取sentiment）
         sentiment_result = None
         if enable_sentiment:
             sentiment_result = self.analyzer.analyze_batch(comments)
             # 分析器返回独立结果列表，需要显式回写到原评论，后续去重和图表才能读取真实标签。
             self._apply_sentiment_results(comments, sentiment_result)
         
-        # 3. 去重处理（此时评论已有sentiment字段）
+        # 4. 去重处理（此时评论已有sentiment字段）
         # 去重结果可能缩减评论数，预警基于处理后数据
         dedup_result = None
         if enable_dedup:
@@ -90,11 +91,20 @@ class MonitorActionsMixin:
         else:
             processed_comments = comments
         
-        # 4. 预警检测
-        # 基于情感分布/评论突增/风险词/自定义词
-        alerts = await self._detect_alerts(bvid, comments, processed_comments, sentiment_result)
-        
-        # 5. 保存监控记录
+        # 5. 预警检测
+        # 降噪同时作用于去重后列表，防止命中降噪词的评论触发自定义关键词预警
+        detection_comments, noise_filtered_count = filter_noise_comments(comments, self.noise_rules)
+        detection_processed, _ = filter_noise_comments(processed_comments, self.noise_rules)
+        alert_sentiment = sentiment_result
+        if enable_sentiment and noise_filtered_count:
+            counts = self._sentiment_counts(detection_comments)
+            alert_sentiment = {
+                'sentiment_distribution': counts,
+                'negative_ratio': counts.get('negative', 0) / max(1, len(detection_comments)),
+            }
+        alerts = await self._detect_alerts(bvid, detection_comments, detection_processed, alert_sentiment)
+
+        # 6. 保存监控记录
         # 预警入库 + 回调推送
         await self._save_monitoring_record(bvid, comments, alerts)
         
@@ -105,6 +115,7 @@ class MonitorActionsMixin:
             'success': True,
             'collected_count': len(comments),
             'processed_count': len(processed_comments),
+            'noise_filtered_count': noise_filtered_count,
             'dedup_result': dedup_result,
             'sentiment_result': sentiment_result,
             'visualization': visualization,
