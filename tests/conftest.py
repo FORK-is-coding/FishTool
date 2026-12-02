@@ -83,7 +83,8 @@ os.environ["QT_QPA_PLATFORM"] = _QT_PLATFORM
 class _NoopResidentMonitor:
     """常驻评论监控的 no-op 替身。
 
-    只记录"被实例化 / 被 start / 被 shutdown"，绝不创建后台任务、定时器或网络请求。
+    只记录"被实例化 / 被 start / 被 shutdown"，并提供 watch 启停空实现，
+    绝不创建后台任务、定时器或网络请求。
     真实对象对应 core.monitor_service.ResidentCommentMonitor。
     """
 
@@ -113,6 +114,14 @@ class _NoopResidentMonitor:
     async def shutdown(self) -> None:
         """空实现的关闭：与 start 对称，不触碰任何外部资源。"""
         self.shutdown_called = True
+
+    async def enable_watch(self, persist: bool = True) -> dict:
+        """空实现的 watch 启用，供 lifespan 绑定控制器。"""
+        return {"watch_task_running": True}
+
+    async def disable_watch(self, persist: bool = True) -> dict:
+        """空实现的 watch 停用，供 lifespan 绑定控制器。"""
+        return {"watch_task_running": False}
 
 
 class _LazyConfig:

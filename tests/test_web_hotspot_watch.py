@@ -5,6 +5,7 @@
 - GET  /watch/{bvid}          -> get_watch
 - POST /watch                 -> create_watch
 - POST /watch/{bvid}/release  -> release_watch
+- POST /watch/collector/enable|disable -> 运行时启停持续采集
 
 验证维度：
 三态过滤（tracking/expired/released 各只捞到自己那条）/ 单目标详情 / 未知 state 400 /
@@ -451,6 +452,36 @@ def _set_runtime(monkeypatch, provider) -> None:
     monkeypatch.setattr(routes_watch, "_runtime_provider", provider)
 
 
+@pytest.mark.parametrize("action", ["enable", "disable"])
+def test_collector_control_endpoint_auth_availability_and_success(client, monkeypatch, action):
+    """启停接口守住本机写保护、服务未装配 503 与成功状态快照。"""
+    from web.local_guard import get_local_guard
+
+    url = f"/api/hotspot/watch/collector/{action}"
+    assert client.post(url).status_code == 403
+
+    headers = {"Host": "127.0.0.1", "X-Local-Token": get_local_guard().issue_token()}
+    monkeypatch.setattr(routes_watch, f"_{action}_watch_controller", None)
+    assert client.post(url, headers=headers).status_code == 503
+
+    calls = []
+
+    async def _control():
+        calls.append(action)
+
+    monkeypatch.setattr(routes_watch, f"_{action}_watch_controller", _control)
+    running = action == "enable"
+    _set_runtime(monkeypatch, lambda: {"watch_task_running": running})
+    response = client.post(url, headers=headers)
+
+    assert response.status_code == 200 and calls == [action]
+    assert response.json()["data"]["collector"] == {
+        "running": running,
+        "status_known": True,
+        "enable_config_key": "monitor.watch_enable",
+    }
+
+
 def test_list_marks_tracking_pending_enable_when_provider_missing(client, db, monkeypatch):
     """未注入运行态提供者：tracking 展示为 pending_enable，state 三态不变，其余态原样透传。"""
     _set_runtime(monkeypatch, None)
@@ -575,6 +606,8 @@ def test_main_lifespan_wires_watch_runtime_provider(monkeypatch):
     monkeypatch.setattr(routes_watch, "_runtime_provider", None)
     with TestClient(web_main.app):
         assert routes_watch._runtime_provider is not None
+        assert routes_watch._enable_watch_controller == web_main.monitor_service.enable_watch
+        assert routes_watch._disable_watch_controller == web_main.monitor_service.disable_watch
         assert routes_watch._collector_status() == {
             "running": False,
             "status_known": True,
@@ -582,10 +615,12 @@ def test_main_lifespan_wires_watch_runtime_provider(monkeypatch):
         }
         assert calls
     assert routes_watch._runtime_provider is None
+    assert routes_watch._enable_watch_controller is None
+    assert routes_watch._disable_watch_controller is None
 
 
 def test_index_html_shows_pending_enable_and_enable_hint():
-    """前端静态契约：「待启用」标签、按 display_state 渲染、开启方式说明与最近成功采样时间。"""
+    """前端静态契约：展示态、常驻启停控制区、本机令牌与采样时间。"""
     from pathlib import Path
 
     html = (
@@ -598,6 +633,12 @@ def test_index_html_shows_pending_enable_and_enable_hint():
     assert "monitor.watch_enable" in html
     assert "最近成功采样" in html
     assert "item.last_success_epoch_s" in html
+    assert "开启持续采集" in html
+    assert "停止持续采集" in html
+    assert "/hotspot/watch/collector/enable" in html
+    assert "/hotspot/watch/collector/disable" in html
+    assert "X-Local-Token" in html
+    assert "hotspotWatchEpochText(item.next_due_epoch_s)" in html
     # 三态筛选下拉不新增 pending_enable（过滤仍走后端三态）。
     assert '<option value="pending_enable"' not in html
 
