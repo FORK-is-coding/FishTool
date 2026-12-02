@@ -60,7 +60,7 @@ B站运营工具箱 - 数据库模型
 from .base import Base, logger
 from .models_account import Account, CookiePool
 from .models_video import Video, VideoStats, UPMaster
-from .models_comment import Comment, CommentAlert
+from .models_comment import Comment, CommentAlert, CommentAlertConfig, CommentMonitorBaseline
 from .models_comment_semantic import (
     SemanticRun,
     SemanticGroup,
@@ -102,7 +102,8 @@ from .api import init_database, get_session, get_db, db_manager
 __all__ = [
     'Base', 'logger',
     'Account', 'CookiePool', 'Video', 'VideoStats', 'UPMaster',
-    'Comment', 'CommentAlert', 'Hotspot', 'Topic', 'Activity', 'HotspotSignal',
+    'Comment', 'CommentAlert', 'CommentAlertConfig', 'CommentMonitorBaseline',
+    'Hotspot', 'Topic', 'Activity', 'HotspotSignal',
     'HotKeywordSignal',
     'SemanticRun', 'SemanticGroup', 'SemanticGroupMember', 'SemanticPreference',
     'SemanticProtection', 'SemanticAudit', 'SemanticDailyUsage',

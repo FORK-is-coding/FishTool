@@ -628,22 +628,28 @@ class ResidentCommentMonitor:
         self._last_collect_failures = []
         if not bvids:
             return 0
+        from modules.comment.alerts_service import filter_noise_comments, record_and_check_resident_surge
+
         monitor = self.monitor_factory()
         total = 0
         # 逐个目标视频走增量采集（依赖 SQLite checkpoint），已有评论不会重复入库。
         for bvid in bvids:
             try:
                 comments = await monitor.collector.collect_incremental_comments(bvid)
-                # 统计本轮实际新增入库条数；采集器未暴露结果时退化为按评论条数估算。
+                detection_comments, _ = filter_noise_comments(comments, monitor.noise_rules)
+                surge_alert = record_and_check_resident_surge(
+                    bvid, len(detection_comments), multiplier=monitor.COMMENT_SURGE_THRESHOLD,
+                    session_factory=get_session,
+                )
                 if comments:
-                    # 对新增评论执行舆情分析与预警，但不再次全量请求。
-                    # 新评论进入舆情分析流水线，只处理本轮增量，避免全量重算。
-                    sentiment_result = monitor.analyzer.analyze_batch(comments)
-                    monitor._apply_sentiment_results(comments, sentiment_result)
-                    dedup_result = monitor.deduplicator.deduplicate(comments)
-                    processed_comments = dedup_result['deduplicated_comments']
-                    # 命中预警规则时写入告警记录，供前端监控页展示。
-                    alerts = await monitor._detect_alerts(bvid, comments, processed_comments, sentiment_result)
+                    sentiment = monitor.analyzer.analyze_batch(detection_comments)
+                    monitor._apply_sentiment_results(detection_comments, sentiment)
+                    processed = monitor.deduplicator.deduplicate(detection_comments)['deduplicated_comments']
+                    alerts = await monitor._detect_alerts(
+                        bvid, detection_comments, processed, sentiment, check_memory_surge=False,
+                    )
+                    if surge_alert:
+                        alerts.append(surge_alert)
                     await monitor._save_monitoring_record(bvid, comments, alerts)
                     total += len(comments)
             except Exception as exc:
