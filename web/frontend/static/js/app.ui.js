@@ -357,8 +357,16 @@ function initToastSocket() {
                 console.warn('Toast WebSocket 消息不是有效 JSON:', error);
                 return;
             }
-            if (!payload || payload.type !== 'toast') return;
+            if (!payload) return;
             const data = payload.data || {};
+            if (payload.type === 'alert') {
+                showToast(data.message || '检测到新的评论预警', {
+                    title: data.title || '评论舆情预警', level: data.level === 'high' ? 'error' : 'warning',
+                });
+                if (window.refreshCommentAlertsDebounced) window.refreshCommentAlertsDebounced();
+                return;
+            }
+            if (payload.type !== 'toast') return;
             showToast(data.message, {
                 title: data.title,
                 level: data.level,

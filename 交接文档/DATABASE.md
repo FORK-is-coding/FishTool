@@ -12,7 +12,9 @@
 | `video_stats` | `id`; FK `video_id` | 视频指标时间快照 |
 | `up_masters` | `id`; `mid` unique | UP 资料、粉丝、投稿频率、平均播放/互动、第三方数据 |
 | `comments` | `id`; `rpid` unique; FK `video_id` | 评论文本、用户、点赞、情感、垃圾/重复、关键词 |
-| `comment_alerts` | `id`; FK `video_id` | 预警类型、级别、阈值、消息、已读/已处理 |
+| `comment_alerts` | `id`; FK `video_id` | 预警类型、级别、阈值、消息、四态 status、合并计数、备注、AI 复核、已读/已处理 |
+| `comment_alert_configs` | `id`; `key` unique | 评论预警关注词、降噪词、复核口径、阈值与合并窗口配置 |
+| `comment_monitor_baselines` | `id`; index `(bvid, recorded_at)` | 常驻评论监控每轮增量条数基线 |
 | `hotspots` | `id` | 多来源热点、标签、关键词、热度、趋势、时间窗 |
 | `topics` | `id`; FK `hotspot_id` | 选题、状态、优先级、AI 建议、关联视频 |
 | `activities` | `id`; `activity_id` unique | 官方/动态活动、时间、奖励、要求、状态 |
