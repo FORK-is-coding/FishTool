@@ -277,6 +277,13 @@ class DatabaseManager:
                     if column_name not in existing:
                         connection.execute(text(statement))
                         logger.info("数据库迁移完成: comments.%s", column_name)
+                if {"ctime", "video_id"} <= existing:
+                    connection.execute(
+                        text("CREATE INDEX IF NOT EXISTS ix_comments_video_ctime ON comments (video_id, ctime)")
+                    )
+                    connection.execute(
+                        text("CREATE INDEX IF NOT EXISTS ix_comments_ctime ON comments (ctime)")
+                    )
         except Exception:
             logger.exception("评论上下文字段迁移失败")
             raise
