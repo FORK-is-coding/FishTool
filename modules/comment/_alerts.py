@@ -5,10 +5,13 @@
 """
 from typing import List, Dict, Any, Optional
 from datetime import datetime, timedelta
-from collections import deque
+from collections import Counter, deque
+
+from sqlalchemy import func
 
 from core.logger import get_logger
 from core.database import get_session, CommentAlert, Video
+from .alerts_service import clean_sample_text, iso_ctime
 
 logger = get_logger(__name__)
 
@@ -21,7 +24,8 @@ class MonitorAlertsMixin:
                             bvid: str,
                             raw_comments: List[Dict[str, Any]],
                             processed_comments: List[Dict[str, Any]],
-                            sentiment_result: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
+                            sentiment_result: Optional[Dict[str, Any]], *,
+                            check_memory_surge: bool = True) -> List[Dict[str, Any]]:
         """检测舆情预警
         
         四条规则依次检查，返回所有命中的预警。
@@ -49,7 +53,24 @@ class MonitorAlertsMixin:
             # 判断是否超过预警阈值（默认30%）
             # 根据条件走向不同处理分支
             if negative_ratio > self.NEGATIVE_RATIO_THRESHOLD:
-                # 构造负面突增预警记录
+                neg_samples: List[Dict[str, Any]] = []
+                kw_counter: Counter = Counter()
+                for c in raw_comments:
+                    if c.get('sentiment') == 'negative':
+                        if len(neg_samples) < 5:
+                            neg_samples.append({
+                                'rpid': c.get('rpid'),
+                                'uname': c.get('uname') or '',
+                                'content': clean_sample_text(c.get('content'), 100),
+                                'ctime': iso_ctime(c.get('ctime')),
+                                'like': int(c.get('like') or 0),
+                            })
+                        matched = (c.get('matched_keywords') or {}).get('negative') or []
+                        for kw in matched:
+                            kw_counter[str(kw)] += 1
+                neg_count = (sentiment_result.get('sentiment_distribution') or {}).get('negative')
+                if neg_count is None:
+                    neg_count = sum(1 for c in raw_comments if c.get('sentiment') == 'negative')
                 alerts.append({
                     'type': 'negative_surge',  # 预警类型标识
                     # 根据严重程度分级：>50%为高危，否则中危
@@ -60,17 +81,21 @@ class MonitorAlertsMixin:
                     'data': {
                         'negative_ratio': negative_ratio,  # 当前负面占比
                         'threshold': self.NEGATIVE_RATIO_THRESHOLD  # 预警阈值基准
-                    }
+                    },
+                    'evidence': {
+                        'negative_count': int(neg_count),
+                        'total_count': len(raw_comments),
+                        'top_keywords': [k for k, _ in kw_counter.most_common(5)],
+                        'samples': neg_samples,
+                    },
                 })
         
         # 预警2：评论数突增
-        # 对比历史滑动窗口均值
-        comment_surge = await self._check_comment_surge(bvid, len(raw_comments))
-        # 判断 comment_surge
-        # 根据条件走向不同处理分支
-        if comment_surge:
-            # 追加到列表
-            alerts.append(comment_surge)
+        # 对比历史滑动窗口均值（常驻监控走落库增量基线，跳过内存队列）
+        if check_memory_surge:
+            comment_surge = await self._check_comment_surge(bvid, len(raw_comments))
+            if comment_surge:
+                alerts.append(comment_surge)
         
         # 预警3：风险关键词预警
         # 风险评论数超过阈值
@@ -79,7 +104,25 @@ class MonitorAlertsMixin:
             risk_count = sentiment_result['sentiment_distribution'].get('risk', 0)
             # 边界/有效性检查
             if risk_count >= self.RISK_COUNT_THRESHOLD:
-                # 追加到列表
+                risk_samples: List[Dict[str, Any]] = []
+                risk_kws: List[str] = []
+                seen_risk_kw = set()
+                for c in raw_comments:
+                    if c.get('sentiment') == 'risk':
+                        matched_r = [str(k) for k in ((c.get('matched_keywords') or {}).get('risk') or [])]
+                        for k in matched_r:
+                            if k not in seen_risk_kw:
+                                seen_risk_kw.add(k)
+                                risk_kws.append(k)
+                        if len(risk_samples) < 5:
+                            risk_samples.append({
+                                'rpid': c.get('rpid'),
+                                'uname': c.get('uname') or '',
+                                'content': clean_sample_text(c.get('content'), 100),
+                                'ctime': iso_ctime(c.get('ctime')),
+                                'like': int(c.get('like') or 0),
+                                'keywords': matched_r,
+                            })
                 alerts.append({
                     'type': 'risk_keywords',
                     'level': 'high',
@@ -87,7 +130,11 @@ class MonitorAlertsMixin:
                     'data': {
                         'risk_count': risk_count,
                         'threshold': self.RISK_COUNT_THRESHOLD
-                    }
+                    },
+                    'evidence': {
+                        'matched_keywords': risk_kws[:10],
+                        'samples': risk_samples,
+                    },
                 })
         
         # 预警4：自定义关键词
@@ -226,6 +273,50 @@ class MonitorAlertsMixin:
         
         return alerts
 
+    @staticmethod
+    def _extract_trigger_and_threshold(alert: Dict[str, Any], default_surge_mult: float) -> tuple[Optional[float], Optional[float]]:
+        data = alert.get('data') or {}
+        if 'negative_ratio' in data:
+            return float(data['negative_ratio']), float(data['threshold']) if data.get('threshold') is not None else None
+        if 'risk_count' in data:
+            return float(data['risk_count']), float(data['threshold']) if data.get('threshold') is not None else None
+        if 'current_count' in data:
+            avg = data.get('avg_count')
+            th = round(float(avg) * float(default_surge_mult), 2) if avg is not None else None
+            return float(data['current_count']), th
+        if 'matched_count' in data:
+            return float(data['matched_count']), 1.0
+        return None, None
+
+    @staticmethod
+    def _merge_alert_details(old_details: Any, new_details: Dict[str, Any]) -> Dict[str, Any]:
+        base = dict(old_details) if isinstance(old_details, dict) else {}
+        merged = {**base, **new_details}
+
+        old_samples = base.get('samples') if isinstance(base.get('samples'), list) else []
+        new_samples = new_details.get('samples') if isinstance(new_details.get('samples'), list) else []
+        if old_samples or new_samples:
+            combined: List[Dict[str, Any]] = []
+            seen = set()
+            for item in [*new_samples, *old_samples]:
+                if not isinstance(item, dict):
+                    continue
+                key = str(item.get('rpid') or item.get('content') or '')
+                if key in seen:
+                    continue
+                seen.add(key)
+                combined.append(item)
+                if len(combined) >= 5:
+                    break
+            merged['samples'] = combined
+
+        for kw_field in ('matched_keywords', 'top_keywords'):
+            old_kws = base.get(kw_field) if isinstance(base.get(kw_field), list) else []
+            new_kws = new_details.get(kw_field) if isinstance(new_details.get(kw_field), list) else []
+            if old_kws or new_kws:
+                merged[kw_field] = list(dict.fromkeys([*new_kws, *old_kws]))[:10]
+        return merged
+
     async def _save_monitoring_record(self, 
                                      bvid: str, 
                                      comments: List[Dict[str, Any]],
@@ -240,83 +331,129 @@ class MonitorAlertsMixin:
             comments: 评论列表
             alerts: 预警列表
         """
-        # 预警入库链路：CommentAlert 表 + 可选回调推送
-        # 事务失败回滚，保证预警不丢失
-        #
-        # 回调（WebSocket / 桌宠推送）放在 commit 之后：连接池改成每个 Session 独占
-        # 一条连接后，在事务里 await 外部 IO 会一直占着 SQLite 写锁，把其他写请求堵在
-        # busy_timeout 上。先落库再推送，既缩短持锁时间，也不会推送一条没存下来的预警。
         session = None
         pending_push: List[Dict[str, Any]] = []
+        push_pairs: List[tuple[CommentAlert, Dict[str, Any]]] = []
         try:
-            # 赋值并准备后续使用
             session = get_session()
             
-            # 通过 bvid 查询 video_id
             from core.database import Video
-            # 取第一条记录
             video = session.query(Video).filter_by(bvid=bvid).first()
-            # 空值/异常保护：不满足条件时跳过
             if not video:
-                # 如果视频不存在，创建一个基本记录
                 video = Video(bvid=bvid, title=f"视频_{bvid}")
-                # 加入集合/数据库会话
                 session.add(video)
-                # 刷新数据库会话
                 session.flush()
             video_id = video.id
-            
-            # 保存预警
+            video_title = video.title or bvid
+
+            now = datetime.now()
+            dedupe_hours = int(getattr(self, 'alert_dedupe_window_hours', 0) or 0)
+            cutoff = now - timedelta(hours=dedupe_hours) if dedupe_hours > 0 else None
+            surge_mult = float(getattr(self, 'COMMENT_SURGE_THRESHOLD', 2.0) or 2.0)
+
             for alert in alerts:
-                # 赋值并准备后续使用
+                details = {**dict(alert.get('data') or {}), **dict(alert.get('evidence') or {})}
+                trigger_val, threshold_val = self._extract_trigger_and_threshold(alert, surge_mult)
+
+                existing = None
+                if cutoff is not None:
+                    existing = (
+                        session.query(CommentAlert)
+                        .filter(
+                            CommentAlert.video_id == video_id,
+                            CommentAlert.alert_type == alert['type'],
+                            CommentAlert.status.in_(('new', 'watch')),
+                            func.coalesce(CommentAlert.last_triggered_at, CommentAlert.created_at) >= cutoff,
+                        )
+                        .order_by(
+                            func.coalesce(CommentAlert.last_triggered_at, CommentAlert.created_at).desc(),
+                            CommentAlert.id.desc(),
+                        )
+                        .first()
+                    )
+
+                if existing is not None:
+                    escalated = existing.alert_level == 'medium' and alert['level'] == 'high'
+                    if escalated or alert['level'] == 'high':
+                        existing.alert_level = alert['level']
+                    existing.hit_count = int(existing.hit_count or 1) + 1
+                    existing.last_triggered_at = now
+                    existing.trigger_value = trigger_val
+                    existing.threshold = threshold_val
+                    existing.message = alert['message']
+                    merged_details = self._merge_alert_details(existing.details, details)
+                    existing.details = merged_details
+                    if escalated:
+                        push_pairs.append((
+                            existing,
+                            {
+                                'id': existing.id,
+                                'bvid': bvid,
+                                'video_id': video_id,
+                                'title': f'评论预警升级 · {video_title}',
+                                'type': alert['type'],
+                                'level': existing.alert_level,
+                                'message': alert['message'],
+                                'details': merged_details,
+                                'created_at': now.isoformat(),
+                            },
+                        ))
+                    continue
+
                 comment_alert = CommentAlert(
                     video_id=video_id,
                     alert_type=alert['type'],
                     alert_level=alert['level'],
+                    trigger_value=trigger_val,
+                    threshold=threshold_val,
                     message=alert['message'],
-                    details=alert.get('data', {}),
-                    is_read=False
+                    details=details,
+                    is_read=False,
+                    is_handled=False,
+                    status='new',
+                    hit_count=1,
+                    last_triggered_at=now,
+                    note='',
                 )
-                # 加入集合/数据库会话
                 session.add(comment_alert)
-                # 推送载荷先攒着，等事务提交、写锁释放后再发
-                pending_push.append({
-                    'bvid': bvid,
-                    'video_id': video_id,
-                    'type': alert['type'],
-                    'level': alert['level'],
-                    'message': alert['message'],
-                    'details': alert.get('data', {}),
-                    'created_at': datetime.now().isoformat()
-                })
-            
-            # 提交事务
+                push_pairs.append((
+                    comment_alert,
+                    {
+                        'id': None,
+                        'bvid': bvid,
+                        'video_id': video_id,
+                        'title': f'评论预警 · {video_title}',
+                        'type': alert['type'],
+                        'level': alert['level'],
+                        'message': alert['message'],
+                        'details': details,
+                        'created_at': now.isoformat(),
+                    },
+                ))
+
+            if push_pairs:
+                session.flush()
+                for orm_obj, payload in push_pairs:
+                    payload['id'] = orm_obj.id
+                    pending_push.append(payload)
+
             session.commit()
             logger.info(f"保存了 {len(alerts)} 条预警记录")
             
         except Exception as e:
             logger.error(f"保存监控记录失败: {e}", exc_info=True)
-            # 回滚事务；get_session 失败时 session 仍未创建，不能盲目回滚。
             if session is not None:
                 session.rollback()
-            # 入库失败就不推送：宁可少一条通知，也不通知一条查不到的预警。
             return
-        # 异常处理
         finally:
-            # 关闭连接释放资源
             if session is not None:
                 session.close()
         
-        # 事务已结束，此处推送不再持有 SQLite 写锁。
-        # 回调失败只记日志，不影响已入库的数据（如 WebSocket 推送给桌宠/前端）。
         if not self.alert_callback:
             return
         for alert_data in pending_push:
-            # 异常保护：局部失败不影响主流程
             try:
-                # 异步等待结果
                 await self.alert_callback(alert_data)
-            # 异常处理
             except Exception as e:
                 logger.error(f"调用预警回调失败: {e}", exc_info=True)
 

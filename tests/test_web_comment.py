@@ -496,19 +496,22 @@ def test_mark_alert_read_failure_returns_500(client):
 # ---------------------------------------------------------------------------
 
 
-def test_add_keywords_success(client):
+def test_add_keywords_success(client, db):
     """添加关键词应回显数量与列表。"""
     response = client.post("/api/comment/keywords", json={"keywords": ["骗子", "取关"]})
     assert response.status_code == 200
     body = response.json()
     assert body["message"] == "已添加 2 个关键词"
     assert body["keywords"] == ["骗子", "取关"]
-    assert _FakeMonitor.added_keywords[-1] == ["骗子", "取关"]
+    assert comment_module.alerts_service.load_rules(db.get_session)["custom_keywords"] == ["骗子", "取关"]
 
 
-def test_add_keywords_failure_returns_500(client):
+def test_add_keywords_failure_returns_500(client, monkeypatch):
     """添加异常应转 500。"""
-    _FakeMonitor.keyword_error = RuntimeError("写入失败")
+    def fail(*args, **kwargs):
+        raise RuntimeError("写入失败")
+
+    monkeypatch.setattr(comment_module.alerts_service, "append_custom_keywords", fail)
     response = client.post("/api/comment/keywords", json={"keywords": ["x"]})
     assert response.status_code == 500
     assert "添加关键词失败" in response.json()["detail"]

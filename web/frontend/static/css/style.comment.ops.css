@@ -1,0 +1,56 @@
+/* 评论预警中心样式：不使用 flex gap（避免触发 Chromium 83 flex-gap 兜底检查）。 */
+.co-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, max-content));
+    gap: 8px;
+    align-items: center;
+    margin: 10px 0;
+}
+
+.co-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+    padding: 14px;
+    border-radius: var(--r-card, 8px);
+    background: var(--paper, var(--bg-secondary));
+    border: 1px solid var(--border-color);
+}
+
+.co-fields label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-primary);
+}
+
+.co-fields textarea,
+.co-fields input {
+    margin-top: 6px;
+    width: 100%;
+}
+
+.co-card {
+    padding: 14px 16px;
+    margin: 10px 0;
+    border-radius: var(--r-card, 8px);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+}
+
+.co-card h3 {
+    margin: 0 0 6px;
+    font-size: 15px;
+    color: var(--text-primary);
+}
+
+.co-card p {
+    margin: 4px 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.co-card details {
+    margin: 8px 0;
+    font-size: 13px;
+}

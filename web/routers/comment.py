@@ -48,6 +48,7 @@ from core.database import Comment, Video, get_session
 from core.exceptions import LLMNotConfiguredError
 from core.logger import get_logger
 from modules.comment import CommentCollector, CommentMonitor
+from modules.comment import alerts_service
 
 router = APIRouter()
 logger = get_logger(__name__)
@@ -138,6 +139,7 @@ def get_monitor() -> CommentMonitor:
             llm_client,  # LLM客户端（可能为None）
             alert_callback=push_alert  # 预警回调函数
         )
+        alerts_service.apply_rules_to_monitor(_monitor, alerts_service.load_rules(session_factory=get_session))
     elif _monitor.llm_client is not llm_client:
         # 监控器常驻复用，配置变更后把新客户端同步给监控器与情感分析器
         _monitor.llm_client = llm_client
@@ -297,12 +299,12 @@ class AddKeywordsRequest(BaseModel):
     Attributes:
         keywords: 关键词列表，如['黑你', '取关', '骗子']
                   支持中文、英文、符号
-                  不区分大小写
+                  匹配区分大小写
     
     功能说明：
     - 监控器会实时检测评论中是否包含这些关键词
     - 匹配成功则触发预警（级别为'medium'）
-    - 关键词在当前会话中生效，重启后需重新添加
+    - 关键词重启后继续生效
     
     使用场景：
     - UP主添加行业特定的敏感词
@@ -310,7 +312,7 @@ class AddKeywordsRequest(BaseModel):
     - 补充系统内置敏感词库的不足
     
     注意事项：
-    - 关键词不持久化，仅内存存储
+    - 关键词持久化后立即生效
     - 过多关键词可能影响性能（建议<100个）
     - 关键词采用精确匹配，不支持正则
     """
@@ -809,8 +811,8 @@ async def add_custom_keywords(request: AddKeywordsRequest):
     3. 后续监控会实时检测这些关键词
     
     注意事项：
-    - 关键词仅内存存储，重启后失效
-    - 不区分大小写
+    - 关键词随预警规则持久化
+    - 匹配区分大小写
     - 支持中文、英文、符号
     
     使用场景：
@@ -822,7 +824,8 @@ async def add_custom_keywords(request: AddKeywordsRequest):
         monitor = get_monitor()
         
         # 添加自定义关键词（同步调用）
-        monitor.add_custom_keywords(request.keywords)
+        rules = alerts_service.append_custom_keywords(request.keywords, session_factory=get_session)
+        alerts_service.apply_rules_to_monitor(monitor, rules)
         
         # 成功添加
         return {

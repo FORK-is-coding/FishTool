@@ -151,6 +151,8 @@ def test_assets_changed_in_v029_end_with_v029_suffix() -> None:
     """桌面端 UI 对齐 + v0.2.9 PR 改过的脚本与样式表都带 -v029ui20261101；没被 v0.3.0 改过的仍以它结尾。"""
     later = (set(BUMPED_V030["js"]) | set(BUMPED_FLEXGAP_1105["css"]) | set(BUMPED_FIX_1107["js"])
              | set(BUMPED_DARK["js"]) | set(BUMPED_DARK["css"]))
+    later.add("app.ui.js")
+    assert _versions("js")["app.ui.js"].endswith("-alert20261202")
     for kind, names in BUMPED_V029.items():
         versions = _versions(kind)
         for name in names:
@@ -328,11 +330,11 @@ def test_each_asset_is_referenced_once() -> None:
             + BUMPED_SEMANTIC["js"] + BUMPED_V030["js"] + BUMPED_V031["js"] + BUMPED_FIX_1107["js"]
             + BUMPED_DARK["js"]
             + ("app.comment.semantic.js",) + NEW_PATROL["js"] + NEW_DARK["js"]
-            + NEW_VIDEO_ANALYSIS["js"] + NEW_CREATOR_LAB["js"]),
+            + NEW_VIDEO_ANALYSIS["js"] + NEW_CREATOR_LAB["js"] + ("app.comment.ops.js",)),
         ("css", BUMPED_1030["css"] + BUMPED_UI_1101["css"] + BUMPED_V029["css"]
             + BUMPED_DARK["css"]
             + ("style.comment.semantic.css",) + NEW_PATROL["css"] + NEW_VIDEO_ANALYSIS["css"]
-            + NEW_CREATOR_LAB["css"]),
+            + NEW_CREATOR_LAB["css"] + ("style.comment.ops.css",)),
     )
     for kind, names in groups:
         for name in set(names):

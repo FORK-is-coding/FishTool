@@ -4,7 +4,7 @@
 拆分自 database.py 原始 L338-L432。
 """
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Text, Float, Boolean, DateTime, JSON, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, Float, Boolean, DateTime, JSON, ForeignKey, Index
 from sqlalchemy.orm import relationship
 
 from .base import Base
@@ -80,6 +80,7 @@ class Comment(Base):
 
     video = relationship("Video", back_populates="comments")
 
+
 class CommentAlert(Base):
     """评论预警表
     # 指定目标数据表
@@ -113,5 +114,44 @@ class CommentAlert(Base):
     is_read = Column(Boolean, default=False, comment='是否已读')
     # 赋值并准备后续使用
     is_handled = Column(Boolean, default=False, comment='是否已处理')
-    
+
+    status = Column(String(20), nullable=False, default='new', comment='状态: new/watch/confirmed/ignored')
+    hit_count = Column(Integer, nullable=False, default=1, comment='合并窗口内累计触发次数')
+    last_triggered_at = Column(DateTime, default=datetime.now, comment='最近一次触发时间')
+    note = Column(Text, default='', comment='处理备注')
+    llm_review = Column(JSON, comment='按需AI复核结果')
+    handled_at = Column(DateTime, comment='确认或忽略时间')
+
     created_at = Column(DateTime, default=datetime.now)
+
+
+class CommentAlertConfig(Base):
+    """评论预警规则与阈值配置（单行 key='default' 持久化）。"""
+
+    __tablename__ = 'comment_alert_configs'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    key = Column(String(50), unique=True, nullable=False, default='default')
+    custom_keywords = Column(JSON, default=list)
+    noise_rules = Column(JSON, default=list)
+    context_hints = Column(JSON, default=list)
+    negative_ratio_threshold = Column(Float, default=0.3)
+    comment_surge_threshold = Column(Float, default=2.0)
+    risk_count_threshold = Column(Integer, default=5)
+    dedupe_window_hours = Column(Integer, default=6)
+    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
+
+
+class CommentMonitorBaseline(Base):
+    """常驻监控增量条数基线（含 0 增量轮次，不加外键）。"""
+
+    __tablename__ = 'comment_monitor_baselines'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    bvid = Column(String(50), nullable=False)
+    count = Column(Integer, nullable=False, default=0)
+    recorded_at = Column(DateTime, nullable=False, default=datetime.now)
+
+    __table_args__ = (
+        Index('ix_monitor_baseline_bvid_time', 'bvid', 'recorded_at'),
+    )

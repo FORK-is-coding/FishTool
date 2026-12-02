@@ -67,7 +67,7 @@ from modules.self_diagnosis.benchmark.store import BenchmarkStore
 from web.local_guard import is_cross_site_origin
 # 从 routers 导入符号
 from .routers import (
-    hotspot, comment, config as config_router, logs, analysis,
+    hotspot, comment, comment_ops, config as config_router, logs, analysis,
     auth as auth_router, lottery, benchmark, comment_semantic, lottery_patrol, video_analysis, creator_lab,
 )
 from .routers import comment_search
@@ -710,6 +710,7 @@ templates = Jinja2Templates(directory=str(templates_dir))
 # 每个业务模块独立 APIRouter，按功能前缀挂载
 app.include_router(hotspot.router, prefix="/api/hotspot", tags=["热点发现"])
 app.include_router(comment.router, prefix="/api/comment", tags=["评论监控"])
+app.include_router(comment_ops.router, prefix="/api/comment", tags=["评论预警闭环"])
 # 语义折叠（可逆）：前缀 /comment/semantic，挂到 /api -> /api/comment/semantic/*
 app.include_router(comment_semantic.router, prefix="/api", tags=["评论语义折叠"])
 app.include_router(comment_search.router, prefix="/api/comment", tags=["评论关键词检索"])

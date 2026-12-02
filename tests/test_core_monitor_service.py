@@ -428,6 +428,8 @@ class _FakeMonitor:
 
     def __init__(self, comments):
         """初始化各子替身与调用记录。"""
+        self.noise_rules = []
+        self.COMMENT_SURGE_THRESHOLD = 2.0
         self.collector = _Collector(comments)
         self.analyzer = _Analyzer()
         self.deduplicator = _Deduplicator()
@@ -439,8 +441,9 @@ class _FakeMonitor:
         """记录舆情结果回写。"""
         self.sentiment_applied.append((comments, result))
 
-    async def _detect_alerts(self, bvid, comments, processed, sentiment):
+    async def _detect_alerts(self, bvid, comments, processed, sentiment, *, check_memory_surge):
         """记录预警检测入参并返回告警。"""
+        assert not check_memory_surge
         self.alert_calls.append((bvid, processed))
         return ["alert-1"]
 
@@ -449,7 +452,7 @@ class _FakeMonitor:
         self.saved_records.append((bvid, len(comments), alerts))
 
 
-def test_collect_targets_runs_full_pipeline():
+def test_collect_targets_runs_full_pipeline(db):
     """单个目标走完采集→分析→去重→预警→落库全链路。"""
     comments = [{"rpid": 1}, {"rpid": 2}]
     fake = _FakeMonitor(comments)
@@ -482,7 +485,7 @@ class _PerTargetCollector:
         return result
 
 
-def test_collect_targets_processes_all_targets():
+def test_collect_targets_processes_all_targets(db):
     """多个目标必须全部采集并累加入库数（#5-5：原 return 在循环内只处理第一个）。"""
     fake = _FakeMonitor([])
     fake.collector = _PerTargetCollector({"BV1": [], "BV2": [{"rpid": 1}, {"rpid": 2}], "BV3": [{"rpid": 3}]})
@@ -495,7 +498,7 @@ def test_collect_targets_processes_all_targets():
     assert monitor._last_collect_failures == []
 
 
-def test_collect_targets_continues_after_single_failure():
+def test_collect_targets_continues_after_single_failure(db):
     """单个目标失败不阻断其余目标，失败目标被记录。"""
     fake = _FakeMonitor([])
     fake.collector = _PerTargetCollector({"BV1": RuntimeError("-412"), "BV2": [{"rpid": 1}]})

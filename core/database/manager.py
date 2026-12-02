@@ -198,6 +198,7 @@ class DatabaseManager:
         self._migrate_hotspot_watch_event_columns()
         self._migrate_cookie_pool_plaintext_credentials()
         self._migrate_semantic_run_budget_columns()
+        self._migrate_comment_alert_closure_columns()
         # 外键开启后，历史库可能存在父行已删除的孤儿行；启动时体检并告警，不删数据。
         self._audit_orphan_rows()
         logger.info(f"数据库表创建完成: {self.db_path}")
@@ -430,6 +431,41 @@ class DatabaseManager:
                         logger.info("数据库迁移完成: semantic_runs.%s", column_name)
         except Exception:
             logger.exception("语义任务预算列迁移失败")
+            raise
+
+    def _migrate_comment_alert_closure_columns(self) -> None:
+        """为旧库幂等补充 ``comment_alerts`` 闭环字段。"""
+        try:
+            inspector = inspect(self.engine)
+            if inspector.has_table("comment_alerts"):
+                existing = {column["name"] for column in inspector.get_columns("comment_alerts")}
+                added_status = "status" not in existing
+                statements = {
+                    "status": "ALTER TABLE comment_alerts ADD COLUMN status VARCHAR(20)",
+                    "hit_count": "ALTER TABLE comment_alerts ADD COLUMN hit_count INTEGER DEFAULT 1",
+                    "last_triggered_at": "ALTER TABLE comment_alerts ADD COLUMN last_triggered_at DATETIME",
+                    "note": "ALTER TABLE comment_alerts ADD COLUMN note TEXT",
+                    "llm_review": "ALTER TABLE comment_alerts ADD COLUMN llm_review JSON",
+                    "handled_at": "ALTER TABLE comment_alerts ADD COLUMN handled_at DATETIME",
+                }
+                with self.engine.begin() as connection:
+                    for column_name, statement in statements.items():
+                        if column_name not in existing:
+                            connection.execute(text(statement))
+                            logger.info("数据库迁移完成: comment_alerts.%s", column_name)
+                    if added_status:
+                        connection.execute(
+                            text(
+                                "UPDATE comment_alerts "
+                                "SET status = CASE WHEN is_handled = 1 THEN 'confirmed' ELSE 'new' END, "
+                                "    hit_count = COALESCE(hit_count, 1), "
+                                "    last_triggered_at = COALESCE(last_triggered_at, created_at), "
+                                "    note = COALESCE(note, '') "
+                                "WHERE status IS NULL"
+                            )
+                        )
+        except Exception:
+            logger.exception("评论预警闭环列迁移失败")
             raise
 
     def _migrate_cookie_pool_plaintext_credentials(self) -> None:
