@@ -8,7 +8,8 @@
 - ``-ui20261101``：前端视觉改版 PR（C+ 白色档案）改动过的脚本与全部样式表；
 - ``-v029ui20261101``：桌面端 UI 对齐 + v0.2.9 PR 改动过的脚本与样式表；
 - ``-v030``：v0.3.0 PR（版本号与 AGPL-3.0 声明）改动过的脚本；
-- ``-v031``：v0.3.1 PR（开场 BUILD 号）改动过的脚本，必须是最后一段后缀；
+- ``-v031``：v0.3.1 PR（开场 BUILD 号）改动过的脚本；
+- ``-v035``：v0.3.5（前端版本号与开场 BUILD 号）改动过的脚本，必须是 ``app.intro.js`` 最后一段后缀；
 - ``-budget20261104``：语义折叠预算模式 / 停止报告 / 预估时间一轮改动的资源；
 - ``-flexgap20261105``：给语义预算模式补 flex gap 兜底，``style.flexgap.css`` 追加；
 - ``-fix20261107``：文件最后一次修改晚于其 ``?v=`` 最后一次修改的脚本（含之前版本号 PR 漏追加的，#92）。
@@ -43,6 +44,10 @@ BUMPED_V030 = {
 }
 # v0.3.1 PR：开场 BUILD 号改为 0.3.1，app.intro.js 追加 -v031。
 BUMPED_V031 = {
+    "js": ("app.intro.js",),
+}
+# v0.3.5：前端与开场 BUILD 号改为 0.3.5，app.intro.js 追加 -v035。
+BUMPED_V035 = {
     "js": ("app.intro.js",),
 }
 # flex gap 兜底补漏 PR：style.flexgap.css 新增语义预算模式两条规则，追加 -flexgap20261105。
@@ -174,11 +179,22 @@ def test_assets_changed_in_v030_end_with_v030_suffix() -> None:
 
 
 def test_assets_changed_in_v031_end_with_v031_suffix() -> None:
-    """v0.3.1 PR 改过的脚本以 -v031 结尾。"""
+    """v0.3.1 PR 改过的脚本保留 -v031，v0.3.5 在其后追加 -v035。"""
     versions = _versions("js")
+    later = set(BUMPED_V035["js"])
     for name in BUMPED_V031["js"]:
         assert name in versions, f"index.html 未引用 {name}"
-        assert versions[name].endswith("-v031"), f"{name} 版本号未更新: {versions[name]}"
+        assert "-v031" in versions[name], f"{name} 版本号未更新: {versions[name]}"
+        if name not in later:
+            assert versions[name].endswith("-v031"), f"{name} 版本号未更新: {versions[name]}"
+
+
+def test_assets_changed_in_v035_end_with_v035_suffix() -> None:
+    """v0.3.5 改过的脚本以 -v035 结尾。"""
+    versions = _versions("js")
+    for name in BUMPED_V035["js"]:
+        assert name in versions, f"index.html 未引用 {name}"
+        assert versions[name].endswith("-v035"), f"{name} 版本号未更新: {versions[name]}"
 
 
 

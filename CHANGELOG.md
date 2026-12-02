@@ -10,6 +10,10 @@
 
 ## [未发布]
 
+### 版本号升到 v0.3.5
+- 侧栏、欢迎页与开场动画中的可见版本号由 v0.3.1 改为 v0.3.5；`app.intro.js` 追加缓存后缀 `-v035`；`style.creator_lab.css` / `app.creator_lab.js` 更新至 `creator20261202`（包含 #163 可访问性修复）。
+- `.github/workflows/build-windows-exe.yml` 默认构建 ref 更新为 `v0.3.5`。
+
 ### 02 评论监控 · 预警处理闭环
 - 「预警记录」升级为「预警中心」：支持 `new / watch / confirmed / ignored` 四态流转、处理备注、按视频与级别筛选、按范围清理，以及「误报 → 加降噪词并忽略」一键闭环。
 - 规则持久化：新增 `comment_alert_configs` 表保存关注词、降噪词、AI 复核参考口径、三条阈值与合并窗口，重启不再丢失；常驻增量速率基线存入 `comment_monitor_baselines`（含 0 增量轮次，仅完整拉取成功时计入），与单次采集口径隔离。
