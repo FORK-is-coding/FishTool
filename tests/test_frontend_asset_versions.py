@@ -16,6 +16,7 @@
 - ``-commentmode20261109``：抽奖视频评论采集方式（常规 / 楼中楼）改过的脚本与样式表，必须是这两个文件的最后一段后缀。
 - ``-dark20261115``：暗色主题 PR（灯泡按钮、暗色变量化与图表联动）改过的资源；在它之前的历史后缀全部保留。
 - ``-video20261201``：07 视频拆解 PR 改过的 app.core.js（新增页码）；新增的两个资源以 ``video`` 开头。
+- ``-navcue20261202``：窄窗口侧栏滚动与悬停交互 PR（#166）改过的资源。
 """
 from pathlib import Path
 import re
@@ -109,6 +110,12 @@ NEW_VIDEO_ANALYSIS = {"js": ("app.video_analysis.js",), "css": ("style.video_ana
 # 08 创作工作台 PR：新增独立资源；侧栏把日志 / 使用说明挪到最后，app.core.js 页码表改动，追加 -creator20261201。
 NEW_CREATOR_LAB = {"js": ("app.creator_lab.js",), "css": ("style.creator_lab.css",)}
 BUMPED_CREATOR_1201 = {"js": ("app.core.js",)}
+
+# 窄窗口侧栏滚动与悬停交互 PR（#166）：改动 style.base.css / style.video_analysis.css / style.creator_lab.css / app.core.js。
+BUMPED_NAVCUE_1202 = {
+    "js": ("app.core.js",),
+    "css": ("style.base.css", "style.video_analysis.css", "style.creator_lab.css"),
+}
 
 
 def _versions(kind: str) -> dict:
@@ -275,12 +282,15 @@ def test_lottery_comment_mode_assets_end_with_their_suffix() -> None:
 
 
 def test_dark_theme_assets_end_with_their_suffix() -> None:
-    """暗色主题 PR 改过的资源以 -dark20261115 结尾（只追加，不改历史后缀）。"""
+    """暗色主题 PR 改过的资源保留 -dark20261115（后续 PR 只在其后追加）。"""
+    later = set(BUMPED_NAVCUE_1202["js"]) | set(BUMPED_NAVCUE_1202["css"])
     for kind, names in BUMPED_DARK.items():
         versions = _versions(kind)
         for name in names:
             assert name in versions, f"index.html 未引用 {name}"
-            assert versions[name].endswith("-dark20261115"), f"{name} 版本号未更新: {versions[name]}"
+            assert "-dark20261115" in versions[name], f"{name} 版本号未更新: {versions[name]}"
+            if name not in later:
+                assert versions[name].endswith("-dark20261115"), f"{name} 版本号未更新: {versions[name]}"
     # 历史后缀保留抽查：各资源仍含本轮之前的历史链
     css_versions = _versions("css")
     js_versions = _versions("js")
@@ -304,8 +314,17 @@ def test_video_analysis_and_creator_lab_core_bumps() -> None:
     versions = _versions("js")
     for name in BUMPED_VIDEO_1201["js"] + BUMPED_CREATOR_1201["js"]:
         assert name in versions, f"index.html 未引用 {name}"
-        assert versions[name].endswith("-video20261201-creator20261201"), f"{name} 版本号未更新: {versions[name]}"
+        assert "-video20261201-creator20261201" in versions[name], f"{name} 版本号未更新: {versions[name]}"
     assert versions["app.core.js"].startswith("progress-20261026-fix20261027-fix20261030-ui20261101")
+
+
+def test_navcue_1202_assets_end_with_their_suffix() -> None:
+    """PR #166 改动的静态资源追加 -navcue20261202 后缀。"""
+    for kind, names in BUMPED_NAVCUE_1202.items():
+        versions = _versions(kind)
+        for name in names:
+            assert name in versions, f"index.html 未引用 {name}"
+            assert versions[name].endswith("-navcue20261202"), f"{name} 版本号未更新: {versions[name]}"
 
 
 def test_video_analysis_new_assets_have_version() -> None:
