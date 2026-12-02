@@ -397,13 +397,6 @@
     border-top: 1px solid var(--border-color);
 }
 
-/* 11 个导航项（00–10）时矮窗口下侧栏允许滚动，避免遮住底部主操作（07 页的同类规则阈值是 760px）。 */
-@media (max-height: 840px) {
-    .sidebar {
-        overflow-y: auto;
-    }
-}
-
 @media (max-width: 1100px) {
     .cl-layout {
         display: block;

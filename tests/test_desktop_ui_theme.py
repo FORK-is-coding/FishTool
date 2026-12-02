@@ -164,7 +164,7 @@ def test_frontend_has_no_native_confirm() -> None:
 def test_sidebar_wordmark_and_version() -> None:
     """侧栏顶部是 FISH / TOOL 文字标（不再是 图标.png），可见版本号统一为 v0.3.5。"""
     html = _INDEX.read_text(encoding="utf-8")
-    logo = re.search(r'<div class="logo">(.*?)</div>\s*<nav', html, re.S)
+    logo = re.search(r'<div class="logo">(.*?)</div>\s*<div class="nav-frame">\s*<nav', html, re.S)
     assert logo, "找不到侧栏 .logo"
     assert '<span class="logo-mark" aria-hidden="true">FISH<br>TOOL</span>' in logo.group(1)
     assert "logo-badge" not in logo.group(1) and "图标.png" not in logo.group(1)

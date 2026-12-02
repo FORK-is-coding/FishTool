@@ -319,13 +319,97 @@ h3 {
     letter-spacing: -.02em;
     text-align: center;
 }
-/* 导航：激活块与图标同处 .nav-menu 坐标系。 */
-.nav-menu {
+/* 外层固定渐隐位置，内层列表独立滚动。 */
+.nav-frame {
+    --nav-fade-size: 24px;
     position: relative;
+    display: flex;
     flex: 1 1 auto;
     width: 100%;
-    margin-top: 18px;
-    padding: 0;
+    min-height: 0;
+    /* 保持图标与底部控件的间距，极矮视口下优先给图标留出滚动空间。 */
+    margin: 18px 0 clamp(8px, calc(100vh - 380px), 104px);
+}
+
+.nav-frame::before,
+.nav-frame::after {
+    position: absolute;
+    right: 0;
+    left: 0;
+    z-index: 2;
+    height: var(--nav-fade-size);
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s var(--ease);
+}
+
+.nav-frame::before {
+    top: 0;
+    background: linear-gradient(to bottom, var(--bg-secondary) 3px, transparent);
+}
+
+.nav-frame::after {
+    bottom: 0;
+    background: linear-gradient(to top, var(--bg-secondary) 3px, transparent);
+}
+
+.nav-frame.can-scroll-up::before,
+.nav-frame.can-scroll-down::after {
+    opacity: 1;
+}
+
+.nav-frame .nav-scroll-cue {
+    position: absolute;
+    left: 50%;
+    z-index: 3;
+    width: 36px;
+    height: 12px;
+    margin-left: -18px;
+    fill: none;
+    color: var(--ink-3);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(var(--nav-cue-shift)) rotate(var(--nav-cue-angle));
+    transition: opacity .18s var(--ease), transform .26s var(--ease);
+}
+
+.nav-scroll-cue-up {
+    --nav-cue-angle: 180deg;
+    --nav-cue-shift: 3px;
+    top: 0;
+}
+
+.nav-scroll-cue-down {
+    --nav-cue-angle: 0deg;
+    --nav-cue-shift: -3px;
+    bottom: 0;
+}
+
+.can-scroll-up .nav-scroll-cue-up,
+.can-scroll-down .nav-scroll-cue-down {
+    --nav-cue-shift: 0px;
+    opacity: 1;
+}
+
+.nav-scroll-cue-rule {
+    stroke: var(--rule-2);
+    stroke-width: 1;
+}
+
+/* 激活块与图标同处 .nav-menu 坐标系。 */
+.nav-menu {
+    position: relative;
+    width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding: var(--nav-fade-size) 0;
+    scrollbar-width: none;
+}
+
+.nav-menu::-webkit-scrollbar {
+    display: none;
 }
 
 .nav-item {
@@ -346,26 +430,51 @@ h3 {
     margin-bottom: 0;
 }
 
-.nav-item:hover,
+.nav-item.is-clipped {
+    pointer-events: none;
+}
+
+.nav-item:not(.active):not(.is-clipped):hover,
 .nav-item.active {
     color: var(--ink);
 }
 
-/* 图标：现为 emoji（灰度化），阶段 2 换成 20px 内联 SVG。 */
 .nav-item .icon {
+    position: relative;
     display: block;
     width: 20px;
     height: 20px;
-    margin: 0;
-    font-size: 17px;
-    line-height: 20px;
-    text-align: center;
-    -webkit-filter: grayscale(1);
-    filter: grayscale(1);
+}
+
+.nav-item .icon::before {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    bottom: -6px;
+    left: -6px;
+    content: "";
+    background: var(--paper-2) linear-gradient(var(--signal), var(--signal)) 4px calc(100% - 3px) / 7px 2px no-repeat;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .09);
+    opacity: 0;
+    transform: translateY(2px) scale(.88);
+    transition: opacity .16s, transform .24s var(--ease);
+}
+
+.nav-item:not(.active):not(.is-clipped):hover .icon::before {
+    opacity: 1;
+    transform: translateY(-1px) scale(1);
 }
 
 .nav-item .icon svg {
+    position: relative;
     display: block;
+    transition: transform .25s cubic-bezier(.25, .8, .35, 1.2);
+}
+
+.nav-item:not(.active):not(.is-clipped):hover .icon svg {
+    transform: translateY(-1.5px) scale(1.16);
 }
 
 /* 激活块 52x40：#e6e6e6 底 + 左侧 6px 深色竖条；JS 以 top:0 + translateY(item.offsetTop) 移动。 */
@@ -401,13 +510,12 @@ h3 {
     content: none;
 }
 
-/* 悬停标签：深灰小牌 + 左侧黄色短竖条；兼容现有的无类名文字 span。 */
-.nav-label,
-.nav-item > span:not(.icon) {
-    position: absolute;
-    top: 50%;
-    left: calc(100% - 4px);
+/* 固定定位让悬停标签越过滚动区边缘；纵向静态位置由图标项居中，再补上滚动偏移。 */
+.nav-label {
+    position: fixed;
+    left: calc(var(--side) - 4px);
     z-index: 5;
+    margin-left: -6px;
     padding: 7px 12px 7px 10px;
     white-space: nowrap;
     color: var(--nav-label-ink, #eee);
@@ -418,12 +526,11 @@ h3 {
     letter-spacing: .04em;
     opacity: 0;
     pointer-events: none;
-    transform: translate(-6px, -50%);
-    transition: opacity .18s, transform .25s var(--ease);
+    transform: translateY(var(--nav-label-offset, 0px));
+    transition: opacity .14s, margin-left .22s var(--ease);
 }
 
-.nav-label::before,
-.nav-item > span:not(.icon)::before {
+.nav-label::before {
     position: absolute;
     top: 6px;
     bottom: 6px;
@@ -440,10 +547,15 @@ h3 {
     font: 500 10px/1 var(--f-mono);
 }
 
-.nav-item:hover .nav-label,
-.nav-item:hover > span:not(.icon) {
+.nav-item:not(.active):not(.is-clipped):hover .nav-label {
+    margin-left: 0;
     opacity: 1;
-    transform: translate(0, -50%);
+    transition-delay: .035s;
+}
+
+.nav-item.active .nav-label,
+.nav-item.is-clipped .nav-label {
+    transition: none;
 }
 
 /* 工具胶囊：30px 宽、#f2f2f2、15px 圆角，内放系统状态点。 */

@@ -132,6 +132,31 @@ function tickTopbarClock() {
 (function initNavChrome() {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
     window.addEventListener('DOMContentLoaded', () => {
+        const navMenu = document.querySelector('.nav-menu');
+        if (navMenu) {
+            const navFrame = navMenu.parentElement;
+            const navItems = Array.from(navMenu.querySelectorAll('.nav-item'));
+            const syncNavScroll = () => {
+                const { scrollTop, scrollHeight, clientHeight } = navMenu;
+                const canScrollUp = scrollTop > 1;
+                const canScrollDown = scrollHeight - clientHeight - scrollTop > 1;
+                const fadeSize = parseFloat(getComputedStyle(navFrame).getPropertyValue('--nav-fade-size')) || 0;
+                const visibleTop = scrollTop + (canScrollUp ? fadeSize : 0);
+                const visibleBottom = scrollTop + clientHeight - (canScrollDown ? fadeSize : 0);
+                const iconCenters = navItems.map(item => item.offsetTop + item.offsetHeight / 2);
+
+                navMenu.style.setProperty('--nav-label-offset', `${-scrollTop}px`);
+                navFrame.classList.toggle('can-scroll-up', canScrollUp);
+                navFrame.classList.toggle('can-scroll-down', canScrollDown);
+                navItems.forEach((item, index) => {
+                    const center = iconCenters[index];
+                    item.classList.toggle('is-clipped', center < visibleTop || center > visibleBottom);
+                });
+            };
+            syncNavScroll();
+            navMenu.addEventListener('scroll', syncNavScroll, { passive: true });
+            window.addEventListener('resize', syncNavScroll);
+        }
         moveNavIndicator();
         tickTopbarClock();
     });
