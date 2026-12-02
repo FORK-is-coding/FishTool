@@ -401,7 +401,10 @@ async function loadHotspotLifecycle() {
                 <p class="hotspot-lifecycle-meta">置信度 <span class="hotspot-confidence">${hotspotConfidenceText(item)}</span> · ${vm.rateLabel} ${vm.rateText}</p>
                 ${metricsLine}
                 ${ageLine}
-                <div class="hotspot-timeline-box" data-bvid="${escapeHtml(item.bvid)}"></div>
+                <div class="hotspot-timeline-box" data-bvid="${escapeHtml(item.bvid)}">
+                    <p class="hotspot-timeline-empty" role="status" hidden></p>
+                    <div class="hotspot-timeline-content"></div>
+                </div>
                 <div class="hotspot-card-actions">
                     ${item.owner_mid ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openHotspotAccount(${Number(item.owner_mid) || 0}, ${jsArg(item.bvid)})">查看上涨账号</button>` : ''}
                 </div>
@@ -412,50 +415,62 @@ async function loadHotspotLifecycle() {
     }
 }
 
-// 点击卡片标题区加载该视频的统计历史时间轴（仅加载一次，重复点击折叠）。
-// 使用 echarts 绘制多指标折线图（播放/弹幕/评论/点赞），替代早期简易趋势条。
+// 展开卡片时重读本地快照。折叠时保留上次的图表，快速点按共用在途请求。
 async function loadHotspotTimeline(bvid, titleRow) {
     if (!bvid || !titleRow) return;
     const card = titleRow.closest('.hotspot-lifecycle-card');
-    const box = card.querySelector('.hotspot-timeline-box');
+    const box = card && card.querySelector('.hotspot-timeline-box');
     if (!box) return;
-    // 已加载过：切换展开/折叠，展开时重绘图表避免隐藏容器宽度为 0 变形。
-    if (box.dataset.loaded === '1') {
-        box.classList.toggle('hotspot-timeline-open');
-        if (box.classList.contains('hotspot-timeline-open')) {
-            const chart = echarts.getInstanceByDom(box.querySelector('.hotspot-timeline-chart'));
-            if (chart) chart.resize();
-        }
+    if (box.classList.contains('hotspot-timeline-open')) {
+        box.classList.remove('hotspot-timeline-open');
         return;
     }
+    box.classList.add('hotspot-timeline-open');
+
+    const content = box.querySelector('.hotspot-timeline-content');
+    const chartDom = content.querySelector('.hotspot-timeline-chart');
+    const chart = chartDom && echarts.getInstanceByDom(chartDom);
+    if (chart) chart.resize();
+    if (box.dataset.loading === '1') return;
+    box.dataset.loading = '1';
+
+    const status = box.querySelector('[role="status"]');
+    status.textContent = chart ? '' : '正在读取时间轴…';
+    status.hidden = Boolean(chart);
     try {
-        const result = await apiRequest(`/hotspot/lifecycle/timeline?bvid=${encodeURIComponent(bvid)}`);
+        const result = await apiRequest(`/hotspot/lifecycle/timeline?bvid=${encodeURIComponent(bvid)}`, {cache: 'no-store'}, false);
+        if (!box.isConnected || !box.classList.contains('hotspot-timeline-open')) return;
         const points = (result.data || {}).points || [];
-        if (!points.length) {
-            box.innerHTML = '<p class="hotspot-timeline-empty">暂无历史快照，先跑一轮采集。</p>';
-            box.dataset.loaded = '1';
-            box.classList.add('hotspot-timeline-open');
-            return;
-        }
-        // 只取最近 12 个点，时间按快照顺序升序排列。
         const recent = points.slice(-12);
-        // 缓存最近 12 个点：主题切换时直接重画，不重复请求接口。
-        hotspotTimelineCache.set(bvid, recent);
-        renderHotspotTimelineChart(box, recent);
-        box.dataset.loaded = '1';
-        box.classList.add('hotspot-timeline-open');
+        renderHotspotTimelineChart(content, recent);
+        hotspotTimelineCache.set(box, recent);
+        status.textContent = recent.length ? '' : '暂无历史快照，先跑一轮采集。';
+        status.hidden = Boolean(recent.length);
     } catch (error) {
-        box.innerHTML = `<p class="hotspot-timeline-empty">时间轴加载失败：${escapeHtml(error.message)}</p>`;
+        if (box.isConnected && box.classList.contains('hotspot-timeline-open')) {
+            const previous = hotspotTimelineCache.get(box);
+            status.textContent = previous && previous.length
+                ? `时间轴刷新失败（${error.message}），当前显示上次的结果。`
+                : `时间轴加载失败（${error.message}）`;
+            status.hidden = false;
+        }
+    } finally {
+        delete box.dataset.loading;
     }
 }
 
-// 把时间轴画进 box：颜色在每次绘制时现读设计令牌，主题切换后重调即可换色，不重新请求。
-function renderHotspotTimelineChart(box, recent) {
-    // 重画会整体替换 innerHTML：旧实例先 dispose，避免 echarts 注册表随主题切换累积失效实例。
-    const previousDom = box.querySelector('.hotspot-timeline-chart');
-    if (previousDom) {
-        const previous = echarts.getInstanceByDom(previousDom);
-        if (previous) previous.dispose();
+// 复用图表实例，主题切换和新快照使用同一套绘图逻辑。
+function renderHotspotTimelineChart(container, recent) {
+    let chartDom = container.querySelector('.hotspot-timeline-chart');
+    if (!recent.length) {
+        const chart = chartDom && echarts.getInstanceByDom(chartDom);
+        if (chart) chart.dispose();
+        container.textContent = '';
+        return;
+    }
+    if (!chartDom) {
+        container.innerHTML = '<div class="hotspot-timeline-title"></div><div class="hotspot-timeline-chart"></div>';
+        chartDom = container.querySelector('.hotspot-timeline-chart');
     }
     const times = recent.map(p => (p.time || '').slice(5, 16));
     // 四个互动指标的颜色读 style.base.css 的设计令牌：播放用墨色做主轴，其余用状态色区分。
@@ -467,9 +482,8 @@ function renderHotspotTimelineChart(box, recent) {
         { key: 'reply', name: '评论', color: token('--info', '#2d5bd8') },
         { key: 'like', name: '点赞', color: token('--warn', '#e08a00') },
     ];
-    box.innerHTML = `<div class="hotspot-timeline-title">互动趋势（最近 ${recent.length} 次快照）</div><div class="hotspot-timeline-chart"></div>`;
-    const chartDom = box.querySelector('.hotspot-timeline-chart');
-    const chart = echarts.init(chartDom);
+    container.querySelector('.hotspot-timeline-title').textContent = `互动趋势（最近 ${recent.length} 次快照）`;
+    const chart = echarts.getInstanceByDom(chartDom) || echarts.init(chartDom);
     chart.setOption({
         tooltip: { trigger: 'axis' },
         legend: { top: 0, textStyle: { fontSize: 11 } },
@@ -486,23 +500,20 @@ function renderHotspotTimelineChart(box, recent) {
             lineStyle: { width: 2 },
         })),
     });
+    return chart;
 }
 
-// 各时间轴已取回的最近 12 个快照点：bvid → points，主题切换时按 box 现状重画，不重复请求。
-const hotspotTimelineCache = new Map();
+// 主题重绘使用当前卡片最近一次读取的数据。
+const hotspotTimelineCache = new WeakMap();
 
-// 暗色主题联动：对当前 DOM 里已加载且展开的时间轴，用缓存数据重画（颜色现读令牌）。
-// 折叠状态的 box 是 display:none，宽度为 0，跳过；展开时既有逻辑会 resize，届时令牌已是新主题。
-// 监听器注册做容错：node vm 测试桩的 document 可能没有 addEventListener。
 if (typeof document.addEventListener === 'function') {
     document.addEventListener('fishtool:themechange', () => {
         document.querySelectorAll('.hotspot-timeline-box').forEach(box => {
-            if (box.dataset.loaded !== '1' || !box.classList.contains('hotspot-timeline-open')) return;
-            const points = hotspotTimelineCache.get(box.dataset.bvid);
+            if (!box.classList.contains('hotspot-timeline-open')) return;
+            const points = hotspotTimelineCache.get(box);
             if (!points || !points.length) return;
-            renderHotspotTimelineChart(box, points);
-            const chart = echarts.getInstanceByDom(box.querySelector('.hotspot-timeline-chart'));
-            if (chart) chart.resize();
+            const chart = renderHotspotTimelineChart(box.querySelector('.hotspot-timeline-content'), points);
+            chart.resize();
         });
     });
 }
@@ -524,7 +535,7 @@ async function openHotspotVideoCard(bvid) {
     const card = box.closest('.hotspot-lifecycle-card');
     const titleRow = card ? card.querySelector('.hotspot-card-title-row') : null;
     if (!titleRow) return false;
-    await loadHotspotTimeline(bvid, titleRow);
+    if (!box.classList.contains('hotspot-timeline-open')) await loadHotspotTimeline(bvid, titleRow);
     if (typeof box.scrollIntoView === 'function') box.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return true;
 }
