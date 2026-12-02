@@ -204,6 +204,9 @@ def test_semantic_fold_assets_carry_bumped_version() -> None:
     assert js_versions.get("app.comment.semantic.js"), "index.html 未引用 app.comment.semantic.js"
     css_versions = _versions("css")
     assert css_versions.get("style.comment.semantic.css"), "index.html 未引用 style.comment.semantic.css"
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    assert len(re.findall(r"/static/js/app\.comment\.search\.js\?v=commentsearch[\w-]+", html)) == 1
+    assert len(re.findall(r"/static/css/style\.comment\.search\.css\?v=commentsearch[\w-]+", html)) == 1
 
 
 def test_semantic_budget_assets_carry_bumped_version() -> None:

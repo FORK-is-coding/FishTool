@@ -30,6 +30,10 @@
 - 依赖：显式声明 `Pillow>=10.0.0`（故事板拼图），未安装 Pillow 时改为逐帧送图；二维码生成仍不依赖 Pillow。
 - 总开关 `video_analysis.enabled`（默认开），关闭时 `/api/video-analysis/*` 返回 404。
 
+### 02 评论监控 · 评论关键词检索
+- 新增评论关键词检索面板（`/api/comment/videos`、`/api/comment/search`、`/api/comment/search/export`、`/api/comment/search/report`）：支持包含词（逗号/换行分隔，保留英文短语与 `any/all` 模式）、排除词、视频、起止日期、情感与排序筛选，SQL `LIKE` 字面量转义（`%` / `_` / `\`），历史未写入情感得分的评论按词典规则即时补算情感。
+- 支持 UTF-8 BOM CSV 导出（防公式注入，上限 50,000 条）与先预览后生成的脱敏 AI 归纳报告（命中 0 条返回 400 不调模型，外发样本剔除 `uid` 与 `uname`）。
+
 ### 原作者署名
 - Docker 部署（#154）与交接文档修正（#155）由 @maiphucgiang 提出；维护者因 fork 分支权限限制，通过 #157/#158 以等价提交落地并补充审查修复。
 

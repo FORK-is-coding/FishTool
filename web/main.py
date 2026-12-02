@@ -70,6 +70,7 @@ from .routers import (
     hotspot, comment, config as config_router, logs, analysis,
     auth as auth_router, lottery, benchmark, comment_semantic, lottery_patrol, video_analysis, creator_lab,
 )
+from .routers import comment_search
 # 本机同源校验（Host / Origin），用于配置接口防 DNS rebinding 读取
 from .local_guard import require_local_read
 
@@ -711,6 +712,7 @@ app.include_router(hotspot.router, prefix="/api/hotspot", tags=["热点发现"])
 app.include_router(comment.router, prefix="/api/comment", tags=["评论监控"])
 # 语义折叠（可逆）：前缀 /comment/semantic，挂到 /api -> /api/comment/semantic/*
 app.include_router(comment_semantic.router, prefix="/api", tags=["评论语义折叠"])
+app.include_router(comment_search.router, prefix="/api/comment", tags=["评论关键词检索"])
 # 配置接口含密钥相关读写：Host / Origin 须在本机白名单内（可用 FISHTOOL_ALLOWED_HOSTS 覆盖）
 app.include_router(
     config_router.router,
