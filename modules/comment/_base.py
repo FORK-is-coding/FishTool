@@ -60,6 +60,8 @@ class MonitorBaseMixin:
 
         # 自定义预警关键词
         self.custom_keywords: Set[str] = set()
+        self.noise_rules: List[str] = []
+        self.alert_dedupe_window_hours: int = 0
 
     @staticmethod
     def _apply_sentiment_results(comments: List[Dict[str, Any]], sentiment_result: Dict[str, Any]) -> None:
