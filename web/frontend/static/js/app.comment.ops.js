@@ -38,6 +38,9 @@
             if (serial !== revision) return;
             items = data.items;
             el('co-tabs').innerHTML = Object.keys(labels).map(k => `<button type="button" class="btn btn-sm ${k === status ? 'btn-primary' : 'btn-secondary'}" aria-pressed="${k === status}" data-co-tab="${k}">${labels[k]} ${Number(data.counts[k === 'all' ? 'total' : k])}</button>`).join('');
+            if (typeof window.syncCommentAlertsTabBadge === 'function' && data.counts) {
+                window.syncCommentAlertsTabBadge(data.counts.unhandled);
+            }
             el('co-video').innerHTML = '<option value="">全部视频</option>' + data.videos.map(v => `<option value="${escapeHtml(v.bvid)}">${escapeHtml(v.title)}</option>`).join('');
             el('co-video').value = bvid;
             if (bvid && !el('co-video').value) return overview();

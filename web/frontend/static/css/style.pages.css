@@ -697,6 +697,71 @@
     font-weight: 800;
 }
 
+/* 欢迎页全站入口矩阵（04~08）：紧接快速开始三卡的 Bento 次级格栅 */
+.launch-matrix {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-gap: 14px;
+    margin-top: 18px;
+}
+
+.launch-tile {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    text-align: left;
+    color: var(--ink);
+    border: 0;
+    border-radius: var(--r-card);
+    background: var(--bg-secondary);
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    transition: transform .22s var(--ease), box-shadow .22s var(--ease);
+}
+
+.launch-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+}
+
+.launch-tile:focus {
+    outline: 2px solid var(--rule-2);
+    outline-offset: 2px;
+}
+
+.launch-no {
+    flex: 0 0 auto;
+    margin-right: 12px;
+    color: var(--ink-3);
+    font: 300 22px/1 var(--f-en);
+    letter-spacing: -.02em;
+}
+
+.launch-tile strong {
+    display: block;
+    color: var(--ink);
+    font: 700 13px/1.3 var(--f-body);
+}
+
+.launch-tile span {
+    display: block;
+    margin-top: 2px;
+    color: var(--ink-3);
+    font-size: 11px;
+}
+
+@media (max-width: 1100px) {
+    .launch-matrix {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .launch-matrix {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 /* ---------------- 欢迎页断点 ---------------- */
 @media (max-width: 1280px) {
     .hero h1 {

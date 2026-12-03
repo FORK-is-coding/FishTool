@@ -301,6 +301,150 @@
 .hotspot-drawer-error { padding:16px 26px; color:var(--danger); font-size:13px; }
 /* 抽屉加载中提示：与正文同样的左右留白。 */
 .hotspot-drawer > .text-muted { padding:24px 26px; }
+/* 热点顶部控制舱：算法口径 + 分区选择 + 采集进度收拢在同一浅灰底板，先控制后看板 */
+.hotspot-toolbar-deck {
+    margin: 14px 0 22px;
+    padding: 16px 18px;
+    border-radius: var(--r-card);
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--paper-3);
+}
+
+.hotspot-toolbar-deck .hotspot-progress-row {
+    margin-top: 0;
+}
+
+.hotspot-toolbar-deck .hotspot-progress-meter {
+    margin-top: 12px;
+}
+
+.hotspot-expand-cue {
+    margin-left: auto;
+    color: var(--ink-3);
+    font: 500 11px/1 var(--f-mono);
+    letter-spacing: .04em;
+}
+
+.hotspot-watch-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 12px 16px;
+    margin-top: 10px;
+    border-radius: var(--r-card);
+    background: var(--bg-secondary);
+    box-shadow: var(--shadow-card);
+}
+
+.hotspot-watch-item > * + * {
+    margin-left: 10px;
+}
+
+.hotspot-watch-item > .btn {
+    margin-left: auto;
+}
+
+.hotspot-result-card {
+    position: relative;
+    padding: 16px 18px;
+    margin: 10px 0;
+    border-radius: var(--r-card);
+    background: var(--bg-secondary);
+    box-shadow: var(--shadow-card);
+}
+
+.hotspot-result-card::before {
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    left: 0;
+    width: 3px;
+    content: "";
+    background: var(--btn);
+}
+
+.hotspot-result-card h4 {
+    margin: 0 0 6px;
+    color: var(--ink);
+    font: 700 14px/1.4 var(--f-body);
+}
+
+.hotspot-result-meta,
+.hotspot-result-summary {
+    color: var(--ink-3);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.hotspot-watch-controls {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-gap: 18px;
+    align-items: end;
+    margin-top: 12px;
+}
+
+.hotspot-watch-list-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-gap: 12px;
+    margin-top: 12px;
+}
+
+.hotspot-watch-list-grid > .hotspot-lifecycle-meta,
+.hotspot-watch-list-grid > .text-muted {
+    grid-column: 1 / -1;
+}
+
+.hotspot-watch-list-grid .hotspot-watch-item {
+    margin-top: 0;
+}
+
+.hotspot-discovery-sources-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-gap: 12px;
+    margin: 10px 0 18px;
+}
+
+.hotspot-discovery-sources-grid .hotspot-watch-item {
+    margin-top: 0;
+    align-items: flex-start;
+}
+
+.hotspot-discovery-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-gap: 20px;
+    margin-bottom: 18px;
+}
+
+.hotspot-discovery-split h3,
+#hotspot-discovery-sources h3 {
+    margin: 12px 0 8px;
+    color: var(--ink);
+    font: 700 14px/1.3 var(--f-body);
+}
+
+.hotspot-draft-panel {
+    margin-top: 16px;
+    padding-top: 16px;
+    box-shadow: 0 -1px 0 var(--paper-3);
+}
+
+.hotspot-tools-split > .section {
+    margin-bottom: 0;
+}
+
+@media (max-width: 1100px) {
+    .hotspot-watch-controls,
+    .hotspot-watch-list-grid,
+    .hotspot-discovery-sources-grid,
+    .hotspot-discovery-split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 @media (max-width: 760px) { .hotspot-lifecycle-grid { grid-template-columns:1fr; } .hotspot-section-heading { align-items:flex-start; flex-direction:column; } }
 
 

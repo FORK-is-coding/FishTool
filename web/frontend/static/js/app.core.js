@@ -28,6 +28,69 @@ const commentCharts = {};
 let commentDashboardLoaded = false;
 let currentLotteryWinners = [];
 
+// ============ 页内 Tab 控制器（通用，兼容 01/02/05 等页内分段） ============
+function switchPageTab(scope, tabName, options) {
+    if (typeof document === 'undefined') return;
+    var opts = options || {};
+    var tablist = document.querySelector('.page-tabs[data-tab-scope="' + scope + '"]');
+    if (!tablist) return;
+    var buttons = Array.from(tablist.querySelectorAll('[data-page-tab]'));
+    var selected = buttons.find(function (btn) { return btn.getAttribute('data-page-tab') === tabName; });
+    if (!selected) return;
+    buttons.forEach(function (btn) {
+        var on = btn === selected;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        btn.tabIndex = on ? 0 : -1;
+        var panelId = btn.getAttribute('aria-controls');
+        var panel = panelId ? document.getElementById(panelId) : null;
+        if (panel) panel.hidden = !on;
+    });
+    if (opts.focus) selected.focus();
+    if (scope === 'comment' && tabName === 'dashboard' && typeof resizeCommentCharts === 'function') {
+        window.requestAnimationFrame(resizeCommentCharts);
+    }
+    if (scope === 'comment' && tabName === 'alerts' && typeof window.loadAlerts === 'function') {
+        window.loadAlerts();
+    }
+    if (scope === 'hotspot' && tabName === 'watch' && typeof window.loadHotspotWatch === 'function') {
+        window.loadHotspotWatch();
+    }
+    if (scope === 'hotspot' && tabName === 'discovery' && typeof window.loadHotspotDiscovery === 'function') {
+        window.loadHotspotDiscovery();
+    }
+}
+
+(function initPageTabs() {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    document.addEventListener('click', function (event) {
+        var target = event.target && event.target.closest ? event.target.closest('.page-tabs [data-page-tab]') : null;
+        if (!target) return;
+        var tablist = target.closest('.page-tabs[data-tab-scope]');
+        if (!tablist) return;
+        switchPageTab(tablist.getAttribute('data-tab-scope'), target.getAttribute('data-page-tab'), { focus: true });
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        var target = event.target;
+        if (!target || !target.matches || !target.matches('.page-tabs [data-page-tab]')) return;
+        var tablist = target.closest('.page-tabs[data-tab-scope]');
+        if (!tablist) return;
+        var buttons = Array.from(tablist.querySelectorAll('[data-page-tab]'));
+        var idx = buttons.indexOf(target);
+        if (idx === -1) return;
+        var next = -1;
+        if (event.key === 'ArrowLeft') next = (idx + buttons.length - 1) % buttons.length;
+        else if (event.key === 'ArrowRight') next = (idx + 1) % buttons.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = buttons.length - 1;
+        if (next === -1) return;
+        event.preventDefault();
+        buttons.forEach(function (b, i) { b.tabIndex = i === next ? 0 : -1; });
+        buttons[next].focus();
+    });
+})();
+
 // ============ 导航功能 ============
 function navigateTo(pageName) {
     // 离开当前页前收起弹窗与抽屉，避免它们残留在新页面，或回到原页面时自动弹出。
@@ -67,6 +130,7 @@ function refreshPageOnEnter(pageName) {
     // 每次进入配置页都刷新模型列表，确保 Base URL 变更后内容及时更新。
     if (pageName === 'config') {
         loadLLMConfig();
+        if (typeof loadLLMUsage === 'function') loadLLMUsage();
     }
 
     // 日志页进入后启动一次增量轮询，后续请求使用文件游标。
@@ -392,4 +456,8 @@ function asArray(value) {
 function safeUrl(value) {
     const url = String(value ?? '').trim();
     return /^https?:\/\//i.test(url) ? escapeHtml(url) : '';
+}
+
+if (typeof window !== 'undefined') {
+    window.switchPageTab = switchPageTab;
 }

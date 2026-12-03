@@ -75,7 +75,7 @@ python app.py
 ```
 
 桌面版会同时启动主窗口、桌宠和本地 Web 服务，浏览器访问 `http://localhost:8000`
-也可以使用同一套界面/API。桌面端没有首次启动向导：扫码登录在 WebUI「欢迎」页的「B站登录态」区域，LLM 在「配置」页的「AI大模型配置」区域保存。exe/冻结环境下，ConfigManager 把持久化根目录设为 `sys.executable` 所在目录，因此分发时必须让 exe 旁的 `config/`、`data/` 可写。
+也可以使用同一套界面/API。首次进入欢迎页时，启动公告之后会弹出新手引导选择（`app.onboarding.js`，可勾选「不再弹出」，仅记在本设备 localStorage）；选择引导后以对话形式完成扫码登录与 LLM 配置，调用的仍是 `/api/auth/*` 与 `/api/config/llm*`。跳过引导时，扫码登录在 WebUI「欢迎」页的「B站登录态」区域，LLM 在「配置」页的「AI大模型配置」区域保存；也可在 Ctrl+K 中搜索「新手引导」重新打开。exe/冻结环境下，ConfigManager 把持久化根目录设为 `sys.executable` 所在目录，因此分发时必须让 exe 旁的 `config/`、`data/` 可写。
 
 ## 5. PyInstaller 打包
 

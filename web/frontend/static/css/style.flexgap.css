@@ -40,7 +40,6 @@
 .no-flex-gap .hotspot-drawer-actions > * + * { margin-left: 8px; }                  /* style.hotspot.css */
 .no-flex-gap .event-attribution label > input { margin-right: 8px; }                /* style.hotspot.css：input 后是文本节点 */
 .no-flex-gap .loading-copy > * + * { margin-left: 16px; }                           /* style.log.css */
-.no-flex-gap .log-level-filters label > * + * { margin-left: 6px; }                 /* style.logviewer.css */
 .no-flex-gap .logs-status-row > * + * { margin-left: 12px; }                        /* style.logviewer.css */
 .no-flex-gap .lottery-section-heading > * + *,
 .no-flex-gap .lottery-user-heading > * + *,
@@ -90,7 +89,7 @@
 .no-flex-gap .event-hot-tags > * { margin: 0 3px 6px; }
 .no-flex-gap .logs-toolbar-row { margin: -14px -7px 0; }                            /* gap 14，原无外边距 */
 .no-flex-gap .logs-toolbar-row > * { margin: 14px 7px 0; }
-.no-flex-gap .log-level-filters { margin-bottom: -10px; margin-left: -5px; margin-right: -5px; }  /* gap 10，原 margin-top 20 */
+.no-flex-gap .log-level-filters { margin-bottom: -10px; margin-left: -5px; margin-right: -5px; }  /* gap 10 */
 .no-flex-gap .log-level-filters > * { margin: 0 5px 10px; }
 .no-flex-gap .lottery-quick-actions { margin: -10px -5px 0; }                       /* gap 10，原无外边距 */
 .no-flex-gap .lottery-quick-actions > * { margin: 10px 5px 0; }
