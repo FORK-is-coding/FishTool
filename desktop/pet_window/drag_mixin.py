@@ -147,9 +147,6 @@ class DragMixin:
     def _apply_drag_position(self, point: QPoint) -> None:
         self.move(point)
         self._keep_pet_size_after_move()
-        syncer = getattr(self, "_sync_menu_position", None)
-        if syncer is not None:
-            syncer()
         bubble_syncer = getattr(self, "_sync_bubble_position", None)
         if bubble_syncer is not None:
             bubble_syncer()
@@ -197,8 +194,10 @@ class DragMixin:
                 self._drag_start_position = cursor
                 self._is_dragging = False
                 self._left_button_pressed = True
-                if hasattr(self, "_menu_hide_timer"):
-                    self._menu_hide_timer.stop()
+                # 上一次单击排期的功能模块菜单还没弹出：这一下是双击弹弓 / 拖拽 / 再点一次，取消它。
+                cancel_menu = getattr(self, "cancel_module_menu", None)
+                if cancel_menu is not None:
+                    cancel_menu()
 
                 # dsh-pet 双击弹弓判定（两次左键按下间隔 < 200ms）
                 armed, next_last = slingshot_press(now, self._last_press_ms)
@@ -215,6 +214,9 @@ class DragMixin:
                 self._ensure_drag_press_timer().start(self.DRAG_LONG_PRESS_MS)
                 event.accept()
             elif event.button() == Qt.RightButton:
+                cancel_menu = getattr(self, "cancel_module_menu", None)
+                if cancel_menu is not None:
+                    cancel_menu()
                 catcher = getattr(self, "_inertia_catch", None)
                 caught = bool(catcher(cursor)) if catcher is not None else False
                 self._right_caught_flight = caught
@@ -312,14 +314,11 @@ class DragMixin:
                 behavior.end_drag()
 
             if not was_dragging:
-                self._handle_click_release()
+                self._handle_click_release(cursor)
                 event.accept()
                 return
 
             self._save_position_within_desktop()
-            syncer = getattr(self, "_sync_menu_position", None)
-            if syncer is not None:
-                syncer()
             bubble_syncer = getattr(self, "_sync_bubble_position", None)
             if bubble_syncer is not None:
                 bubble_syncer()
@@ -364,7 +363,11 @@ class DragMixin:
             logger.exception("[桌宠] 鼠标释放处理失败: %s", exc)
             event.accept()
 
-    def _handle_click_release(self) -> None:
+    def _handle_click_release(self, cursor: QPoint | None = None) -> None:
+        """单击松手：Q 弹 + 点击回应；醒着时随后弹出功能模块菜单。
+
+        接住飞行的那一下、睡着时把它叫醒的那一下都不弹菜单。
+        """
         suppressed = bool(getattr(self, "_suppress_click_menu", False))
         self._suppress_click_menu = False
 
@@ -397,9 +400,9 @@ class DragMixin:
             self.set_state(self.STATE_IDLE)
 
         self._save_position_within_desktop()
-        syncer = getattr(self, "_sync_menu_position", None)
-        if syncer is not None:
-            syncer()
+        scheduler = getattr(self, "schedule_module_menu", None)
+        if scheduler is not None:
+            scheduler(cursor)
 
     def _drag_target_at(self, cursor: QPoint, offset_phys: tuple[float, float]):
         screens = QGuiApplication.screens()

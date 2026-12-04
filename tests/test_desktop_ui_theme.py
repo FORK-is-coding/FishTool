@@ -73,8 +73,8 @@ def test_stylesheets_use_theme_colors_and_signal_only_as_thin_line() -> None:
     - 启动加载页 HTML：黄色背景只允许出现在宽度不超过 10px 的短条规则里。
     """
     allowed = {v.lower() for v in ui_theme.TOKENS.values()} | {"#ffffff", "#eeeeee", "#2a2a2a", "#c42a21"}
-    qt_sheets = (ui_theme.pet_menu_style(), ui_theme.pet_notify_style(), ui_theme.tooltip_style(),
-                 ui_theme.menu_style(), ui_theme.dialog_style())
+    qt_sheets = (ui_theme.pet_notify_style(), ui_theme.tooltip_style(), ui_theme.menu_style(),
+                 ui_theme.dialog_style())
     signal = ui_theme.TOKENS["signal"].lower()
     for sheet in qt_sheets + (ui_theme.LOADING_HTML,):
         for color in re.findall(r"#[0-9a-fA-F]{6}\b", sheet):
@@ -88,16 +88,20 @@ def test_stylesheets_use_theme_colors_and_signal_only_as_thin_line() -> None:
             assert width and int(width.group(1)) <= 10, f"加载页黄色背景不是短条: {selector.strip()}"
 
 
-def test_pet_menu_panel_uses_theme(qapp) -> None:
-    """桌宠菜单：尺寸与按钮角色不变，样式表来自 ui_theme。"""
-    from desktop.pet_window.menu_panel import PetMenuPanel
-
-    panel = PetMenuPanel()
-    assert (panel.width(), panel.height()) == (236, 176)
-    assert panel.styleSheet() == ui_theme.pet_menu_style()
-    assert panel.open_button.objectName() == "petMenuPrimary"
-    assert panel.quit_button.objectName() == "petMenuDanger"
-    panel.deleteLater()
+def test_pet_menus_use_theme() -> None:
+    """桌宠左键「功能模块」菜单与右键菜单都用 ui_theme 的菜单样式（与托盘菜单同一套）。"""
+    menu = (_DESKTOP / "pet_window" / "menu_mixin.py").read_text(encoding="utf-8")
+    tree = ast.parse(menu)
+    builders = {
+        n.name: ast.get_source_segment(menu, n)
+        for n in ast.walk(tree)
+        if isinstance(n, ast.FunctionDef) and n.name in {"build_module_menu", "build_context_menu"}
+    }
+    assert set(builders) == {"build_module_menu", "build_context_menu"}
+    for name, src in builders.items():
+        assert "menu.setStyleSheet(menu_style())" in src, f"{name} 没用 ui_theme.menu_style()"
+    assert not (_DESKTOP / "pet_window" / "menu_panel.py").exists(), "三卡片菜单 menu_panel.py 已删除"
+    assert not hasattr(ui_theme, "pet_menu_style")
 
 
 def test_pet_notify_label_and_app_level_styles_are_wired() -> None:

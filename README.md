@@ -214,7 +214,8 @@ docker compose up -d --build
     <td valign="middle">
       <ul>
         <li><strong>交互与物理手感</strong>：桌宠默认置顶悬浮并记住位置；<strong>左键单击</strong>触发 Q 弹挤压与随机点击回应，<strong>按住拖动</strong>支持过阻尼弹簧跟手，<strong>快速甩抛</strong>或 <strong>200ms 双击按住拉弓发射</strong>带重力、碰壁反弹、地面摩擦、飞行倾斜与跨屏抛掷，飞行中点住可空中接住并弹出 <code>+得分</code>。</li>
-        <li><strong>右键菜单与快捷键</strong>：仅保留<strong>右键菜单</strong>（取消左键菜单），可打开主面板、按分类点播全部纯桌宠动作、<strong>切换形象 / 导入 <code>dsh-pet</code> 角色包</strong>、切换睡觉 / 起来、回到原位、轻轻抛一下、开关「固定不动」与「锁定当前屏幕」或关闭程序；焦点在桌宠上时也支持按 <code>S</code> 切换睡觉、<code>H</code> 回到原位。</li>
+        <li><strong>左键功能模块菜单</strong>：单击桌宠后弹出「功能模块」菜单，列出 00 欢迎到 10 使用说明（与主界面侧栏同序同分组），点一项就打开主窗口并切到对应模块；双击拉弓、拖拽、空中接住和把睡着的桌宠叫醒都不会弹出这个菜单。</li>
+        <li><strong>右键菜单与快捷键</strong>：右键菜单可打开主面板、按分类点播全部纯桌宠动作、<strong>切换形象 / 导入 <code>dsh-pet</code> 角色包</strong>、切换睡觉 / 起来、回到原位、轻轻抛一下、开关「固定不动」与「锁定当前屏幕」或关闭程序；焦点在桌宠上时也支持按 <code>S</code> 切换睡觉、<code>H</code> 回到原位。</li>
       </ul>
     </td>
     <td width="196" align="center" valign="middle">

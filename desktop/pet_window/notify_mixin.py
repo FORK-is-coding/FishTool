@@ -1,8 +1,8 @@
-"""桌宠通知气泡、轻气泡台词与事件过滤。"""
+"""桌宠通知气泡与轻气泡台词。"""
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QRect, QTimer
+from PySide6.QtCore import QRect, QTimer
 from PySide6.QtWidgets import QApplication
 
 from .assets import logger
@@ -10,7 +10,7 @@ from .speech_bubble import format_alert_html, format_speech_html
 
 
 class NotifyMixin:
-    """通知混入：独立聊天气泡弹窗、睡眠/交互台词气泡与应用级点击收起菜单。"""
+    """通知混入：独立聊天气泡弹窗与睡眠/交互台词气泡。"""
 
     def _bubble_anchor_rects(self) -> tuple[QRect, QRect | None]:
         """返回桌宠外框矩形与当前屏可用工作区矩形，供气泡贴头顶定位。"""
@@ -129,14 +129,3 @@ class NotifyMixin:
             refresher()
         else:
             self.set_state(self.STATE_IDLE)
-
-    def eventFilter(self, watched, event):
-        """处理应用级点击事件，点击菜单和桌宠之外区域时收起快捷菜单。"""
-        if event.type() == QEvent.MouseButtonPress and hasattr(self, "menu_panel"):
-            if self.menu_panel.isVisible():
-                position = event.globalPosition().toPoint()
-                inside_pet = self.geometry().contains(self.mapFromGlobal(position))
-                inside_menu = self.menu_panel.geometry().contains(position)
-                if not inside_pet and not inside_menu:
-                    self._menu_hide_timer.start(120)
-        return super().eventFilter(watched, event)

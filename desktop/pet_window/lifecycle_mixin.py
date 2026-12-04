@@ -27,8 +27,6 @@ class LifecycleMixin:
         logger.info("[桌宠] 窗口关闭")
         self._closing = True
         self.hide_menu()
-        if hasattr(self, "_menu_hide_timer"):
-            self._menu_hide_timer.stop()
 
         drag_stop = getattr(self, "_stop_drag_follow", None)
         if drag_stop is not None:
@@ -64,10 +62,6 @@ class LifecycleMixin:
         webm_cache = getattr(self, "_webm_cache", None)
         if webm_cache is not None:
             webm_cache.shutdown()
-
-        app = QApplication.instance()
-        if app is not None:
-            app.removeEventFilter(self)
 
         if hasattr(self, "ws_thread"):
             self.ws_thread.stop()

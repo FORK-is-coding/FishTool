@@ -7,7 +7,6 @@ _EXPORTS = {
     "BehaviorMixin": ".behavior_mixin",
     "WebSocketThread": ".ws_thread",
     "PetImageLabel": ".image_label",
-    "PetMenuPanel": ".menu_panel",
     "PetSpeechBubble": ".speech_bubble",
     "compute_bubble_geometry": ".speech_bubble",
     "run_pet_window": ".runner",

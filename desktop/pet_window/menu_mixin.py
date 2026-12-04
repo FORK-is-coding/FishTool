@@ -1,81 +1,103 @@
-"""桌宠快捷卡片菜单与 dsh-pet 内核右键菜单。"""
+"""桌宠菜单：左键单击弹出的「功能模块」菜单，与右键 dsh-pet 内核菜单。"""
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEasingCurve, QParallelAnimationGroup, QPoint, QPropertyAnimation, QUrl
+from PySide6.QtCore import QPoint, QTimer, QUrl
 from PySide6.QtGui import QCursor, QDesktopServices
-from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QToolTip
+from PySide6.QtWidgets import QApplication, QFileDialog, QMenu
 
 from desktop.ui_theme import menu_style
+from desktop.web_pages import WEB_PAGE_GROUPS
 
 from .assets import logger, user_pet_packs_dir
-from .menu_panel import PetMenuPanel
+from .dsh_kernel import SLINGSHOT_DOUBLE_MS
 
 
 class MenuMixin:
-    """菜单混入：左键快捷卡片与右键 dsh-pet 动作菜单。"""
+    """菜单混入：左键单击 → 功能模块菜单（跳主界面对应页面）；右键 → 动作 / 形象 / 状态菜单。"""
 
-    def toggle_menu(self):
-        """显示或收起桌宠快捷菜单，并播放淡入位移动画。"""
-        if hasattr(self, "menu_panel") and self.menu_panel.isVisible():
-            self.hide_menu()
+    #: 单击后先等双击窗口（dsh-pet 弹弓判定 200ms）过去再弹菜单；这期间第二下按下会取消，
+    #: 弹出的菜单就不会抢走双击弹弓、拖拽或空中接住的鼠标事件。
+    MODULE_MENU_DELAY_MS = SLINGSHOT_DOUBLE_MS + 40
+
+    @staticmethod
+    def _find_main_window(method: str):
+        """在顶层窗口里找带 ``method`` 方法的主窗口（鸭子类型，桌宠不 import 主窗口）。"""
+        for widget in QApplication.topLevelWidgets():
+            if callable(getattr(widget, method, None)):
+                return widget
+        return None
+
+    def build_module_menu(self) -> QMenu:
+        """构建功能模块菜单：顺序、编号与分组同网页侧栏（desktop.web_pages）。"""
+        parent = self if hasattr(self, "windowFlags") else None
+        menu = QMenu(parent)
+        menu.setStyleSheet(menu_style())
+        for index, group in enumerate(WEB_PAGE_GROUPS):
+            if index:
+                menu.addSeparator()
+            for item in group:
+                action = menu.addAction(f"{item.no}  {item.label}")
+                action.triggered.connect(lambda _checked=False, page=item.page: self.open_module(page))
+        return menu
+
+    def show_module_menu(self, global_pos: QPoint | None = None) -> QMenu | None:
+        """在指定全局坐标弹出功能模块菜单（非阻塞 popup）。"""
+        if getattr(self, "_closing", False):
+            return None
+        self.hide_menu()
+        menu = self.build_module_menu()
+        self._module_menu = menu
+        menu.popup(global_pos if global_pos is not None else QCursor.pos())
+        return menu
+
+    def _ensure_module_menu_timer(self) -> QTimer:
+        timer = getattr(self, "_module_menu_timer", None)
+        if timer is None:
+            timer = QTimer(self)
+            timer.setSingleShot(True)
+            timer.timeout.connect(self._on_module_menu_timeout)
+            self._module_menu_timer = timer
+        return timer
+
+    def schedule_module_menu(self, global_pos: QPoint | None = None) -> bool:
+        """单击桌宠后排期弹出功能模块菜单；没有主窗口（独立运行桌宠）时不弹。"""
+        if getattr(self, "_closing", False) or self._find_main_window("open_web_page") is None:
+            return False
+        self._module_menu_pos = QPoint(global_pos) if global_pos is not None else None
+        self._ensure_module_menu_timer().start(self.MODULE_MENU_DELAY_MS)
+        return True
+
+    def cancel_module_menu(self) -> None:
+        """取消还没弹出的功能模块菜单（再次按下、右键、关窗时调用）。"""
+        timer = getattr(self, "_module_menu_timer", None)
+        if timer is not None:
+            timer.stop()
+
+    def _on_module_menu_timeout(self) -> None:
+        if getattr(self, "_left_button_pressed", False) or getattr(self, "flight_active", False):
             return
-        self.show_menu()
+        self.show_module_menu(getattr(self, "_module_menu_pos", None))
 
-    def _sync_menu_position(self):
-        """根据桌宠当前全局坐标同步快捷卡片位置。"""
-        if not hasattr(self, "menu_panel"):
-            return
-        origin = self.mapToGlobal(QPoint(0, 0))
-        x = origin.x() + self.width() + 8
-        y = origin.y()
-        screen = QApplication.screenAt(origin) or QApplication.primaryScreen()
-        if screen is not None:
-            bounds = screen.availableGeometry()
-            if x + self.menu_panel.width() > bounds.right():
-                x = origin.x() - self.menu_panel.width() - 8
-            x = max(bounds.left(), min(x, bounds.right() - self.menu_panel.width()))
-            y = max(bounds.top(), min(y, bounds.bottom() - self.menu_panel.height()))
-        self.menu_panel.move(QPoint(x, y))
-
-    def show_menu(self):
-        """创建并显示三个快捷卡片动作，复用已有主窗口接口。"""
-        if not hasattr(self, "menu_panel"):
-            self.menu_panel = PetMenuPanel()
-            self.menu_panel.open_button.clicked.connect(self.open_main_panel)
-            self.menu_panel.live_button.clicked.connect(self.show_pending_message)
-            self.menu_panel.quit_button.clicked.connect(self.close_application)
-        self._menu_hide_timer.stop()
-        self._sync_menu_position()
-        target = self.menu_panel.pos()
-        self.menu_panel.move(target + QPoint(0, 8))
-        self.menu_panel.setWindowOpacity(0.0)
-        self.menu_panel.show()
-        self.menu_panel.raise_()
-        fade = QPropertyAnimation(self.menu_panel, b"windowOpacity")
-        fade.setDuration(180)
-        fade.setStartValue(0.0)
-        fade.setEndValue(1.0)
-        fade.setEasingCurve(QEasingCurve.OutCubic)
-        slide = QPropertyAnimation(self.menu_panel, b"pos")
-        slide.setDuration(180)
-        slide.setStartValue(target + QPoint(0, 8))
-        slide.setEndValue(target)
-        slide.setEasingCurve(QEasingCurve.OutCubic)
-        animation = QParallelAnimationGroup(self)
-        animation.addAnimation(fade)
-        animation.addAnimation(slide)
-        self._menu_animation = animation
-        animation.start()
+    def open_module(self, page: str) -> None:
+        """让主窗口显示并切到指定功能模块页。"""
+        self.hide_menu()
+        try:
+            main = self._find_main_window("open_web_page")
+            if main is not None:
+                main.open_web_page(page)
+                return
+            logger.warning("[桌宠] 未找到主窗口，无法打开功能模块 %s", page)
+        except Exception as exc:
+            logger.error("[桌宠] 打开功能模块失败 (%s): %s", page, exc, exc_info=True)
 
     def hide_menu(self):
-        """立即收起快捷菜单与上下文菜单并清理动画引用。"""
-        if hasattr(self, "menu_panel"):
-            self.menu_panel.hide()
-        ctx_menu = getattr(self, "_context_menu", None)
-        if ctx_menu is not None:
-            ctx_menu.hide()
-        self._menu_animation = None
+        """收起功能模块菜单与右键菜单，并取消还没弹出的功能模块菜单。"""
+        self.cancel_module_menu()
+        for attr in ("_module_menu", "_context_menu"):
+            menu = getattr(self, attr, None)
+            if menu is not None:
+                menu.hide()
 
     def build_context_menu(self) -> QMenu:
         """构建右键 dsh-pet 内核菜单（复用 ui_theme 白色档案样式）。"""
@@ -190,19 +212,14 @@ class MenuMixin:
     def open_main_panel(self):
         """查找现有主窗口并调用其显示逻辑。"""
         try:
-            for widget in QApplication.topLevelWidgets():
-                if hasattr(widget, "show_window"):
-                    widget.show_window()
-                    self.hide_menu()
-                    return
+            main = self._find_main_window("show_window")
+            if main is not None:
+                main.show_window()
+                self.hide_menu()
+                return
             logger.warning("[桌宠] 未找到主窗口，无法打开主面板")
         except Exception as exc:
             logger.error(f"[桌宠] 打开主面板失败: {exc}", exc_info=True)
-
-    def show_pending_message(self):
-        """显示待更新提示，不触发任何业务或网络操作。"""
-        QToolTip.showText(QCursor.pos(), "舆情预警实况功能待更新")
-        self.hide_menu()
 
     def _run_pack_import(self, selected: str) -> None:
         if not selected:

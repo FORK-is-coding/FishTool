@@ -1,12 +1,12 @@
 """桌宠悬浮窗「不碰 WebEngine」部分的 offscreen 用例（批5 · A 组）。
 
-覆盖 desktop/pet_window 下此前无覆盖的 8 个模块：
-    assets / menu_panel / image_label / drag_mixin / notify_mixin /
+覆盖 desktop/pet_window 下的 7 个模块：
+    assets / image_label / drag_mixin / notify_mixin /
     menu_mixin / lifecycle_mixin / base
 
 为什么这些能直接收编（不 subprocess 隔离）：
-    实测 QT_QPA_PLATFORM=offscreen 下 PetMenuPanel(220x156)、PetImageLabel、
-    QPropertyAnimation 均可正常构造。它们不构造 QWebEnginePage / QWebEngineView。
+    实测 QT_QPA_PLATFORM=offscreen 下 QMenu、PetImageLabel、QPropertyAnimation
+    均可正常构造。它们不构造 QWebEnginePage / QWebEngineView。
 
 为什么不直接构造真 PetWindow：
     PetWindowBase.__init__ 会 setup_websocket() 真起 WebSocketThread 连
@@ -51,8 +51,8 @@ from desktop.pet_window.image_label import PetImageLabel
 from desktop.pet_window.inertia_mixin import InertiaMixin
 from desktop.pet_window.lifecycle_mixin import LifecycleMixin
 from desktop.pet_window.menu_mixin import MenuMixin
-from desktop.pet_window.menu_panel import PetMenuPanel
 from desktop.pet_window.notify_mixin import NotifyMixin
+from desktop.web_pages import WEB_PAGE_GROUPS
 
 
 # ===========================================================================
@@ -72,10 +72,10 @@ def qt_app():
 
 
 class _FakeMainWindow(QWidget):
-    """带 show_window / quit_application 的顶层窗口替身。
+    """带 show_window / open_web_page / quit_application 的顶层窗口替身。
 
-    menu_mixin.open_main_panel 与 lifecycle_mixin.close_application 都是靠
-    QApplication.topLevelWidgets() 按这两个方法名做鸭子匹配，因此这里只需要
+    menu_mixin.open_main_panel / open_module 与 lifecycle_mixin.close_application 都是靠
+    QApplication.topLevelWidgets() 按方法名做鸭子匹配，因此这里只需要
     存在一个真实的顶层 QWidget 就足够驱动成功分支。
     """
 
@@ -84,10 +84,16 @@ class _FakeMainWindow(QWidget):
         super().__init__()
         self.show_count = 0
         self.quit_count = 0
+        self.opened_pages: list[str] = []
 
     def show_window(self) -> None:
         """模拟主窗口显示。"""
         self.show_count += 1
+
+    def open_web_page(self, page: str) -> bool:
+        """模拟主窗口切到指定功能模块页。"""
+        self.opened_pages.append(page)
+        return True
 
     def quit_application(self) -> None:
         """模拟主窗口退出。"""
@@ -157,23 +163,6 @@ class _FakeCloseEvent:
         self.accepted = True
 
 
-class _TimerStub:
-    """_menu_hide_timer 替身（真 QTimer 需事件循环才触发，测试里只关心调用）。"""
-
-    def __init__(self) -> None:
-        """初始化调用记录。"""
-        self.stop_count = 0
-        self.started: list = []
-
-    def stop(self) -> None:
-        """记录一次 stop。"""
-        self.stop_count += 1
-
-    def start(self, ms: int) -> None:
-        """记录一次 start 的间隔。"""
-        self.started.append(ms)
-
-
 class _SettingsStub:
     """QSettings 替身，避免测试写 Windows 注册表。"""
 
@@ -220,6 +209,7 @@ class _MixinHostBase(QObject):
         super().__init__()
         self.calls: list = []
         self.moved: list = []
+        self.menu_toggles = 0
 
     def enterEvent(self, event) -> None:  # noqa: N802 - 对齐 Qt 事件名
         """记录 super() 落入的进入事件。"""
@@ -278,7 +268,22 @@ class _MixinHostBase(QObject):
         return QPoint(point)
 
 
-class _PetHost(DragMixin, NotifyMixin, MenuMixin, LifecycleMixin, InertiaMixin, _MixinHostBase):
+class _CountModuleMenu:
+    """把「单击后排期弹出功能模块菜单」换成计数，不真的起计时器、不依赖主窗口。
+
+    必须放在宿主基类列表的最前面：MRO 里它要排在 MenuMixin 之前才能遮蔽真实实现
+    （放进 _MixinHostBase 不行，那里排在 MenuMixin 之后，实测会被真实实现盖掉）。
+    拖拽、接住、唤醒等用例只关心这一下有没有排期菜单；要测真实排期逻辑时显式调
+    ``MenuMixin.schedule_module_menu(host, ...)``。
+    """
+
+    def schedule_module_menu(self, global_pos=None) -> bool:
+        """记录一次排期。"""
+        self.menu_toggles += 1
+        return True
+
+
+class _PetHost(_CountModuleMenu, DragMixin, NotifyMixin, MenuMixin, LifecycleMixin, InertiaMixin, _MixinHostBase):
     """把五个混入接到最小宿主上，并补齐 mixin 依赖的属性。"""
 
     def __init__(self) -> None:
@@ -293,14 +298,11 @@ class _PetHost(DragMixin, NotifyMixin, MenuMixin, LifecycleMixin, InertiaMixin, 
         self.state_history: list = []
         self.image_label = PetImageLabel()
         self.notify_label = QLabel()
-        self._menu_hide_timer = _TimerStub()
         self._hover_animation = None
-        self._menu_animation = None
         self._drag_start_position = QPoint(0, 0)
         self.drag_position = QPoint(0, 0)
         self.settings = _SettingsStub()
         self.ws_thread = _WsThreadStub()
-        self.menu_toggles = 0
 
     def set_state(self, state) -> None:
         """记录状态切换（不真正换图）。
@@ -310,23 +312,6 @@ class _PetHost(DragMixin, NotifyMixin, MenuMixin, LifecycleMixin, InertiaMixin, 
         """
         self.current_state = state
         self.state_history.append(state)
-
-    def toggle_menu(self) -> None:
-        """记录菜单切换次数。
-
-        警告（实测踩过）：
-            本方法会「遮蔽」MenuMixin.toggle_menu —— MRO 里 _PetHost 自己的定义优先，
-            因此 host.toggle_menu() 只会自增 menu_toggles，**不会真正显示/隐藏菜单**。
-
-            背景：DragMixin 内部会调 self.toggle_menu()，这里覆写是为了统计
-            「拖拽触发了几次菜单切换」，属于替身的刻意行为，不要删。
-
-            后果：任何想验证菜单显隐逻辑的用例，调 host.toggle_menu() 测到的都是本
-            替身，show_menu/hide_menu 根本不会执行，panel.isVisible() 会一直是 False，
-            看起来像 Qt/offscreen 的问题，其实是测错了对象。
-            正确写法：显式指定基类方法 —— MenuMixin.toggle_menu(host)。
-        """
-        self.menu_toggles += 1
 
 
 # ===========================================================================
@@ -340,28 +325,6 @@ def test_pet_asset_roots_are_unique_and_include_repo_assets(qt_app):
     repo_assets = Path(pet_assets.__file__).resolve().parents[2] / "assets"
     assert repo_assets in roots
     assert pet_assets.PET_ASSET_DIRS == roots
-
-
-# ===========================================================================
-# 2. menu_panel
-# ===========================================================================
-def test_pet_menu_panel_is_fixed_size_frameless_and_has_three_actions(qt_app):
-    """PetMenuPanel 应固定 236x176、无边框置顶透明，并承载三个动作按钮。"""
-    panel = PetMenuPanel()
-
-    assert (panel.width(), panel.height()) == (236, 176)
-    assert panel.windowFlags() & Qt.FramelessWindowHint
-    assert panel.windowFlags() & Qt.Tool
-    assert panel.testAttribute(Qt.WA_TranslucentBackground)
-    assert [
-        panel.open_button.text(),
-        panel.live_button.text(),
-        panel.quit_button.text(),
-    ] == ["打开主面板", "舆情预警实况（待更新）", "关闭程序"]
-    assert panel.open_button.objectName() == "petMenuPrimary"
-    assert panel.quit_button.objectName() == "petMenuDanger"
-    assert panel.layout().count() == 3
-    assert panel.open_button.parent() is panel
 
 
 # ===========================================================================
@@ -455,12 +418,12 @@ def test_drag_mixin_hover_drag_and_release_flow(qt_app):
     assert host.settings.values["position"] == host.pos()
     assert host.menu_toggles == 0
 
-    # ---- 单击（阈值内微抖动）：不出现拖拽态、不弹左键菜单，仅触发 Q 弹挤压 ----
+    # ---- 单击（阈值内微抖动）：不出现拖拽态，Q 弹挤压，并排期弹出功能模块菜单 ----
     click_host = _PetHost()
     click_host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(500, 500)))
     click_host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(502, 502)))
     assert click_host.STATE_DRAGGING not in click_host.state_history
-    assert click_host.menu_toggles == 0
+    assert click_host.menu_toggles == 1
     assert click_host._squash is not None
     click_host._pose_timer.stop()
 
@@ -491,9 +454,9 @@ def test_drag_mixin_hover_drag_and_release_flow(qt_app):
 
     def _boom() -> None:
         """故意抛错，驱动 drag_mixin 的 except 分支。"""
-        raise RuntimeError("timer stop failed")
+        raise RuntimeError("cancel menu failed")
 
-    broken._menu_hide_timer.stop = _boom
+    broken.cancel_module_menu = _boom
     broken_event = _FakeMouseEvent()
     broken.mousePressEvent(broken_event)
     assert broken_event.ignored is True, "异常路径必须 ignore 而不是向外抛"
@@ -527,90 +490,88 @@ def test_notify_mixin_show_hide_and_event_filter(qt_app):
     host.hide_notification()
     assert host.state_history[-1] == host.STATE_IDLE
 
-    # ---- 事件过滤：点击桌宠与菜单之外 -> 起 120ms 收起定时器 ----
-    class _PanelStub:
-        """菜单面板替身。"""
-
-        @staticmethod
-        def isVisible() -> bool:  # noqa: N802 - 对齐 Qt API
-            """菜单视为可见。"""
-            return True
-
-        @staticmethod
-        def geometry():
-            """菜单几何（远离测试点击点）。"""
-            return QRect(0, 0, 10, 10)
-
-    host.menu_panel = _PanelStub()
-
-    outside = _FakeMouseEvent(global_pos=QPoint(5000, 5000))
-    assert host.eventFilter(host, outside) is False
-    assert host._menu_hide_timer.started == [120]
-
-    # 桌宠内部点击不收起
-    inside = _FakeMouseEvent(global_pos=QPoint(5, 5))
-    host.eventFilter(host, inside)
-    assert host._menu_hide_timer.started == [120]
-
-    # 非鼠标按下事件直接放行
-    other = _FakeMouseEvent(event_type=QEvent.KeyPress, global_pos=QPoint(5000, 5000))
-    host.eventFilter(host, other)
-    assert host._menu_hide_timer.started == [120]
-
 
 # ===========================================================================
 # 6. menu_mixin
 # ===========================================================================
-def test_menu_mixin_show_hide_sync_and_actions(qt_app, fake_main_window):
-    """菜单显隐/定位、三个动作回调接线，以及复用已有主窗口接口。"""
-    fake_main_window.show_count = 0
-    fake_main_window.quit_count = 0
+def test_module_menu_lists_sidebar_pages_and_opens_them(qt_app, fake_main_window):
+    """左键「功能模块」菜单：与网页侧栏同序同分组，点一项让主窗口切到对应页面。"""
+    fake_main_window.opened_pages.clear()
     host = _PetHost()
 
-    assert not hasattr(host, "menu_panel")
+    menu = host.build_module_menu()
+    actions = menu.actions()
+    labels = [action.text() for action in actions if not action.isSeparator()]
+    assert labels == [f"{item.no}  {item.label}" for group in WEB_PAGE_GROUPS for item in group]
+    assert sum(action.isSeparator() for action in actions) == len(WEB_PAGE_GROUPS) - 1
 
-    host.show_menu()
-    panel = host.menu_panel
-    assert isinstance(panel, PetMenuPanel)
-    assert host._menu_hide_timer.stop_count >= 1
-    assert host._menu_animation is not None
-    assert panel.isVisible() is True
+    video = next(action for action in actions if action.text().endswith("视频拆解"))
+    video.trigger()
+    assert fake_main_window.opened_pages == ["video-analysis"]
 
-    # 动作接线：打开主面板 / 关闭程序 复用主窗口接口
-    panel.open_button.click()
+
+def test_module_menu_schedule_cancel_and_open(qt_app, fake_main_window):
+    """单击后等双击窗口过去再弹；期间再按下（双击弹弓 / 拖拽）会取消；按下中、飞行中到点也不弹。"""
+    host = _PetHost()
+    popped: list = []
+    host.show_module_menu = lambda pos=None: popped.append(pos)
+
+    # 真实排期逻辑（_MixinHostBase 的同名替身只计数，这里显式调 MenuMixin）
+    assert MenuMixin.schedule_module_menu(host, QPoint(300, 200)) is True
+    timer = host._module_menu_timer
+    assert timer.isSingleShot() is True and timer.isActive() is True
+    assert timer.interval() == MenuMixin.MODULE_MENU_DELAY_MS > 200, "必须晚于 200ms 双击弹弓判定窗口"
+
+    host.cancel_module_menu()
+    assert timer.isActive() is False
+
+    # 到点：鼠标仍按着（第二下按住拉弓）或桌宠在飞，都不弹
+    host._left_button_pressed = True
+    host._on_module_menu_timeout()
+    host._left_button_pressed = False
+    host._flight = object()
+    host._on_module_menu_timeout()
+    host._flight = None
+    assert popped == []
+    host._on_module_menu_timeout()
+    assert popped == [QPoint(300, 200)]
+
+    # 再次左键按下会取消排期
+    MenuMixin.schedule_module_menu(host, QPoint(1, 1))
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(500, 500)))
+    assert host._module_menu_timer.isActive() is False
+    host._drag_press_timer.stop()
+
+    # 关窗过程中、找不到主窗口（独立运行桌宠）时都不排期
+    host._closing = True
+    assert MenuMixin.schedule_module_menu(host, QPoint(1, 1)) is False
+    host._closing = False
+    orphan = _PetHost()
+    orphan._find_main_window = lambda method: None
+    assert MenuMixin.schedule_module_menu(orphan, QPoint(1, 1)) is False
+
+
+def test_open_module_and_main_panel_use_main_window(qt_app, fake_main_window):
+    """open_module / open_main_panel 走主窗口接口；没有主窗口时只记日志不抛异常。"""
+    fake_main_window.opened_pages.clear()
+    fake_main_window.show_count = 0
+    host = _PetHost()
+    host.open_module("config")
+    assert fake_main_window.opened_pages == ["config"]
+    host.open_main_panel()
     assert fake_main_window.show_count == 1
-    panel.quit_button.click()
-    assert fake_main_window.quit_count == 1
 
-    # 待更新提示：仅弹 tooltip 并收起菜单，不触发业务
-    panel.live_button.click()
-    assert panel.isVisible() is False, "待更新提示应收起菜单"
-
-    # hide_menu 清理动画引用
-    host.show_menu()
-    host.hide_menu()
-    assert panel.isVisible() is False
-    assert host._menu_animation is None
-
-    # toggle_menu：先开后关
-    # 注意：_PetHost 为统计「拖拽触发的菜单切换次数」覆写了 toggle_menu（只自增
-    # menu_toggles），会遮蔽 MenuMixin 的实现。本用例测的是 MenuMixin，必须显式
-    # 调基类方法，否则测到的是替身、show/hide 根本没被执行。
-    MenuMixin.toggle_menu(host)
-    assert panel.isVisible() is True
-    MenuMixin.toggle_menu(host)
-    assert panel.isVisible() is False
-
-    # _sync_menu_position 在无 panel 时是 no-op
-    bare = _PetHost()
-    bare._sync_menu_position()  # 不应抛异常
+    lonely = _PetHost()
+    lonely._find_main_window = lambda method: None
+    lonely.open_module("config")  # 不抛异常
+    lonely.open_main_panel()
 
 
 # ===========================================================================
 # 7. lifecycle_mixin
 # ===========================================================================
 def test_lifecycle_mixin_close_event_stops_timers_and_ws_thread(qt_app, fake_main_window):
-    """关闭事件应停定时器、摘事件过滤器、停 WebSocket 线程并接受事件。"""
+    """关闭事件应收起菜单、取消待弹菜单、停定时器、停 WebSocket 线程并接受事件。"""
     fake_main_window.quit_count = 0
     host = _PetHost()
 
@@ -618,16 +579,18 @@ def test_lifecycle_mixin_close_event_stops_timers_and_ws_thread(qt_app, fake_mai
     host.close_application()
     assert fake_main_window.quit_count == 1
 
-    host.show_menu()
+    module_menu = host.build_module_menu()
+    host._module_menu = module_menu
+    module_menu.popup(QPoint(100, 100))
+    MenuMixin.schedule_module_menu(host, QPoint(100, 100))
     host.show_notification({"title": "t", "message": "m"})
-    host._menu_hide_timer.stop_count = 0
 
     close_event = _FakeCloseEvent()
     host.closeEvent(close_event)
 
     assert close_event.accepted is True
-    assert host.menu_panel.isVisible() is False, "关闭事件应收起菜单"
-    assert host._menu_hide_timer.stop_count == 1
+    assert module_menu.isVisible() is False, "关闭事件应收起功能模块菜单"
+    assert host._module_menu_timer.isActive() is False, "关闭事件应取消待弹的功能模块菜单"
     assert host._notification_timer.isActive() is False
     assert host.ws_thread.stop_count == 1
     assert host.ws_thread.waits == [5000]
@@ -850,7 +813,7 @@ def test_inertia_stale_release_after_pause_does_not_throw(qt_app, monkeypatch):
 
 
 def test_inertia_click_without_drag_does_not_throw(qt_app, monkeypatch):
-    """按下即松开（单击）：不采样不投掷、不弹左键菜单，仅播放 Q 弹点击反馈。"""
+    """按下即松开（单击）：不采样不投掷，播放 Q 弹点击反馈，并排期弹出功能模块菜单。"""
     host, clock = _inertia_host(monkeypatch)
 
     clock[0] = 0.0
@@ -859,7 +822,7 @@ def test_inertia_click_without_drag_does_not_throw(qt_app, monkeypatch):
     host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(500, 500)))
 
     assert host.flight_active is False
-    assert host.menu_toggles == 0, "已取消左键菜单，单击不应展开左键卡片"
+    assert host.menu_toggles == 1, "单击应排期弹出功能模块菜单"
     assert host._squash is not None
     host._pose_timer.stop()
 
@@ -918,12 +881,12 @@ def test_inertia_right_press_catches_without_eating_next_click(qt_app, monkeypat
     clock[0] = 205.0
     host.mouseReleaseEvent(_FakeMouseEvent(button=Qt.RightButton, global_pos=QPoint(500, 500)))
 
-    # 随后一次左键单击仅触发 Q 弹点击反馈，不弹左键菜单
+    # 右键接住不会吞掉后续左键单击：照常 Q 弹，并排期弹出功能模块菜单
     clock[0] = 260.0
     host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(500, 500)))
     clock[0] = 270.0
     host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(500, 500)))
-    assert host.menu_toggles == 0
+    assert host.menu_toggles == 1
     assert host._squash is not None
     host._pose_timer.stop()
 
@@ -988,7 +951,8 @@ from desktop.pet_window.dsh_kernel import PhysicsParams as _PhysicsParams  # noq
 
 
 class _DshPetHost(
-    _BehaviorMixin, DragMixin, NotifyMixin, MenuMixin, LifecycleMixin, InertiaMixin, _MixinHostBase
+    _CountModuleMenu, _BehaviorMixin, DragMixin, NotifyMixin, MenuMixin, LifecycleMixin, InertiaMixin,
+    _MixinHostBase,
 ):
     """包含 dsh-pet 全部混入（含 BehaviorMixin）的最小 offscreen 宿主。"""
 
@@ -1008,12 +972,9 @@ class _DshPetHost(
         self.state_history: list = []
         self.image_label = PetImageLabel()
         self.notify_label = QLabel()
-        self._menu_hide_timer = _TimerStub()
         self._hover_animation = None
-        self._menu_animation = None
         self.settings = _SettingsStub()
         self.ws_thread = _WsThreadStub()
-        self.menu_toggles = 0
         self._closing = False
         self._alert_visible = False
         self._pet_options = {"autonomous_enabled": True, "fixed_enabled": False}
@@ -1052,9 +1013,6 @@ class _DshPetHost(
         self.current_state = state
         self.state_history.append(state)
         return False
-
-    def toggle_menu(self) -> None:
-        self.menu_toggles += 1
 
 
 def test_pet_image_label_dsh_transforms_and_catch_score(qt_app):

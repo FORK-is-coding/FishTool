@@ -7,7 +7,7 @@ from math import isfinite
 
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QSettings, QSize, Qt, QTimer
+from PySide6.QtCore import QPoint, QSettings, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
@@ -87,10 +87,6 @@ class PetWindowBase:
         self._webm_cache.ready.connect(self._on_webm_ready)
         self._webm_cache.failed.connect(self._on_webm_failed)
         self.pet_pack: DshPetPack | None = self._load_initial_pet_pack()
-        self._menu_animation = None
-        self._menu_hide_timer = QTimer(self)
-        self._menu_hide_timer.setSingleShot(True)
-        self._menu_hide_timer.timeout.connect(self.hide_menu)
         self._alert_visible = False
         self._display_key = None
         self._active_anim_key = None
@@ -102,7 +98,6 @@ class PetWindowBase:
         self._init_inertia()
         self._init_drag()
         self._init_behavior()
-        QApplication.instance().installEventFilter(self)
         self.setup_websocket()
 
     def init_ui(self):
@@ -315,7 +310,6 @@ class PetWindowBase:
     def _move_pet(self, x, y):
         self.move(QPoint(round(x), round(y)))
         self._keep_pet_size()
-        self._sync_menu_position()
         self._sync_bubble_position()
 
     def load_placeholder_images(self):

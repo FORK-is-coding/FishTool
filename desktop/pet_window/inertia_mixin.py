@@ -82,9 +82,6 @@ class InertiaMixin:
         keeper = getattr(self, "_keep_pet_size_after_move", None) or getattr(self, "_keep_pet_size", None)
         if keeper is not None:
             keeper()
-        syncer = getattr(self, "_sync_menu_position", None)
-        if syncer is not None:
-            syncer()
         bubble_syncer = getattr(self, "_sync_bubble_position", None)
         if bubble_syncer is not None:
             bubble_syncer()
@@ -184,9 +181,6 @@ class InertiaMixin:
             saver = getattr(self, "_save_position_within_desktop", None)
             if saver is not None:
                 saver()
-            syncer = getattr(self, "_sync_menu_position", None)
-            if syncer is not None:
-                syncer()
             bubble_syncer = getattr(self, "_sync_bubble_position", None)
             if bubble_syncer is not None:
                 bubble_syncer()
