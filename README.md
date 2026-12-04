@@ -195,12 +195,60 @@ docker compose up -d --build
 
 ### 桌面版和桌宠
 
-<img align="left" width="100" src="./assets/待机.png">
+<table width="100%">
+  <tr>
+    <td width="196" align="center" valign="middle">
+      <img width="176" src="./assets/pet/dsh/待机呼吸休闲.webp" alt="待机呼吸休闲" title="待机呼吸休闲">
+    </td>
+    <td valign="middle">
+      <ul>
+        <li><strong>桌面主窗口与托盘</strong>：<code>python app.py</code> 启动后，主窗口里就是同一套网页界面；点 ✕ 会收到系统托盘，右键托盘图标可以显示窗口、刷新主界面或退出，主窗口内也支持按 <code>F5</code> 手动刷新。</li>
+        <li><strong>桌宠内核与动画包</strong>：桌宠核心基于 <a href="https://github.com/PC2005-cloud/dsh-pet">dsh-pet</a> 拆解适配，内置 95 段纯桌宠透明动图（位于 <code>assets/pet/dsh/</code>），覆盖待机、转向、漫游、点击回应、拖拽、撞击、睡觉与「小动作 / 玩耍 / 吃什么 / 时节 / 文字」五类动作（已剔除依赖外部业务模块的动作）。</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-- `python app.py` 启动后，主窗口里就是同一套网页界面；点 ✕ 会收到系统托盘，右键托盘图标可以显示窗口或退出。
-- 桌宠一直浮在桌面最上层，按住能拖动，位置会记住；单击打开菜单，可以回到主面板。
-- 有评论预警或者登录态失效时，桌宠会冒气泡提醒。
-<br clear="left"/>
+<table width="100%">
+  <tr>
+    <td valign="middle">
+      <ul>
+        <li><strong>交互与物理手感</strong>：桌宠默认置顶悬浮并记住位置；<strong>左键单击</strong>触发 Q 弹挤压与随机点击回应，<strong>按住拖动</strong>支持过阻尼弹簧跟手，<strong>快速甩抛</strong>或 <strong>200ms 双击按住拉弓发射</strong>带重力、碰壁反弹、地面摩擦、飞行倾斜与跨屏抛掷，飞行中点住可空中接住并弹出 <code>+得分</code>。</li>
+        <li><strong>右键菜单与快捷键</strong>：仅保留<strong>右键菜单</strong>（取消左键菜单），可打开主面板、按分类点播全部纯桌宠动作、<strong>切换形象 / 导入 <code>dsh-pet</code> 角色包</strong>、切换睡觉 / 起来、回到原位、轻轻抛一下、开关「固定不动」与「锁定当前屏幕」或关闭程序；焦点在桌宠上时也支持按 <code>S</code> 切换睡觉、<code>H</code> 回到原位。</li>
+      </ul>
+    </td>
+    <td width="196" align="center" valign="middle">
+      <img width="176" src="./assets/pet/dsh/点击回应-开心跃动.webp" alt="点击回应-开心跃动" title="点击回应-开心跃动">
+    </td>
+  </tr>
+</table>
+
+<table width="100%">
+  <tr>
+    <td width="196" align="center" valign="middle">
+      <img width="176" src="./assets/pet/dsh/原地专心玩魔方.webp" alt="原地专心玩魔方" title="原地专心玩魔方">
+    </td>
+    <td valign="middle">
+      <ul>
+        <li><strong>原生兼容 <code>dsh-pet</code> 角色包</strong>：无需手动转换格式，可直接通过右键「切换形象 → 导入 dsh-pet 角色包」选择文件夹、<code>*-config.json(c)</code> 或 <code>.zip</code> 压缩包（或直接放进 <code>data/pet_packs/</code>），内置解析器会自动跳过 DSH 业务段，并在后台按需将 <code>.webm</code> 透明视频转缓存至 <code>data/cache/pet_packs/</code>（首次解码依赖本机 <code>ffmpeg</code> 或 <code>imageio-ffmpeg</code>）。</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+<table width="100%">
+  <tr>
+    <td valign="middle">
+      <ul>
+        <li><strong>悬浮聊天气泡</strong>：收到评论预警、异常提示或触发睡眠 / 唤醒台词时，会在桌宠头顶弹出独立圆角聊天气泡（不挤压桌宠本体，跟宠移动、靠近屏幕顶边自动翻到下方，左键轻戳气泡可直接收起）。</li>
+        <li><strong>自定义配置</strong>：可在 <code>config/config.yaml</code> 的 <code>desktop_pet</code> 段调整尺寸、停靠角落与边距、动画随机权重（<code>animation_weights</code>）以及重力、弹性、摩擦等物理参数（<code>physics</code>）。</li>
+      </ul>
+    </td>
+    <td width="196" align="center" valign="middle">
+      <img width="176" src="./assets/pet/dsh/睡觉-循环.webp" alt="睡觉-循环" title="睡觉-循环">
+    </td>
+  </tr>
+</table>
 
 ### 哪些功能用到 AI
 
@@ -275,8 +323,9 @@ QQ 群二维码在「欢迎」页的「加入群聊」里，也可以直接提 [
 2. 请勿绕过内置的限频。
 3. 登录态和 API Key 属于个人敏感信息，请妥善保管 `config/` 目录。
 
-## License
+## 许可
 
-FishTool 以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0）发布。
-- 完整条款以 [LICENSE](LICENSE) 为准。
-
+- **开源协议**：FishTool 以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0）发布。完整条款以 [LICENSE](LICENSE) 为准。
+- **特别感谢**：FishTool 桌宠部分功能基于 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 二次开发。GitHub 地址：<https://github.com/PC2005-cloud/dsh-pet>
+- **形象出处**：宠物形象为社区二创的 DeepSeek「大肥鱼」（鲸鱼娘），**非 DeepSeek 官方形象**；原型「溟月」出自 B 站 [@上善无形](https://space.bilibili.com/4456176)，DeepSeek 版（女仆鲸鱼娘）设计出自 B 站 [@ZipZipPipe](https://space.bilibili.com/4168597)
+- **形象授权**：[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)（署名 · 非商业 · 相同方式共享），[声明原文](https://www.bilibili.com/opus/1247156596114456581)：「大肥鱼是遵守 CC BY-NC-SA 4.0 协议的形象，不可以以任何形式商业化。若您非常喜爱该形象，希望其拥有实体，您可以自行定制。」

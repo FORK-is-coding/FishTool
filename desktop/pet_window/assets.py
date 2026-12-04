@@ -30,4 +30,18 @@ def _asset_roots() -> tuple[Path, ...]:
 PET_ASSET_DIRS = _asset_roots()
 
 
+def user_pet_packs_dir() -> Path:
+    """用户自定义 dsh-pet 角色包目录（默认 `<项目根或exe目录>/data/pet_packs`）。"""
+    from core.config import config
+
+    return Path(config.base_dir) / "data" / "pet_packs"
+
+
+def pet_pack_cache_dir() -> Path:
+    """dsh-pet 原生 .webm 动画自动转透明 .webp 的本地缓存目录。"""
+    from core.config import config
+
+    return Path(config.base_dir) / "data" / "cache" / "pet_packs"
+
+
 logger = get_logger(__name__)

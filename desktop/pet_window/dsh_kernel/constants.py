@@ -1,0 +1,59 @@
+"""桌宠画布、物理、积分与睡眠的默认常量。"""
+
+from __future__ import annotations
+
+CANVAS_H = 360
+FEET_Y = 330
+DRAG_THRESHOLD = 5
+MIN_REACHABLE_PX = 24
+SLINGSHOT_DOUBLE_MS = 200
+PET_REF_WIDTH = 462
+
+SPRING_K = 200
+SPRING_C = 30
+TRAIL_KEEP_MS = 200
+RELEASE_WINDOW_MS = 150
+RELEASE_STALE_MS = 150
+MIN_SPAN_MS = 20
+SEG_MIN_DT_MS = 8
+DEAD_ZONE_SPEED = 500
+MAX_THROW_SPEED = 3600
+PEAK_WEIGHT = 0.5
+ACCEL_REF = 8000
+ACCEL_GAIN_MAX = 0.6
+
+GRAVITY = 1400
+RESTITUTION = 0.78
+GROUND_FRICTION = 2.5
+DEFAULT_THROW_POWER = 1.0
+REST_NORMAL = 40
+REST_TANGENT = 15
+REST_NORMAL_EPS = 1
+MAX_STEP_DT = 0.05
+
+SQ_SQUASH = 0.55
+SQ_DURATION_MS = 220
+SQ_SOFT_SPEED = 300
+SQ_HARD_SPEED = 1500
+SQ_MAX_SQUASH = 0.55
+TILT_RECOVER_HZ = 18
+THROW_SPEED_ANCHOR = 1200
+SLINGSHOT_REF_RATIO = 0.6
+SUBSTEP_PX = 8
+SUBSTEP_MAX = 64
+IMPACT_ANIM_MIN_SPEED = 1200
+SCORE_MIN_SPEED = 400
+SCORE_SPEED_PER_POINT = 100
+
+DEFAULT_SLEEP_START_TEXTS = ("好困……我先睡一会儿。", "那我去睡啦，晚安。")
+DEFAULT_SLEEP_END_TEXTS = ("唔……我醒了。", "睡饱啦，主人！")
+DEFAULT_SLEEP_REFUSE_TEXTS = (
+    "我在睡觉，别烦我……",
+    "唔……让我再睡一会儿。",
+    "呼……呼……（装作没听见）",
+)
+
+
+def _box_height(width: float, height: float | None) -> float:
+    """沿用素材宽高比，允许调用方指定独立高度。"""
+    return width * 9.0 / 16.0 if height is None else height

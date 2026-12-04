@@ -99,3 +99,27 @@ def test_failed_or_placeholder_load_injects_nothing(url, ok):
     MainWindow._on_web_load_finished(host, ok)
 
     assert host.web_view.page().scripts == []
+
+
+def test_web_load_timeout_reloads_when_service_ready():
+    """业务页超时未完成加载且后端就绪时自动重试，最多重试 2 次。"""
+    class _RecoveryHost(_Host):
+        def __init__(self) -> None:
+            super().__init__(f"{WEB_URL}/?desktop_start=1")
+            self._web_loaded_once = False
+            self._web_load_retries = 0
+            self.reloads = 0
+
+        @staticmethod
+        def check_web_service() -> bool:
+            return True
+
+        def load_web_ui(self) -> None:
+            self.reloads += 1
+
+    host = _RecoveryHost()
+    MainWindow._on_web_load_timeout(host)
+    MainWindow._on_web_load_timeout(host)
+    MainWindow._on_web_load_timeout(host)  # 达到上限不再重试
+    assert host.reloads == 2
+    assert host._web_load_retries == 2

@@ -124,17 +124,15 @@ def pet_menu_style() -> str:
 
 
 def pet_notify_style() -> str:
-    """桌宠预警气泡：白底、左侧 4px 危险色短条、墨色正文。"""
+    """桌宠聊天气泡内文样式：透明底无多余边框（气泡外框与尖角由 PetSpeechBubble 绘制）。"""
     return f"""
             QLabel {{
-                background-color: #ffffff;
-                border: 1px solid {_t('rule')};
-                border-left: 4px solid {_t('danger')};
-                border-radius: {RADIUS_CARD}px;
-                padding: 10px 12px;
-                color: {_t('ink-2')};
+                background: transparent;
+                border: none;
+                padding: 0px;
+                color: {_t('ink')};
                 font-family: {FONT_BODY};
-                font-size: 12px;
+                font-size: 13px;
             }}"""
 
 
