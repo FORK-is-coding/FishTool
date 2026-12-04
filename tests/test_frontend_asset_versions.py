@@ -17,6 +17,8 @@
 - ``-dark20261115``：暗色主题 PR（灯泡按钮、暗色变量化与图表联动）改过的资源；在它之前的历史后缀全部保留。
 - ``-video20261201``：07 视频拆解 PR 改过的 app.core.js（新增页码）；新增的两个资源以 ``video`` 开头。
 - ``-navcue20261202``：窄窗口侧栏滚动与悬停交互 PR（#166）改过的资源。
+- ``-v036``：v0.3.6 版本号提交，给开场 BUILD 号所在的 ``app.intro.js`` 和自上次追加后缀以来内容又改过的资源统一追加，
+  必须是这些资源的最后一段后缀。
 """
 from pathlib import Path
 import re
@@ -117,6 +119,23 @@ BUMPED_NAVCUE_1202 = {
     "css": ("style.base.css", "style.video_analysis.css", "style.creator_lab.css"),
 }
 
+# v0.3.6：开场 BUILD 号改为 0.3.6（app.intro.js），并给最后一次 ?v= 之后内容又改过的资源追加 -v036。
+# 其中大部分是 #167（页内分区、主从布局与新手引导）改的；app.lottery.patrol.js（#143）与
+# app.video_analysis.js（07 视频拆解调整侧栏顺序）在之前的版本号提交里漏追加，这次一并补上。
+BUMPED_V036 = {
+    "js": (
+        "app.core.js", "app.intro.js", "app.hotspot.js", "app.comment.js", "app.config.js", "app.up.js",
+        "app.auth.js", "app.lottery.js", "app.ui.js", "app.comment.ops.js", "app.comment.semantic.js",
+        "app.lottery.patrol.js", "app.video_analysis.js", "app.creator_lab.js", "app.notice.js",
+    ),
+    "css": (
+        "style.base.css", "style.pages.css", "style.config.css", "style.comment.semantic.css",
+        "style.comment.search.css", "style.up.css", "style.modal.css", "style.logviewer.css",
+        "style.hotspot.css", "style.video_analysis.css", "style.creator_lab.css", "style.comment.ops.css",
+        "style.flexgap.css",
+    ),
+}
+
 
 def _versions(kind: str) -> dict:
     """返回 index.html 中 /static/<kind>/* 的 ?v= 版本号映射。"""
@@ -162,9 +181,9 @@ def test_assets_changed_in_ui_redesign_end_with_ui_suffix() -> None:
 def test_assets_changed_in_v029_end_with_v029_suffix() -> None:
     """桌面端 UI 对齐 + v0.2.9 PR 改过的脚本与样式表都带 -v029ui20261101；没被 v0.3.0 改过的仍以它结尾。"""
     later = (set(BUMPED_V030["js"]) | set(BUMPED_FLEXGAP_1105["css"]) | set(BUMPED_FIX_1107["js"])
-             | set(BUMPED_DARK["js"]) | set(BUMPED_DARK["css"]))
+             | set(BUMPED_DARK["js"]) | set(BUMPED_DARK["css"]) | set(BUMPED_V036["js"]) | set(BUMPED_V036["css"]))
     later.add("app.ui.js")
-    assert _versions("js")["app.ui.js"].endswith("-alert20261202")
+    assert _versions("js")["app.ui.js"].endswith("-alert20261202-v036")
     for kind, names in BUMPED_V029.items():
         versions = _versions(kind)
         for name in names:
@@ -175,9 +194,9 @@ def test_assets_changed_in_v029_end_with_v029_suffix() -> None:
 
 
 def test_assets_changed_in_v030_end_with_v030_suffix() -> None:
-    """v0.3.0 PR 改过的脚本都带 -v030；没被 v0.3.1 改过的仍以它结尾（只追加，不改历史后缀）。"""
+    """v0.3.0 PR 改过的脚本都带 -v030；没被 v0.3.1 / v0.3.6 改过的仍以它结尾（只追加，不改历史后缀）。"""
     versions = _versions("js")
-    later = set(BUMPED_V031["js"])
+    later = set(BUMPED_V031["js"]) | set(BUMPED_V036["js"])
     for name in BUMPED_V030["js"]:
         assert name in versions, f"index.html 未引用 {name}"
         assert "-v030" in versions[name], f"{name} 版本号未更新: {versions[name]}"
@@ -197,22 +216,44 @@ def test_assets_changed_in_v031_end_with_v031_suffix() -> None:
 
 
 def test_assets_changed_in_v035_end_with_v035_suffix() -> None:
-    """v0.3.5 改过的脚本以 -v035 结尾。"""
+    """v0.3.5 改过的脚本保留 -v035，v0.3.6 在其后追加 -v036。"""
     versions = _versions("js")
+    later = set(BUMPED_V036["js"])
     for name in BUMPED_V035["js"]:
         assert name in versions, f"index.html 未引用 {name}"
-        assert versions[name].endswith("-v035"), f"{name} 版本号未更新: {versions[name]}"
+        assert "-v035" in versions[name], f"{name} 版本号未更新: {versions[name]}"
+        if name not in later:
+            assert versions[name].endswith("-v035"), f"{name} 版本号未更新: {versions[name]}"
+
+
+def test_assets_changed_in_v036_end_with_v036_suffix() -> None:
+    """v0.3.6 追加的 -v036 是这些资源的最后一段后缀，前面的历史后缀原样保留。"""
+    for kind, names in BUMPED_V036.items():
+        versions = _versions(kind)
+        for name in names:
+            assert name in versions, f"index.html 未引用 {name}"
+            assert versions[name].endswith("-v036"), f"{name} 版本号未更新: {versions[name]}"
+            assert versions[name].count("-v036") == 1, f"{name} 重复追加: {versions[name]}"
+    js_versions = _versions("js")
+    assert js_versions["app.intro.js"].endswith("-v031-v035-v036")
+    assert js_versions["app.core.js"].endswith("-navcue20261202-v036")
+    assert js_versions["app.notice.js"].endswith("-v030-v036")
+    assert _versions("css")["style.flexgap.css"].endswith("-flexgap20261105-v036")
 
 
 
 def test_flexgap_fallback_patch_ends_with_its_suffix() -> None:
-    """flex gap 兜底补漏 PR 改过的样式表以 -flexgap20261105 结尾（只追加，不改历史后缀）。
+    """flex gap 兜底补漏 PR 改过的样式表带 -flexgap20261105（只追加，不改历史后缀），v0.3.6 在其后追加 -v036。
     style.flexgap.css 本身未被暗色主题轮改动，不追加 -dark20261115。"""
     versions = _versions("css")
+    later = set(BUMPED_V036["css"])
     for name in BUMPED_FLEXGAP_1105["css"]:
         assert name in versions, f"index.html 未引用 {name}"
         assert "-v029ui20261101" in versions[name], f"{name} 版本号未更新: {versions[name]}"
-        assert versions[name].endswith("-flexgap20261105"), f"{name} 版本号未更新: {versions[name]}"
+        assert "-flexgap20261105" in versions[name], f"{name} 版本号未更新: {versions[name]}"
+        assert "-dark20261115" not in versions[name], f"{name} 不应带暗色主题后缀: {versions[name]}"
+        if name not in later:
+            assert versions[name].endswith("-flexgap20261105"), f"{name} 版本号未更新: {versions[name]}"
 
 
 def test_semantic_fold_assets_carry_bumped_version() -> None:
@@ -256,7 +297,7 @@ def test_semantic_budget_assets_carry_bumped_version() -> None:
 def test_assets_changed_after_last_bump_end_with_1107_suffix() -> None:
     """#92：文件改动晚于其 ?v= 的脚本追加 -fix20261107（只追加，不改历史后缀）。"""
     versions = _versions("js")
-    later = set(BUMPED_COMMENTMODE["js"]) | set(BUMPED_DARK["js"])
+    later = set(BUMPED_COMMENTMODE["js"]) | set(BUMPED_DARK["js"]) | set(BUMPED_V036["js"])
     for name in BUMPED_FIX_1107["js"]:
         assert name in versions, f"index.html 未引用 {name}"
         assert "-fix20261107" in versions[name], f"{name} 版本号未更新: {versions[name]}"
@@ -269,7 +310,10 @@ def test_assets_changed_after_last_bump_end_with_1107_suffix() -> None:
 
 def test_lottery_comment_mode_assets_end_with_their_suffix() -> None:
     """抽奖评论采集方式 PR 改过的脚本与样式表以 -commentmode20261109 结尾（只追加，不改历史后缀）。"""
-    later = set(BUMPED_DARK["js"]) | set(BUMPED_DARK["css"])
+    later = set(BUMPED_DARK["js"]) | set(BUMPED_DARK["css"]) | set(BUMPED_V036["js"]) | set(BUMPED_V036["css"])
+    for kind, names in BUMPED_COMMENTMODE.items():
+        for name in names:
+            assert "-commentmode20261109" in _versions(kind)[name], f"{name} 丢了历史后缀"
     for kind, names in BUMPED_COMMENTMODE.items():
         versions = _versions(kind)
         for name in names:
@@ -283,7 +327,8 @@ def test_lottery_comment_mode_assets_end_with_their_suffix() -> None:
 
 def test_dark_theme_assets_end_with_their_suffix() -> None:
     """暗色主题 PR 改过的资源保留 -dark20261115（后续 PR 只在其后追加）。"""
-    later = set(BUMPED_NAVCUE_1202["js"]) | set(BUMPED_NAVCUE_1202["css"])
+    later = (set(BUMPED_NAVCUE_1202["js"]) | set(BUMPED_NAVCUE_1202["css"])
+             | set(BUMPED_V036["js"]) | set(BUMPED_V036["css"]))
     for kind, names in BUMPED_DARK.items():
         versions = _versions(kind)
         for name in names:
@@ -319,12 +364,15 @@ def test_video_analysis_and_creator_lab_core_bumps() -> None:
 
 
 def test_navcue_1202_assets_end_with_their_suffix() -> None:
-    """PR #166 改动的静态资源追加 -navcue20261202 后缀。"""
+    """PR #166 改动的静态资源带 -navcue20261202 后缀；没被 v0.3.6 再追加的仍以它结尾。"""
+    later = set(BUMPED_V036["js"]) | set(BUMPED_V036["css"])
     for kind, names in BUMPED_NAVCUE_1202.items():
         versions = _versions(kind)
         for name in names:
             assert name in versions, f"index.html 未引用 {name}"
-            assert versions[name].endswith("-navcue20261202"), f"{name} 版本号未更新: {versions[name]}"
+            assert "-navcue20261202" in versions[name], f"{name} 版本号未更新: {versions[name]}"
+            if name not in later:
+                assert versions[name].endswith("-navcue20261202"), f"{name} 版本号未更新: {versions[name]}"
 
 
 def test_video_analysis_new_assets_have_version() -> None:
@@ -365,11 +413,11 @@ def test_each_asset_is_referenced_once() -> None:
             + BUMPED_SEMANTIC["js"] + BUMPED_V030["js"] + BUMPED_V031["js"] + BUMPED_FIX_1107["js"]
             + BUMPED_DARK["js"]
             + ("app.comment.semantic.js",) + NEW_PATROL["js"] + NEW_DARK["js"]
-            + NEW_VIDEO_ANALYSIS["js"] + NEW_CREATOR_LAB["js"] + ("app.comment.ops.js",)),
+            + NEW_VIDEO_ANALYSIS["js"] + NEW_CREATOR_LAB["js"] + ("app.comment.ops.js",) + BUMPED_V036["js"]),
         ("css", BUMPED_1030["css"] + BUMPED_UI_1101["css"] + BUMPED_V029["css"]
             + BUMPED_DARK["css"]
             + ("style.comment.semantic.css",) + NEW_PATROL["css"] + NEW_VIDEO_ANALYSIS["css"]
-            + NEW_CREATOR_LAB["css"] + ("style.comment.ops.css",)),
+            + NEW_CREATOR_LAB["css"] + ("style.comment.ops.css",) + BUMPED_V036["css"]),
     )
     for kind, names in groups:
         for name in set(names):
