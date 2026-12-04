@@ -573,6 +573,19 @@ class ResidentCommentMonitor:
         except Exception:
             logger.exception("Cookie常驻任务退出")
 
+    async def _sleep_or_stop(self, seconds: float) -> bool:
+        """睡眠等待下一轮，期间 stop_event 置位则立即返回 True 以便尽快退出。
+
+        直接用 asyncio.sleep 的话，停止监控时要等当前 sleep 自然结束才会检查
+        stop_event，最坏要等 300+ 秒（interval 默认 300，退避最长 1800）。
+        改用 wait_for(stop_event.wait(), timeout=...)，置位即醒。
+        """
+        try:
+            await asyncio.wait_for(self.stop_event.wait(), timeout=max(0.0, float(seconds)))
+            return True
+        except asyncio.TimeoutError:
+            return False
+
     async def _monitor_loop(self) -> None:
         """评论增量监控主循环，包含随机抖动与指数退避。"""
         failures = 0
@@ -607,12 +620,14 @@ class ResidentCommentMonitor:
                                 source="monitor",
                                 error_code="comment_monitor_consecutive_failures",
                             )
-                        await asyncio.sleep(delay + random.uniform(0, min(30, delay * 0.1)))
+                        if await self._sleep_or_stop(delay + random.uniform(0, min(30, delay * 0.1))):
+                            break
                         continue
                 # 正常轮询间隔取配置值，并叠加 10% 内的随机抖动，降低被风控识别的概率。
                 interval = max(10, int(self.config.get("monitor.check_interval", 300)))
                 jitter = random.uniform(0, max(1, interval * 0.1))
-                await asyncio.sleep(interval + jitter)
+                if await self._sleep_or_stop(interval + jitter):
+                    break
         except asyncio.CancelledError:
             raise
         except Exception:
