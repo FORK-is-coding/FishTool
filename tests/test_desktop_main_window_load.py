@@ -123,3 +123,93 @@ def test_web_load_timeout_reloads_when_service_ready():
     MainWindow._on_web_load_timeout(host)  # 达到上限不再重试
     assert host.reloads == 2
     assert host._web_load_retries == 2
+
+
+class _RetryHost(_Host):
+    """记录 loadFinished 失败后是否排了自动重载。"""
+
+    def __init__(self, *, loaded_once: bool) -> None:
+        super().__init__(f"{WEB_URL}/?desktop_start=1")
+        self._web_loaded_once = loaded_once
+        self._web_load_retries = 0
+
+    def load_web_ui(self) -> None:
+        """不会被直接调用：重试经 QTimer.singleShot 排期。"""
+
+
+def _capture_single_shot(monkeypatch) -> list:
+    scheduled: list = []
+    monkeypatch.setattr(
+        "desktop.main_window.QTimer.singleShot",
+        lambda ms, callback: scheduled.append((ms, callback)),
+    )
+    return scheduled
+
+
+def test_failed_first_load_schedules_retry(monkeypatch):
+    """首次加载就失败（服务刚起、连接被拒等）：1.5 秒后自动重试。"""
+    scheduled = _capture_single_shot(monkeypatch)
+    host = _RetryHost(loaded_once=False)
+
+    MainWindow._on_web_load_finished(host, False)
+
+    assert [ms for ms, _ in scheduled] == [1500]
+    assert host._web_load_retries == 1
+
+
+def test_failed_load_after_success_does_not_reload(monkeypatch):
+    """加载成功过之后再报失败（导出 CSV 变成下载）：不重载，不打断当前页面和保存对话框。"""
+    scheduled = _capture_single_shot(monkeypatch)
+    host = _RetryHost(loaded_once=True)
+
+    MainWindow._on_web_load_finished(host, False)
+
+    assert scheduled == []
+    assert host._web_load_retries == 0
+    assert host.web_view.page().scripts == []
+
+
+class _PageHost(_Host):
+    """open_web_page 所需的窗口方法替身。"""
+
+    def __init__(self, *, loaded_once: bool = True) -> None:
+        super().__init__(f"{WEB_URL}/?desktop_start=1")
+        self._web_loaded_once = loaded_once
+        self.calls: list[str] = []
+
+    def isMinimized(self) -> bool:  # noqa: N802 - 与 Qt API 同名
+        return True
+
+    def showNormal(self) -> None:  # noqa: N802
+        self.calls.append("showNormal")
+
+    def show_window(self) -> None:
+        self.calls.append("show_window")
+
+    def raise_(self) -> None:
+        self.calls.append("raise_")
+
+
+def test_open_web_page_shows_window_and_navigates():
+    """桌宠「功能模块」菜单：还原并显示主窗口，再让网页切到对应页面。"""
+    host = _PageHost()
+
+    assert MainWindow.open_web_page(host, "video-analysis") is True
+
+    assert host.calls == ["showNormal", "show_window", "raise_"]
+    assert host.web_view.page().scripts == [
+        "if (typeof navigateTo === 'function') navigateTo(\"video-analysis\");"
+    ]
+
+
+def test_open_web_page_rejects_unknown_page_and_waits_for_first_load():
+    """不在页面白名单里的 id 一律拒绝（不拼进 JS）；业务页还没加载完只显示窗口。"""
+    host = _PageHost()
+    assert MainWindow.open_web_page(host, "config'); alert(1); ('") is False
+    assert host.calls == []
+    assert host.web_view.page().scripts == []
+
+    pending = _PageHost(loaded_once=False)
+    assert MainWindow.open_web_page(pending, "config") is True
+    assert "show_window" in pending.calls
+    assert pending.web_view.page().scripts == []

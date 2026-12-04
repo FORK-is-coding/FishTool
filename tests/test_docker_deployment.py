@@ -17,3 +17,10 @@ def test_dockerignore_does_not_ship_env_files():
 
     assert ".env" in lines
     assert ".env.*" in lines
+
+
+def test_dockerignore_skips_desktop_pet_assets():
+    """容器只跑 Web 服务，桌宠动画素材（assets/pet，约 75MB）不进镜像。"""
+    lines = (ROOT / ".dockerignore").read_text("utf-8").splitlines()
+
+    assert "assets/pet" in lines

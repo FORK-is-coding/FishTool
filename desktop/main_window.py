@@ -66,6 +66,7 @@ from core.logger import get_logger
 from desktop.icon_utils import load_app_icon
 from desktop.report_export import save_html_as_pdf
 from desktop.ui_theme import LOADING_HTML, menu_style, show_message
+from desktop.web_pages import WEB_PAGE_IDS
 from desktop.webengine_profile import create_persistent_profile
 
 logger = get_logger(__name__)
@@ -465,6 +466,31 @@ class MainWindow(QMainWindow):
         self.show()
         # 从托盘恢复时激活窗口并置顶
         self.activateWindow()
+
+    def open_web_page(self, page: str) -> bool:
+        """显示主窗口并切到指定功能模块页（桌宠「功能模块」菜单调用）。
+
+        Args:
+            page: 侧栏 ``data-page``，只接受 ``desktop.web_pages.WEB_PAGE_IDS`` 里的值。
+
+        Returns:
+            bool: 页面 id 合法并已发起跳转时为 True。
+        """
+        if page not in WEB_PAGE_IDS:
+            logger.warning("[主窗口] 忽略未知功能模块页: %r", page)
+            return False
+        if self.isMinimized():
+            self.showNormal()
+        self.show_window()
+        self.raise_()
+        if not getattr(self, "_web_loaded_once", False):
+            logger.info("[主窗口] 业务页还没加载完成，只显示主窗口: %s", page)
+            return True
+        # page 已按白名单校验；json.dumps 生成合法的 JS 字符串字面量。
+        self.web_view.page().runJavaScript(
+            f"if (typeof navigateTo === 'function') navigateTo({json.dumps(page)});"
+        )
+        return True
     
     def start_web_service(self):
         """启动Web服务
@@ -767,7 +793,12 @@ class MainWindow(QMainWindow):
         if url_text.startswith(self.web_url) and watchdog is not None:
             watchdog.stop()
         if not ok or not url_text.startswith(self.web_url):
-            if not ok and url_text.startswith(self.web_url):
+            # 只在业务页还没成功加载过时自动重试（兜底冷启动失败）。成功之后同一地址再报
+            # ok=False，多半是导航变成了下载：AI 伪人巡检「导出 CSV」用 location.href 跳到
+            # /export，QtWebEngine 先报一次加载失败、地址不变。这时重载会把用户正在用的页面
+            # 刷回首页，连下载的保存对话框一起打断；渲染进程真崩了走 renderProcessTerminated。
+            first_load_pending = not getattr(self, "_web_loaded_once", False)
+            if not ok and first_load_pending and url_text.startswith(self.web_url):
                 retries = getattr(self, "_web_load_retries", 0)
                 loader = getattr(self, "load_web_ui", None)
                 if retries < 2 and loader is not None:
