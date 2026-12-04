@@ -237,10 +237,10 @@
 
                 <!-- 指标行：接入本地真实概览计数（点击直达对应模块），加载失败时保留兜底展示。 -->
                 <section class="stat-row" aria-label="运营指标">
-                    <button type="button" class="stat-cell stat-cell-btn" onclick="navigateTo('hotspot')">
+                    <button type="button" class="stat-cell stat-cell-btn" onclick="navigateTo('hotspot'); if(window.switchPageTab) switchPageTab('hotspot','signals');">
                         <em>01 / SIGNALS</em><strong id="home-stat-signals">—</strong><span>热点信号 · 点击查看</span>
                     </button>
-                    <button type="button" class="stat-cell stat-cell-btn" onclick="navigateTo('hotspot'); document.getElementById('hotspot-watch-bvid')?.scrollIntoView({behavior:'smooth', block:'center'});">
+                    <button type="button" class="stat-cell stat-cell-btn" onclick="navigateTo('hotspot'); if(window.switchPageTab) switchPageTab('hotspot','signals'); document.getElementById('hotspot-watch-bvid')?.scrollIntoView({behavior:'smooth', block:'center'});">
                         <em>02 / WATCHING</em><strong id="home-stat-watching">—</strong><span>跟踪视频 · 点击查看</span>
                     </button>
                     <button type="button" class="stat-cell stat-cell-btn" onclick="navigateTo('comment'); if(window.switchPageTab) switchPageTab('comment','alerts');">
