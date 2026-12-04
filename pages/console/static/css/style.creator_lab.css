@@ -149,59 +149,65 @@
 }
 
 /* ---- 雷达 ---- */
-.cl-board {
+.cl-board-filter {
     display: flex;
-    overflow-x: auto;
-    padding-bottom: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.cl-board-filter > .btn {
+    margin: 0 8px 6px 0;
+}
+
+.cl-board-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-gap: 16px;
 }
 
 .cl-board-col {
-    flex: 0 0 280px;
-    width: 280px;
-    margin-right: 14px;
-    padding: 10px 12px;
+    padding: 14px 16px;
     background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
     border-radius: var(--r-card);
-}
-
-.cl-board-col:last-child {
-    margin-right: 0;
+    box-shadow: var(--shadow-card);
 }
 
 .cl-board-col h4 {
-    margin: 0 0 8px;
-    color: var(--text-primary);
-    font-size: 14px;
+    margin: 0 0 10px;
+    color: var(--ink);
+    font: 700 14px/1.3 var(--f-body);
 }
 
 .cl-board-col h4 small {
     margin-left: 8px;
-    color: var(--text-secondary);
-    font-weight: 400;
-    font-size: 11px;
+    color: var(--ink-3);
+    font: 500 11px/1 var(--f-mono);
 }
 
 .cl-board-col ol {
     margin: 0;
     padding: 0;
     list-style: none;
-    max-height: 560px;
+    max-height: 520px;
     overflow-y: auto;
 }
 
 .cl-board-col li {
     display: flex;
     align-items: baseline;
-    padding: 4px 0;
-    border-bottom: 1px dashed var(--border-color);
+    padding: 6px 0;
+    box-shadow: 0 1px 0 var(--paper-2);
     font-size: 13px;
 }
 
+.cl-board-col li:last-child {
+    box-shadow: none;
+}
+
 .cl-rank {
-    flex: 0 0 24px;
-    color: var(--text-secondary);
-    font: 600 12px/1.4 var(--f-mono);
+    flex: 0 0 28px;
+    color: var(--ink-3);
+    font: 300 15px/1.2 var(--f-en);
 }
 
 .cl-item-title {
@@ -395,13 +401,6 @@
     margin-top: 14px;
     padding-top: 10px;
     border-top: 1px solid var(--border-color);
-}
-
-/* 11 个导航项（00–10）时矮窗口下侧栏允许滚动，避免遮住底部主操作（07 页的同类规则阈值是 760px）。 */
-@media (max-height: 840px) {
-    .sidebar {
-        overflow-y: auto;
-    }
 }
 
 @media (max-width: 1100px) {

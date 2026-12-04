@@ -1,0 +1,1512 @@
+/* ===== 新手引导（app.onboarding.js）：引导选择弹窗 + 全屏伪 IM 快速配置 =====
+   C+ 白色档案语言：纸色底 + 颗粒 / 网格纹理、4px 圆角、顶边三色段、黄色只做短条与细线。
+   暗色主题全部走 style.base.css 的令牌；纹理有暗色版本的单独换图。
+   兼容 Chromium 83：不写 flex gap、不用四边定位简写与 :is() / :where()；横排间距一律用 margin。 */
+
+/* ---------------- 引导选择弹窗 ---------------- */
+.app-modal.onb-choice {
+    width: min(600px, 100%);
+    padding: 34px 38px 26px;
+    overflow-x: hidden;
+    background-color: var(--bg-secondary);
+    background-image:
+        linear-gradient(180deg, rgba(255, 255, 255, .94) 0, rgba(255, 255, 255, .94) 58%, rgba(255, 255, 255, .8) 100%),
+        url("../tex/card-block.svg"),
+        url("../tex/card-field.svg");
+    background-size: 100% 100%, 104px 104px, 12px 12px;
+    background-repeat: no-repeat, repeat, repeat;
+    background-position: 0 0, left -1px bottom -1px, left bottom;
+}
+
+[data-theme="dark"] .app-modal.onb-choice {
+    background-image:
+        linear-gradient(180deg, rgba(30, 31, 34, .95) 0, rgba(30, 31, 34, .95) 58%, rgba(30, 31, 34, .82) 100%),
+        url("../tex/card-block-dark.svg"),
+        url("../tex/card-field-dark.svg");
+}
+
+.onb-choice > * {
+    position: relative;
+    z-index: 1;
+}
+
+.onb-choice .onb-choice-hollow {
+    position: absolute;
+    top: 36px;
+    right: 26px;
+    z-index: 0;
+    white-space: nowrap;
+    color: transparent;
+    font: 800 64px/1 var(--f-wide);
+    letter-spacing: -.06em;
+    -webkit-text-stroke: 1px var(--hollow-stroke, rgba(25, 25, 25, .06));
+    background: repeating-linear-gradient(-45deg, var(--hollow-stripe, rgba(25, 25, 25, .06)) 0 1px, transparent 1px 5px);
+    -webkit-background-clip: text;
+    background-clip: text;
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.onb-kicker {
+    display: block;
+    margin-bottom: 16px;
+    color: var(--ink-3);
+    font: 500 11px/1 var(--f-mono);
+    letter-spacing: .08em;
+}
+
+.onb-kicker b {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.app-modal.onb-choice h3 {
+    margin-bottom: 12px;
+    font-size: 22px;
+}
+
+.app-modal.onb-choice .onb-choice-lead {
+    margin: 0 0 22px;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.8;
+    white-space: normal;
+}
+
+/* 两个选项：上下排列的大按钮卡。主选项深底 + 斜纹 + 左侧黄色短条（同 .btn-primary 的语言），次选项浅底细框。 */
+.onb-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-gap: 12px;
+}
+
+.onb-option {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "no arrow"
+        "label arrow"
+        "desc arrow";
+    align-items: center;
+    width: 100%;
+    padding: 16px 20px 16px 26px;
+    overflow: hidden;
+    text-align: left;
+    border: 0;
+    border-radius: var(--r-card);
+    cursor: pointer;
+    font-family: var(--f-body);
+    transition: transform .22s var(--ease), box-shadow .22s var(--ease), background-color .2s;
+}
+
+.onb-option::before {
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    left: 8px;
+    width: 6px;
+    content: "";
+    transition: width .3s var(--ease);
+}
+
+.onb-option:hover {
+    transform: translateY(-2px);
+}
+
+.onb-option:hover::before {
+    width: 10px;
+}
+
+.onb-option:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--bg-secondary), 0 0 0 3px var(--ink-2);
+}
+
+.onb-option-no {
+    grid-area: no;
+    font: 500 10px/1 var(--f-mono);
+    letter-spacing: .14em;
+}
+
+.onb-option strong {
+    grid-area: label;
+    margin-top: 8px;
+    font: 800 16px/1.35 var(--f-body);
+    letter-spacing: .02em;
+}
+
+.onb-option small {
+    grid-area: desc;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.onb-option-arrow {
+    grid-area: arrow;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin-left: 16px;
+    border-radius: 50%;
+    transition: transform .25s var(--ease);
+}
+
+.onb-option-arrow svg,
+.onb-pill-arrow svg,
+.onb-send svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.onb-option:hover .onb-option-arrow {
+    transform: translateX(3px);
+}
+
+.onb-option.is-primary {
+    color: var(--btn-primary-ink, #eee);
+    background: var(--btn) url("../tex/btn-hatch.svg") right center / auto 100% no-repeat;
+}
+
+.onb-option.is-primary::before {
+    background: var(--signal);
+}
+
+.onb-option.is-primary .onb-option-no,
+.onb-option.is-primary small {
+    color: var(--btn-primary-ink, #eee);
+    opacity: .62;
+}
+
+/* 黄底圆钮上的箭头两种主题都用深色，保证对比度。 */
+.onb-option.is-primary .onb-option-arrow {
+    color: #191919;
+    background: var(--signal);
+}
+
+.onb-option.is-secondary {
+    color: var(--ink);
+    background: var(--paper-2) url("../tex/grain.svg");
+    box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.onb-option.is-secondary::before {
+    background: var(--rule-2);
+}
+
+.onb-option.is-secondary:hover {
+    box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+.onb-option.is-secondary .onb-option-no,
+.onb-option.is-secondary small {
+    color: var(--ink-3);
+}
+
+.onb-option.is-secondary .onb-option-arrow {
+    color: var(--ink-2);
+    box-shadow: inset 0 0 0 1px var(--rule-2);
+}
+
+.onb-choice-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+}
+
+/* 勾选项按内容宽度排一行：flex 项按小数字宽计算时，中文会被挤成两行，所以不收缩、不换行。 */
+.onb-check {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    color: var(--ink-2);
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.onb-check input {
+    width: 15px;
+    height: 15px;
+    margin: 0 8px 0 0;
+    accent-color: var(--btn);
+    cursor: pointer;
+}
+
+.onb-check small {
+    margin-left: 8px;
+    color: var(--ink-4);
+    font: 500 11px/1 var(--f-mono);
+}
+
+.onb-choice-hint {
+    color: var(--ink-4);
+    font: 500 11px/1.6 var(--f-mono);
+    letter-spacing: .04em;
+    white-space: nowrap;
+}
+
+/* 点「需要引导」：两个选项依次向下滑落，标题与说明淡出，随后由对话外壳接替弹窗。
+   位移会撑出滚动区：滑落期间弹窗不出滚动条。 */
+.app-modal.onb-choice.is-dropping {
+    overflow: hidden;
+}
+
+.onb-choice.is-dropping .onb-option {
+    transition: transform .42s var(--snap), opacity .32s ease;
+    transform: translateY(140px) rotate(-1.5deg);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.onb-choice.is-dropping .onb-option.is-secondary {
+    transition-delay: .06s;
+    transform: translateY(160px) rotate(1.5deg);
+}
+
+.onb-choice.is-dropping .onb-kicker,
+.onb-choice.is-dropping h3,
+.onb-choice.is-dropping .onb-choice-lead,
+.onb-choice.is-dropping .onb-choice-foot,
+.onb-choice.is-dropping .onb-choice-hollow {
+    transition: opacity .26s ease;
+    opacity: 0;
+}
+
+/* ---------------- 全屏对话层 ---------------- */
+/* 不是 .app-modal-backdrop：切页 / Esc 收起应用弹窗时不受影响；z-index 低于应用弹窗（1000）与 Toast（1100）。 */
+.onb-stage {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 990;
+    overflow: hidden;
+    background: rgba(25, 25, 25, .45);
+}
+
+html.onb-open .main-content {
+    overflow: hidden;
+}
+
+.onb-stage.is-fading {
+    animation: app-modal-fade 220ms ease-out;
+}
+
+/* 外壳默认铺满；铺开过渡时 JS 先把它放在选择弹窗的位置，再过渡到全屏。 */
+.onb-shell {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image: url("../tex/block-grid.svg"), url("../tex/grain.svg");
+    background-size: 48px 48px, auto;
+}
+
+/* 网格纹理没有暗色版本：暗色主题改用两层 1px 浅色渐变画同样的 48px 网格。 */
+[data-theme="dark"] .onb-shell {
+    background-image:
+        linear-gradient(rgba(232, 232, 230, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232, 232, 230, .035) 1px, transparent 1px);
+    background-size: 48px 48px, 48px 48px;
+}
+
+.onb-shell::before {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 3;
+    height: 2px;
+    content: "";
+    background: var(--tri);
+    -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 85%);
+}
+
+/* 接替弹窗的那一帧与弹窗同底色（白卡），铺开过程中再过渡到纸色。 */
+.onb-shell.is-morphing {
+    border-radius: var(--modal-radius);
+    background-color: var(--bg-secondary);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .22);
+}
+
+.onb-shell.is-expanding {
+    transition:
+        top .54s var(--snap),
+        left .54s var(--snap),
+        width .54s var(--snap),
+        height .54s var(--snap),
+        border-radius .54s var(--snap),
+        background-color .54s ease;
+    border-radius: 0;
+    background-color: var(--paper);
+}
+
+/* 铺开期间内容先不显示，落定后淡入。 */
+.onb-shell.is-morphing .onb-head,
+.onb-shell.is-morphing .onb-thread {
+    opacity: 0;
+}
+
+.onb-stage.is-ready .onb-head,
+.onb-stage.is-ready .onb-thread {
+    animation: onb-fade-in .42s var(--ease) both;
+}
+
+.onb-stage.is-ready .onb-thread {
+    animation-delay: .08s;
+}
+
+/* 收尾：对话页整体向下滑出镜头，遮罩淡出，露出欢迎页。 */
+.onb-stage.is-leaving {
+    background: transparent;
+    transition: background-color .5s ease .1s;
+    pointer-events: none;
+}
+
+.onb-stage.is-leaving .onb-shell {
+    transition: transform .64s var(--snap), opacity .5s ease .14s;
+    transform: translateY(105%);
+    opacity: 0;
+}
+
+@keyframes onb-fade-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* ---------------- 页头：助手名 + 三步进度 + 退出 ---------------- */
+.onb-head {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    height: 64px;
+    padding: 0 28px;
+    background: var(--topbar-bg, rgba(250, 250, 250, .94));
+    box-shadow: 0 1px 0 var(--rule);
+}
+
+/* 页头底边进度条：黄色细线，随步骤推进。 */
+.onb-head::after {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: var(--onb-progress, 0%);
+    height: 2px;
+    content: "";
+    background: var(--signal);
+    transition: width .6s var(--ease);
+}
+
+.onb-brand {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+}
+
+.onb-brand-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+}
+
+.onb-brand-copy {
+    margin-left: 12px;
+}
+
+.onb-brand-copy strong {
+    display: block;
+    color: var(--ink);
+    font: 800 15px/1.2 var(--f-body);
+}
+
+.onb-brand-copy small {
+    display: block;
+    margin-top: 4px;
+    color: var(--ink-3);
+    font: 500 10px/1 var(--f-mono);
+    letter-spacing: .1em;
+}
+
+.onb-steps {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    margin: 0 24px;
+    padding: 0;
+    list-style: none;
+}
+
+.onb-step {
+    display: inline-flex;
+    align-items: center;
+    color: var(--ink-4);
+    font: 600 12px/1 var(--f-body);
+    letter-spacing: .04em;
+    white-space: nowrap;
+    transition: color .3s;
+}
+
+.onb-step + .onb-step::before {
+    display: block;
+    width: 36px;
+    height: 1px;
+    margin: 0 14px;
+    content: "";
+    background: repeating-linear-gradient(90deg, var(--rule-2) 0 2px, transparent 2px 6px);
+}
+
+.onb-step b {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 20px;
+    margin-right: 8px;
+    color: var(--ink-3);
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px var(--rule);
+    font: 600 10px/1 var(--f-mono);
+    transition: color .3s, background-color .3s, box-shadow .3s;
+}
+
+.onb-step.is-current {
+    color: var(--ink);
+}
+
+.onb-step.is-current b {
+    color: var(--btn-primary-ink, #eee);
+    background: var(--btn);
+    box-shadow: inset 3px 0 0 var(--signal);
+}
+
+.onb-step.is-done {
+    color: var(--ink-2);
+}
+
+.onb-step.is-done b {
+    color: var(--ok);
+    box-shadow: inset 0 0 0 1px var(--ok);
+}
+
+.onb-exit {
+    flex: 0 0 auto;
+}
+
+/* ---------------- 消息流：没有底部输入框，交互全部在右侧气泡里 ---------------- */
+.onb-thread {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.onb-thread::-webkit-scrollbar {
+    width: 6px;
+}
+
+.onb-thread::-webkit-scrollbar-thumb {
+    background: var(--rule-2);
+    border-radius: 3px;
+}
+
+.onb-column {
+    width: min(820px, 100%);
+    margin: 0 auto;
+    padding: 40px 32px 96px;
+}
+
+.onb-row {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 22px;
+    animation: onb-row-in .42s var(--ease) both;
+}
+
+.onb-row.is-cont {
+    margin-top: 10px;
+}
+
+.onb-row.is-user {
+    justify-content: flex-end;
+}
+
+@keyframes onb-row-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* 用户侧可交互气泡从右下方弹出。 */
+.onb-row.is-user:not(.is-sent) {
+    animation-name: onb-pop-in;
+    animation-duration: .5s;
+}
+
+@keyframes onb-pop-in {
+    0% { opacity: 0; transform: translate(14px, 16px) scale(.94); }
+    70% { opacity: 1; transform: translate(0, -2px) scale(1.01); }
+    100% { opacity: 1; transform: none; }
+}
+
+.onb-row.is-sent {
+    animation: none;
+}
+
+/* 交互完成后气泡收成一条已发送消息：轻微回弹落定。 */
+.onb-row.is-sent .onb-bubble {
+    animation: onb-settle .3s var(--ease) both;
+}
+
+@keyframes onb-settle {
+    from { opacity: .4; transform: scale(.96); }
+    to { opacity: 1; transform: none; }
+}
+
+.onb-avatar {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    margin-right: 14px;
+    border-radius: 10px;
+    box-shadow: var(--shadow-card);
+}
+
+.onb-row.is-cont .onb-avatar {
+    visibility: hidden;
+    height: 0;
+}
+
+.onb-body {
+    min-width: 0;
+    max-width: calc(100% - 54px);
+}
+
+.onb-row.is-user .onb-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    max-width: 88%;
+}
+
+.onb-meta {
+    display: flex;
+    align-items: baseline;
+    margin-bottom: 6px;
+    color: var(--ink-4);
+    font: 500 10px/1 var(--f-mono);
+    letter-spacing: .1em;
+}
+
+.onb-meta b {
+    margin-right: 10px;
+    color: var(--ink-2);
+    font-weight: 600;
+}
+
+.onb-row.is-cont .onb-meta {
+    display: none;
+}
+
+/* 助手气泡：白卡 + 4px 圆角，左上角收成 2px 指向头像；左侧细竖线是三色段的竖版。 */
+.onb-bubble {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    padding: 13px 18px 13px 20px;
+    color: var(--ink);
+    border-radius: 2px var(--r-card) var(--r-card) var(--r-card);
+    background: var(--bg-secondary) url("../tex/grain.svg");
+    box-shadow: var(--shadow-card);
+    font: 400 15px/1.85 var(--f-body);
+    overflow-wrap: anywhere;
+}
+
+.onb-bubble::before {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 0;
+    width: 2px;
+    content: "";
+    background: linear-gradient(var(--magenta) 0 33%, var(--mint) 33% 66%, var(--signal) 66%);
+    opacity: .9;
+}
+
+.onb-text {
+    white-space: pre-wrap;
+}
+
+/* 流式输出时末尾的块状光标。 */
+.onb-bubble.is-streaming .onb-text::after {
+    display: inline-block;
+    width: 7px;
+    height: 15px;
+    margin-left: 3px;
+    vertical-align: -2px;
+    content: "";
+    background: var(--ink);
+    animation: onb-caret .9s steps(1) infinite;
+}
+
+@keyframes onb-caret {
+    50% { opacity: 0; }
+}
+
+.onb-code {
+    display: inline;
+    padding: 1px 6px;
+    color: var(--ink);
+    border-radius: 2px;
+    background: var(--paper-2);
+    box-shadow: inset 0 0 0 1px var(--paper-3);
+    font: 500 13px/1.6 var(--f-mono);
+    overflow-wrap: anywhere;
+}
+
+/* 正在输入：三个方点依次跳动。 */
+.onb-typing {
+    display: inline-flex;
+    align-items: center;
+    height: 27px;
+}
+
+.onb-typing i {
+    width: 6px;
+    height: 6px;
+    margin-right: 5px;
+    border-radius: 1px;
+    background: var(--ink-3);
+    animation: onb-dot 1s ease-in-out infinite;
+}
+
+.onb-typing i:nth-child(2) { animation-delay: .15s; }
+.onb-typing i:nth-child(3) { margin-right: 0; animation-delay: .3s; }
+
+@keyframes onb-dot {
+    0%, 60%, 100% { opacity: .35; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-4px); }
+}
+
+/* 助手消息下的外链：等宽小字 + 箭头，悬停出现黄色底线。 */
+.onb-link {
+    display: inline-flex;
+    align-items: center;
+    margin: 10px 14px 0 0;
+    padding-bottom: 2px;
+    color: var(--ink-2);
+    text-decoration: none;
+    border-bottom: 1px solid var(--rule-2);
+    font: 600 12px/1.4 var(--f-body);
+    letter-spacing: .02em;
+}
+
+.onb-link::after {
+    margin-left: 6px;
+    content: "↗";
+    font-family: var(--f-mono);
+}
+
+.onb-link:hover {
+    color: var(--ink);
+    border-bottom-color: var(--signal);
+    box-shadow: 0 1px 0 var(--signal);
+}
+
+/* ---------------- 用户侧：气泡按钮 / 已发送消息 ---------------- */
+.onb-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin: -10px 0 0 -10px;
+}
+
+.onb-actions > .onb-pill {
+    margin: 10px 0 0 10px;
+}
+
+/* 可点的气泡：深底 + 斜纹 + 黄色短条 + 箭头圆钮，右上角收成 2px 指向用户侧。 */
+.onb-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 10px 12px 10px 26px;
+    overflow: hidden;
+    color: var(--btn-primary-ink, #eee);
+    border: 0;
+    border-radius: var(--r-card) 2px var(--r-card) var(--r-card);
+    background: var(--btn) url("../tex/btn-hatch.svg") right center / auto 100% no-repeat;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .12);
+    cursor: pointer;
+    font: 700 15px/1.3 var(--f-body);
+    letter-spacing: .04em;
+    transition: transform .2s var(--ease), box-shadow .2s, background-color .2s;
+}
+
+.onb-pill::before {
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 9px;
+    width: 6px;
+    content: "";
+    background: var(--signal);
+    transition: width .3s var(--ease);
+}
+
+.onb-pill:hover {
+    color: var(--btn-primary-ink-hover, #fff);
+    background-color: var(--btn-hover, #2a2a2a);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .16);
+}
+
+.onb-pill:hover::before {
+    width: 10px;
+}
+
+.onb-pill:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--ink-2);
+}
+
+.onb-pill-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-left: 14px;
+    color: #191919;
+    border-radius: 50%;
+    background: var(--signal);
+    transition: transform .25s var(--ease);
+}
+
+.onb-pill:hover .onb-pill-arrow {
+    transform: translateX(3px);
+}
+
+/* 次要选项：浅底细框，无箭头。 */
+.onb-pill.is-ghost {
+    padding: 10px 18px;
+    color: var(--ink-2);
+    background: var(--bg-secondary) url("../tex/grain.svg");
+    box-shadow: inset 0 0 0 1px var(--rule-2);
+}
+
+.onb-pill.is-ghost::before {
+    content: none;
+}
+
+.onb-pill.is-ghost:hover {
+    color: var(--ink);
+    background-color: var(--bg-secondary);
+    box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+/* 已发送的用户消息：与可点气泡同色，去掉交互感。 */
+.onb-bubble.is-user-bubble {
+    padding: 11px 18px;
+    color: var(--btn-primary-ink, #eee);
+    border-radius: var(--r-card) 2px var(--r-card) var(--r-card);
+    background: var(--btn) url("../tex/btn-hatch.svg") right center / auto 100% no-repeat;
+    box-shadow: none;
+    font-weight: 600;
+    white-space: pre-wrap;
+}
+
+.onb-bubble.is-user-bubble::before {
+    top: 0;
+    bottom: 0;
+    left: auto;
+    right: 0;
+    width: 3px;
+    background: var(--signal);
+}
+
+/* ---------------- 用户侧输入气泡 ---------------- */
+/* 气泡所在的消息区宽度由内容决定：卡片用固定宽度 + max-width，避免百分比宽度循环依赖。 */
+.onb-compose {
+    width: 460px;
+    max-width: 100%;
+    padding: 16px 16px 14px;
+    text-align: left;
+    border-radius: var(--r-card) 2px var(--r-card) var(--r-card);
+    background: var(--bg-secondary) url("../tex/grain.svg");
+    box-shadow: var(--shadow-card), inset 3px 0 0 var(--signal);
+    animation: onb-pop-in .42s var(--ease) both;
+}
+
+.onb-compose-label {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--ink);
+    font: 700 13px/1.3 var(--f-body);
+    letter-spacing: .04em;
+}
+
+.onb-field {
+    display: flex;
+    align-items: stretch;
+}
+
+.onb-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 42px;
+    padding: 0 12px;
+    color: var(--ink);
+    border: 0;
+    border-radius: var(--r-btn);
+    background-color: var(--field-bg, #fff);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    font: 500 14px/1 var(--f-mono);
+    outline: none;
+    transition: box-shadow .18s;
+}
+
+.onb-input::placeholder {
+    color: var(--ink-4);
+}
+
+.onb-input:focus {
+    box-shadow: inset 0 0 0 1px var(--ink-2), inset 3px 0 0 var(--signal);
+}
+
+.onb-send {
+    display: inline-flex;
+    flex: 0 0 42px;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin-left: 8px;
+    color: var(--btn-primary-ink, #eee);
+    border: 0;
+    border-radius: var(--r-btn);
+    background: var(--btn);
+    cursor: pointer;
+    transition: background-color .2s, transform .1s;
+}
+
+.onb-send:hover {
+    background-color: var(--btn-hover, #2a2a2a);
+}
+
+.onb-send:active {
+    transform: translateY(1px);
+}
+
+.onb-send:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--bg-secondary), 0 0 0 3px var(--ink-2);
+}
+
+.onb-fill {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 10px;
+    padding: 3px 10px;
+    color: var(--ink-2);
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--rule-2);
+    cursor: pointer;
+    font: 600 11px/1.5 var(--f-body);
+    letter-spacing: .04em;
+}
+
+.onb-fill::before {
+    margin-right: 6px;
+    content: "+";
+    font-family: var(--f-mono);
+}
+
+.onb-fill:hover {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink-3), inset 3px 0 0 var(--signal);
+}
+
+.onb-compose-hint {
+    display: block;
+    margin-top: 10px;
+    color: var(--ink-3);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.onb-compose-error {
+    display: block;
+    color: var(--danger);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.onb-compose-error:not(:empty) {
+    margin-top: 8px;
+}
+
+.onb-field.is-shake {
+    animation: onb-shake .36s ease;
+}
+
+@keyframes onb-shake {
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(2px); }
+}
+
+/* ---------------- 模型选择 ---------------- */
+.onb-models {
+    width: 620px;
+    max-width: 100%;
+    padding: 14px 14px 12px;
+    text-align: left;
+    border-radius: var(--r-card) 2px var(--r-card) var(--r-card);
+    background: var(--bg-secondary) url("../tex/grain.svg");
+    box-shadow: var(--shadow-card);
+}
+
+.onb-model-filter {
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+.onb-model-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-height: 300px;
+    margin-top: -8px;
+    padding: 3px;
+    overflow-y: auto;
+}
+
+.onb-chip-wrap {
+    display: inline-flex;
+    align-items: stretch;
+    margin: 8px 0 0 8px;
+    border-radius: var(--r-btn);
+    transition: box-shadow .2s;
+}
+
+.onb-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 14px;
+    color: var(--ink-2);
+    border: 0;
+    border-radius: var(--r-btn);
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    cursor: pointer;
+    font: 500 13px/1.3 var(--f-mono);
+    transition: color .18s, background-color .18s, box-shadow .18s;
+}
+
+.onb-chip:hover {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+.onb-chip:focus,
+.onb-chip-confirm:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--bg-secondary), 0 0 0 3px var(--ink-2);
+}
+
+.onb-chip em {
+    margin-left: 8px;
+    padding: 2px 6px;
+    color: var(--ok);
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px currentColor;
+    font: normal 600 10px/1.2 var(--f-body);
+    letter-spacing: .06em;
+}
+
+/* 选中：芯片变深底，右侧接一段黄底「确认」，两段拼成一枚胶囊。 */
+.onb-chip-wrap.is-picked {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .14);
+    animation: onb-row-in .3s var(--ease) both;
+}
+
+.onb-chip-wrap.is-picked .onb-chip,
+.onb-chip-wrap.is-picked .onb-chip:hover {
+    color: var(--btn-primary-ink, #eee);
+    border-radius: var(--r-btn) 0 0 var(--r-btn);
+    background: var(--btn);
+    box-shadow: inset 3px 0 0 var(--signal);
+}
+
+.onb-chip-wrap.is-picked .onb-chip em {
+    color: inherit;
+    opacity: .8;
+}
+
+.onb-chip-confirm {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 6px 0 14px;
+    color: #191919;
+    border: 0;
+    border-radius: 0 var(--r-btn) var(--r-btn) 0;
+    background: var(--signal);
+    cursor: pointer;
+    font: 800 13px/1 var(--f-body);
+    letter-spacing: .08em;
+    animation: onb-confirm-in .32s var(--ease) both;
+}
+
+.onb-chip-confirm .onb-pill-arrow {
+    width: 24px;
+    height: 24px;
+    margin-left: 8px;
+    color: #fffa00;
+    background: #191919;
+}
+
+.onb-chip-confirm:hover .onb-pill-arrow {
+    transform: translateX(2px);
+}
+
+@keyframes onb-confirm-in {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: none; }
+}
+
+.onb-model-empty {
+    width: 100%;
+    margin: 8px 0 0 8px;
+    padding: 14px 0;
+    color: var(--ink-3);
+    text-align: center;
+    font-size: 13px;
+}
+
+.onb-model-foot {
+    margin-top: 12px;
+    padding-top: 10px;
+    color: var(--ink-3);
+    text-align: right;
+    border-top: 1px dashed var(--rule);
+    font: 500 11px/1.5 var(--f-mono);
+    letter-spacing: .02em;
+}
+
+/* ---------------- 扫码卡片：左二维码 + 右三条说明 ---------------- */
+.onb-qr {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    grid-gap: 22px;
+    width: 640px;
+    max-width: 100%;
+    margin-top: 10px;
+    padding: 18px;
+    border-radius: var(--r-card);
+    background: var(--bg-secondary) url("../tex/grain.svg");
+    box-shadow: var(--shadow-card);
+}
+
+.onb-qr-main {
+    text-align: center;
+}
+
+/* 二维码框：四角取景框 + 白底衬纸；二维码在暗色下也保持白底黑码，保证能扫。 */
+.onb-qr-frame {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin: 0 auto;
+    padding: 10px;
+    border-radius: 2px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.onb-qr-frame::before,
+.onb-qr-frame::after {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    content: "";
+    pointer-events: none;
+}
+
+.onb-qr-frame::before {
+    top: -4px;
+    left: -4px;
+    border-top: 2px solid var(--ink);
+    border-left: 2px solid var(--ink);
+}
+
+.onb-qr-frame::after {
+    right: -4px;
+    bottom: -4px;
+    border-right: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+}
+
+.onb-qr-img {
+    display: block;
+    width: 200px;
+    height: 200px;
+    transition: opacity .3s, -webkit-filter .3s, filter .3s;
+}
+
+.onb-qr-img:not([src]) {
+    visibility: hidden;
+}
+
+.onb-qr-ok {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+    color: #fff;
+    border-radius: 50%;
+    background: var(--ok);
+    font: 800 30px/1 var(--f-en);
+    opacity: 0;
+    transform: scale(.6);
+    transition: opacity .3s, transform .4s var(--ease);
+}
+
+.onb-qr.is-scanned .onb-qr-img {
+    opacity: .35;
+}
+
+.onb-qr.is-expired .onb-qr-img,
+.onb-qr.is-error .onb-qr-img {
+    opacity: .25;
+    -webkit-filter: grayscale(1);
+    filter: grayscale(1);
+}
+
+.onb-qr.is-confirmed .onb-qr-img {
+    opacity: .15;
+}
+
+.onb-qr.is-confirmed .onb-qr-ok {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.onb-qr-status {
+    min-height: 20px;
+    margin: 12px 0 0;
+    color: var(--ink-2);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.onb-qr.is-scanned .onb-qr-status {
+    color: var(--info);
+}
+
+.onb-qr.is-confirmed .onb-qr-status {
+    color: var(--ok);
+    font-weight: 700;
+}
+
+/* 登录成功后倒计时已停，不再显示剩余时间。 */
+.onb-qr.is-confirmed .onb-qr-countdown {
+    visibility: hidden;
+}
+
+.onb-qr.is-expired .onb-qr-status,
+.onb-qr.is-error .onb-qr-status {
+    color: var(--danger);
+}
+
+.onb-qr-countdown {
+    min-height: 16px;
+    margin: 4px 0 0;
+    color: var(--ink-3);
+    font: 500 11px/1.5 var(--f-mono);
+}
+
+.onb-qr-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 10px;
+}
+
+.onb-text-btn {
+    margin-left: 12px;
+    padding: 4px 2px;
+    color: var(--ink-3);
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font: 500 12px/1.4 var(--f-body);
+}
+
+.onb-text-btn:hover {
+    color: var(--ink);
+}
+
+.onb-text-btn:disabled,
+.onb-qr-actions .btn:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.onb-qr-facts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.onb-qr-facts li {
+    position: relative;
+    padding: 2px 0 12px 14px;
+}
+
+.onb-qr-facts li + li {
+    padding-top: 12px;
+    border-top: 1px dashed var(--rule);
+}
+
+.onb-qr-facts li::before {
+    position: absolute;
+    top: 6px;
+    left: 0;
+    width: 3px;
+    height: 14px;
+    content: "";
+    background: var(--rule-2);
+}
+
+.onb-qr-facts li + li::before {
+    top: 16px;
+}
+
+.onb-qr-facts li:nth-child(1)::before { background: var(--magenta); }
+.onb-qr-facts li:nth-child(2)::before { background: var(--mint); }
+.onb-qr-facts li:nth-child(3)::before { background: var(--signal); }
+
+.onb-fact-tag {
+    display: block;
+    color: var(--ink-4);
+    font: 500 10px/1 var(--f-mono);
+    letter-spacing: .14em;
+}
+
+.onb-qr-facts strong {
+    display: block;
+    margin-top: 6px;
+    color: var(--ink);
+    font: 800 14px/1.3 var(--f-body);
+}
+
+.onb-qr-facts p {
+    margin: 4px 0 0;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    line-height: 1.7;
+}
+
+/* ---------------- 状态行：居中等宽小字，模仿控制台 ---------------- */
+.onb-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 22px;
+    color: var(--ink-3);
+    font: 500 11px/1.4 var(--f-mono);
+    letter-spacing: .08em;
+    animation: onb-row-in .32s var(--ease) both;
+}
+
+.onb-status::before,
+.onb-status::after {
+    flex: 0 1 80px;
+    height: 1px;
+    content: "";
+    background: repeating-linear-gradient(90deg, var(--rule-2) 0 2px, transparent 2px 6px);
+}
+
+.onb-status::before { margin-right: 14px; }
+.onb-status::after { margin-left: 14px; }
+
+.onb-status-dot {
+    flex: 0 0 6px;
+    width: 6px;
+    height: 6px;
+    margin-right: 10px;
+    border-radius: 50%;
+    background: var(--ink-3);
+}
+
+.onb-status.is-busy .onb-status-dot {
+    background: var(--signal);
+    animation: onb-blink .8s ease-in-out infinite;
+}
+
+.onb-status.is-ok {
+    color: var(--ok);
+}
+
+.onb-status.is-ok .onb-status-dot {
+    background: var(--ok);
+}
+
+.onb-status.is-fail {
+    color: var(--danger);
+}
+
+.onb-status.is-fail .onb-status-dot {
+    background: var(--danger);
+}
+
+@keyframes onb-blink {
+    50% { opacity: .2; }
+}
+
+/* ---------------- 完成卡 ---------------- */
+.onb-summary {
+    width: 420px;
+    max-width: 100%;
+    margin: 10px 0 0;
+    padding: 4px 16px;
+    border-radius: var(--r-card);
+    background: var(--bg-secondary) url("../tex/grain.svg");
+    box-shadow: var(--shadow-card), inset 3px 0 0 var(--ok);
+}
+
+.onb-summary-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 10px 0;
+}
+
+.onb-summary-row + .onb-summary-row {
+    border-top: 1px dashed var(--rule);
+}
+
+.onb-summary dt {
+    flex: 0 0 auto;
+    color: var(--ink-3);
+    font: 500 11px/1.4 var(--f-mono);
+    letter-spacing: .06em;
+}
+
+.onb-summary dd {
+    min-width: 0;
+    margin: 0 0 0 16px;
+    color: var(--ink);
+    text-align: right;
+    overflow-wrap: anywhere;
+    font: 700 13px/1.4 var(--f-body);
+}
+
+.onb-summary-row.is-ok dd::before {
+    margin-right: 6px;
+    color: var(--ok);
+    content: "✓";
+}
+
+.onb-summary-row.is-warn dd {
+    color: var(--warn);
+}
+
+/* ---------------- 窄窗口 ---------------- */
+@media (max-width: 900px) {
+    .onb-steps .onb-step span {
+        display: none;
+    }
+
+    .onb-step + .onb-step::before {
+        width: 18px;
+        margin: 0 8px;
+    }
+
+    .onb-qr {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .app-modal.onb-choice {
+        padding: 28px 22px 22px;
+    }
+
+    .onb-choice .onb-choice-hollow,
+    .onb-brand-copy small {
+        display: none;
+    }
+
+    .onb-head {
+        padding: 0 16px;
+    }
+
+    .onb-column {
+        padding: 28px 16px 72px;
+    }
+
+    .onb-row.is-user .onb-body {
+        max-width: 100%;
+    }
+}
+
+/* ---------------- 减少动效：保留状态变化，去掉位移与逐字效果（逐字由 JS 判断） ---------------- */
+@media (prefers-reduced-motion: reduce) {
+    .onb-option,
+    .onb-pill,
+    .onb-shell.is-expanding,
+    .onb-stage.is-leaving .onb-shell,
+    .onb-choice.is-dropping .onb-option {
+        transition: none;
+    }
+
+    .onb-row,
+    .onb-row.is-sent .onb-bubble,
+    .onb-compose,
+    .onb-status,
+    .onb-chip-wrap.is-picked,
+    .onb-chip-confirm,
+    .onb-stage.is-ready .onb-head,
+    .onb-stage.is-ready .onb-thread,
+    .onb-typing i,
+    .onb-field.is-shake {
+        animation: none;
+    }
+}

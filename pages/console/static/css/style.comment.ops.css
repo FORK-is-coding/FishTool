@@ -1,4 +1,4 @@
-/* 评论预警中心样式：不使用 flex gap（避免触发 Chromium 83 flex-gap 兜底检查）。 */
+/* 评论预警中心样式：统一回 C+ 白卡体系（4px 圆角 + 轻阴影 + 左上短色条），不使用 flex gap。 */
 .co-controls {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(120px, max-content));
@@ -12,16 +12,16 @@
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 12px;
     margin: 12px 0;
-    padding: 14px;
-    border-radius: var(--r-card, 8px);
-    background: var(--paper, var(--bg-secondary));
-    border: 1px solid var(--border-color);
+    padding: 16px;
+    border-radius: var(--r-card);
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--paper-3);
 }
 
 .co-fields label {
     display: block;
     font-size: 13px;
-    color: var(--text-primary);
+    color: var(--ink);
 }
 
 .co-fields textarea,
@@ -31,23 +31,34 @@
 }
 
 .co-card {
-    padding: 14px 16px;
-    margin: 10px 0;
-    border-radius: var(--r-card, 8px);
+    position: relative;
+    padding: 18px 20px 16px;
+    margin: 12px 0;
+    border-radius: var(--r-card);
     background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-card);
+}
+
+.co-card::before {
+    position: absolute;
+    top: 0;
+    left: 20px;
+    width: 40px;
+    height: 3px;
+    content: "";
+    background: var(--btn);
 }
 
 .co-card h3 {
     margin: 0 0 6px;
     font-size: 15px;
-    color: var(--text-primary);
+    color: var(--ink);
 }
 
 .co-card p {
     margin: 4px 0;
     font-size: 13px;
-    color: var(--text-secondary);
+    color: var(--ink-2);
 }
 
 .co-card details {

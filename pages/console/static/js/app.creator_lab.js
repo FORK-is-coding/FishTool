@@ -267,16 +267,27 @@
                 return `<tr><td><strong>${escapeHtml(h.keyword)}</strong></td><td>${escapeHtml(GROUP_LABELS[h.group] || h.group)}</td><td>${list}</td></tr>`;
             }).join('')}</tbody></table>` : '<p class="cl-muted">当前热榜没有命中你的关键词。</p>');
 
-        const columns = (data.sources || []).filter(function (s) { return s.items && s.items.length; }).map(function (snap) {
+        const platformFilter = state.radarPlatform || 'all';
+        const allSources = (data.sources || []).filter(function (s) { return s.items && s.items.length; });
+        const visibleSources = platformFilter === 'all'
+            ? allSources
+            : allSources.filter(function (s) { return s.source === platformFilter; });
+        const filterChips = allSources.length > 1
+            ? `<div class="cl-board-filter">${[{ source: 'all', source_label: '全部平台' }].concat(allSources).map(function (s) {
+                const active = s.source === platformFilter;
+                return `<button type="button" class="btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}" data-cl-board-filter="${escapeHtml(s.source)}">${escapeHtml(s.source_label)}</button>`;
+            }).join('')}</div>`
+            : '';
+        const columns = visibleSources.map(function (snap) {
             const rows = (snap.items || []).slice(0, 30).map(function (item) {
-                return `<li><span class="cl-rank">${escapeHtml(String(item.rank))}</span>
+                return `<li><span class="cl-rank">${escapeHtml(String(item.rank).padStart(2, '0'))}</span>
                     <span class="cl-item-title">${extLink(item.url, item.title)}</span>
                     <span class="cl-hot">${escapeHtml(num(item.hot_value))}</span>
                     <button type="button" class="cl-link-btn" data-cl-brief-radar="${escapeHtml(snap.snapshot_id)}" data-cl-rank="${escapeHtml(String(item.rank))}" data-cl-title="${escapeHtml(item.title)}">出方案</button></li>`;
             }).join('');
             return `<section class="cl-board-col"><h4>${escapeHtml(snap.source_label)}<small>${escapeHtml(formatDate(snap.captured_at))}</small></h4><ol>${rows}</ol></section>`;
         }).join('');
-        setHtml('cl-radar-board', columns || '<p class="cl-muted">没有可展示的榜单。抓取失败的来源见上方状态。</p>');
+        setHtml('cl-radar-board', columns ? `${filterChips}<div class="cl-board-grid">${columns}</div>` : '<p class="cl-muted">没有可展示的榜单。抓取失败的来源见上方状态。</p>');
     }
 
     async function suggestAngles() {
@@ -669,6 +680,8 @@
         while (node && node !== page) {
             const tab = attr(node, 'data-cl-tab');
             if (tab) { switchTab(tab, { focus: true }); return; }
+            const boardFilter = attr(node, 'data-cl-board-filter');
+            if (boardFilter) { state.radarPlatform = boardFilter; renderRadar(); return; }
             const radarSnap = attr(node, 'data-cl-brief-radar');
             if (radarSnap) {
                 const title = attr(node, 'data-cl-title') || '';

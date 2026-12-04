@@ -98,21 +98,21 @@ async function fetchActivities() {
 // 渲染活动情报结果：分区账号与活动数量汇总，无数据时给出明确提示。
 function renderActivitiesResult(result, zone, zoneLabels) {
     const activities = (result.activities || []).slice(0, 20).map(act => `
-        <div style="padding: 15px; margin: 10px 0; background: white; border-radius: 8px; border-left: 3px solid var(--primary-color);">
+        <article class="hotspot-result-card">
             <h4>${escapeHtml(act.title)}</h4>
             <p>${escapeHtml(act.desc || '暂无描述')}</p>
-            <p style="color: var(--text-secondary); font-size: 12px;">
+            <p class="hotspot-result-meta">
                 状态: ${escapeHtml(act.status)} | 来源: ${escapeHtml(act.source)}${act.source_username ? ' | 账号: ' + escapeHtml(act.source_username) : ''} |
                 ${safeUrl(act.link) ? `<a href="${safeUrl(act.link)}" target="_blank" rel="noopener noreferrer">查看详情</a>` : '无链接'}
             </p>
-        </div>
+        </article>
     `).join('');
 
     // 展示分区与账号信息，无结果时给出明确提示
     const accountInfo = (result.zone_accounts || []).map(a => escapeHtml(a.name)).join('、') || '无';
     document.getElementById('activity-result').innerHTML = `
-        <p>分区：${escapeHtml(zoneLabels[result.zone] || result.zone)} | 官方活动: ${Number(result.official_count) || 0} 个 | UGC动态: ${Number(result.ugc_count) || 0} 条 | 跟踪账号: ${accountInfo}</p>
-        ${activities || '<p style="color: orange;">暂无活动数据（UGC动态可能受B站风控限制，可稍后重试或检查登录态）</p>'}
+        <p class="hotspot-result-summary">分区：${escapeHtml(zoneLabels[result.zone] || result.zone)} | 官方活动: ${Number(result.official_count) || 0} 个 | UGC动态: ${Number(result.ugc_count) || 0} 条 | 跟踪账号: ${accountInfo}</p>
+        ${activities || '<p class="monitor-warning">暂无活动数据（UGC动态可能受B站风控限制，可稍后重试或检查登录态）</p>'}
     `;
 }
 
@@ -153,13 +153,13 @@ function renderTopicsResult(result) {
         return;
     }
     const topics = (result.topics || []).map((topic, i) => `
-        <div style="padding: 15px; margin: 10px 0; background: white; border-radius: 8px;">
+        <article class="hotspot-result-card">
             <h4>${i + 1}. ${escapeHtml(topic.title)}</h4>
             <p>${escapeHtml(topic.description)}</p>
-            <p style="color: var(--text-secondary); font-size: 12px;">
+            <p class="hotspot-result-meta">
                 难度: ${escapeHtml(topic.difficulty)} | 关键词: ${escapeHtml((topic.keywords || []).join(', '))}
             </p>
-        </div>
+        </article>
     `).join('');
 
     // 显示**实际 generation_mode**（无 LLM 时同样出规则模板选题）；缺字段时按 used_llm 回退。
@@ -396,6 +396,7 @@ async function loadHotspotLifecycle() {
                     <h3>${escapeHtml(item.title || item.bvid)}</h3>
                     <span class="hotspot-stage-pill">${escapeHtml(item.stage)}</span>${hotspotTrendBadges(item)}
                     ${hotspotMetricBadges(item.owner_metrics)}
+                    <span class="hotspot-expand-cue" aria-hidden="true">趋势 ▾</span>
                 </div>
                 <p class="hotspot-lifecycle-meta">${escapeHtml(item.explain)}</p>
                 <p class="hotspot-lifecycle-meta">置信度 <span class="hotspot-confidence">${hotspotConfidenceText(item)}</span> · ${vm.rateLabel} ${vm.rateText}</p>
@@ -523,6 +524,7 @@ if (typeof document.addEventListener === 'function') {
 async function openHotspotVideoCard(bvid) {
     if (!bvid) return false;
     if (typeof navigateTo === 'function') navigateTo('hotspot');
+    if (typeof switchPageTab === 'function') switchPageTab('hotspot', 'signals');
     const grid = document.getElementById('hotspot-lifecycle-grid');
     if (!grid) return false;
     const findBox = () => grid.querySelector(`.hotspot-timeline-box[data-bvid="${String(bvid).replace(/"/g, '')}"]`);
@@ -611,7 +613,7 @@ function closeHotspotDrawer() {
 function jumpToAnalysis(mid) {
     closeHotspotDrawer();
     navigateTo('analysis');
-    const input = document.getElementById('analysis-uid-or-url');
+    const input = document.getElementById('analyze-uid') || document.getElementById('analysis-uid-or-url');
     if (input) input.value = String(mid);
 }
 
