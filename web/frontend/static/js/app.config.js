@@ -75,6 +75,12 @@ async function loadLLMConfig() {
         if (maxTokensInput && Number.isInteger(config.max_tokens)) {
             maxTokensInput.value = String(config.max_tokens);
         }
+        // 未保存过 API Key 时自动展开新手指引，已配置好时默认收起让核心配置居中聚焦。
+        const guideCollapse = document.getElementById('ai-guide-collapse');
+        if (guideCollapse) guideCollapse.open = !config.api_key_masked;
+        if (typeof setSideCapsuleDot === 'function') {
+            setSideCapsuleDot('cap-dot-llm', config.api_key_masked ? 'is-ok' : 'is-warn', config.api_key_masked ? `AI 模型：${config.model || '已配置'}` : 'AI 模型：未配置 Key');
+        }
         await loadLLMModels();
     } catch (error) {
         console.error('加载 AI 大模型配置失败:', error);
@@ -190,7 +196,8 @@ let logQueryKey = '';
 
 /** 获取当前日志筛选级别，默认展示四个用户可筛选级别。 */
 function getSelectedLogLevels() {
-    return [...document.querySelectorAll('.log-level-filters input:checked')]
+    return [...document.querySelectorAll('.log-level-filters input[type="checkbox"]:checked')]
+        .filter(input => input.id !== 'log-autoscroll' && input.value && input.value !== 'on')
         .map(input => input.value).join(',');
 }
 
@@ -217,7 +224,16 @@ function renderLogs() {
             </article>`).join('');
     }
     if (count) count.textContent = `${logRecords.length} 条`;
-    container.scrollTop = container.scrollHeight;
+    const autoScroll = document.getElementById('log-autoscroll');
+    if (!autoScroll || autoScroll.checked) container.scrollTop = container.scrollHeight;
+}
+
+/** 清空当前日志面板视图（不删除服务器日志文件）。 */
+function clearLogsView() {
+    logRecords = [];
+    renderLogs();
+    const status = document.getElementById('logs-status');
+    if (status) status.textContent = '已清空当前视图 · 等待新日志';
 }
 
 /** 拉取一次日志；reset=true 时重新建立文件偏移游标。 */

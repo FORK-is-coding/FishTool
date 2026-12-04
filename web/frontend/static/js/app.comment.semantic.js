@@ -266,7 +266,7 @@
     }
 
     function revealPanel() {
-        // 面板在评论页常驻（index.html 不再默认隐藏）；保留函数仅为语义清晰。
+        // 面板放在评论页「语义折叠」Tab 中；保留面板可见，采集单视频后若处于其他 Tab 也不强行打断。
         show('semantic-panel', true);
         // 选择 BV 后把输入框同步为当前值，便于用户确认/修改后重新加载。
         const input = el('semantic-bvid');

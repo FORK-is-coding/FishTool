@@ -33,6 +33,8 @@
 <link rel="stylesheet" href="/static/css/style.creator_lab.css?v=creator20261202-navcue20261202">
 <!-- 欢迎页启动公告弹窗的样式；不写 flex gap，放在 flex gap 兜底之前。 -->
 <link rel="stylesheet" href="/static/css/style.notice.css?v=notice20261101-dark20261115">
+<!-- 新手引导（选择弹窗 + 全屏对话式快速配置）样式；不写 flex gap，放在 flex gap 兜底之前。 -->
+<link rel="stylesheet" href="/static/css/style.onboarding.css?v=onboarding20261203">
 <link rel="stylesheet" href="/static/css/style.comment.ops.css?v=commentops20261202">
 <!-- 首次启动开场动画与欢迎页重播按钮的样式；不写 flex gap，放在 flex gap 兜底之前。 -->
 <link rel="stylesheet" href="/static/css/style.intro.css?v=ui20261101">
@@ -94,85 +96,92 @@
                     <span class="logo-version">v0.3.5测试版</span>
                 </div>
             </div>
-            <div class="nav-frame">
-                <nav class="nav-menu">
-                    <i class="nav-indicator" aria-hidden="true"></i>
-                    <a href="#welcome" class="nav-item active" data-page="welcome">
-                        <span class="icon"><svg><use href="#i-home"/></svg></span>
-                        <span class="nav-label">欢迎<b>00</b></span>
+                    <div class="nav-frame">
+                        <nav class="nav-menu">
+                            <i class="nav-indicator" aria-hidden="true"></i>
+                            <a href="#welcome" class="nav-item active" data-page="welcome">
+                                <span class="icon"><svg><use href="#i-home"/></svg></span>
+                                <span class="nav-label">欢迎<b>00</b></span>
+                            </a>
+                            <a href="#hotspot" class="nav-item" data-page="hotspot">
+                                <span class="icon"><svg><use href="#i-hot"/></svg></span>
+                                <span class="nav-label">热点发现<b>01</b></span>
+                            </a>
+                            <a href="#comment" class="nav-item" data-page="comment">
+                                <span class="icon"><svg><use href="#i-comment"/></svg></span>
+                                <span class="nav-label">评论监控<b>02</b></span>
+                            </a>
+                            <span class="nav-divider" aria-hidden="true"></span>
+                            <a href="#config" class="nav-item" data-page="config">
+                                <span class="icon"><svg><use href="#i-gear"/></svg></span>
+                                <span class="nav-label">配置<b>03</b></span>
+                            </a>
+                            <span class="nav-divider" aria-hidden="true"></span>
+                            <a href="#analysis" class="nav-item" data-page="analysis">
+                                <span class="icon"><svg><use href="#i-target"/></svg></span>
+                                <span class="nav-label">头部UP拆解<b>04</b></span>
+                            </a>
+                            <a href="#self-diagnosis" class="nav-item" data-page="self-diagnosis">
+                                <span class="icon"><svg><use href="#i-pulse"/></svg></span>
+                                <span class="nav-label">账号自诊<b>05</b></span>
+                            </a>
+                            <a href="#lottery" class="nav-item" data-page="lottery">
+                                <span class="icon"><svg><use href="#i-gift"/></svg></span>
+                                <span class="nav-label">抽奖工具<b>06</b></span>
+                            </a>
+                            <a href="#video-analysis" class="nav-item" data-page="video-analysis">
+                                <span class="icon"><svg><use href="#i-video"/></svg></span>
+                                <span class="nav-label">视频拆解<b>07</b></span>
+                            </a>
+                            <a href="#creator-lab" class="nav-item" data-page="creator-lab">
+                                <span class="icon"><svg><use href="#i-spark"/></svg></span>
+                                <span class="nav-label">创作工作台<b>08</b></span>
+                            </a>
+                            <span class="nav-divider" aria-hidden="true"></span>
+                            <a href="#logs" class="nav-item" data-page="logs">
+                                <span class="icon"><svg><use href="#i-log"/></svg></span>
+                                <span class="nav-label">日志<b>09</b></span>
+                            </a>
+                            <a href="#usage" class="nav-item" data-page="usage">
+                                <span class="icon"><svg><use href="#i-info"/></svg></span>
+                                <span class="nav-label">使用说明<b>10</b></span>
+                            </a>
+                        </nav>
+                        <svg class="nav-scroll-cue nav-scroll-cue-up" aria-hidden="true"><use href="#i-nav-scroll"/></svg>
+                        <svg class="nav-scroll-cue nav-scroll-cue-down" aria-hidden="true"><use href="#i-nav-scroll"/></svg>
+                    </div>
+                    <!-- 系统状态胶囊：联动 B站登录态 / AI大模型 / 常驻监控运行态。 -->
+                    <div class="side-capsule" title="系统状态：B站登录态 / 大模型配置 / 常驻监控">
+                        <span class="cap-item" title="B站登录态"><i id="cap-dot-auth" class="dot"></i></span>
+                        <span class="cap-item" title="AI大模型配置"><i id="cap-dot-llm" class="dot"></i></span>
+                        <span class="cap-item" title="评论常驻监控"><i id="cap-dot-monitor" class="dot"></i></span>
+                    </div>
+                    <!-- 侧栏主操作：直达评论监控页。 -->
+                    <a class="side-cta" href="#comment" onclick="navigateTo('comment'); return false;">
+                        <svg><use href="#i-mark"/></svg>
+                        <i class="cta-rule"></i>
+                        <span>开始<br>监控</span>
                     </a>
-                    <a href="#hotspot" class="nav-item" data-page="hotspot">
-                        <span class="icon"><svg><use href="#i-hot"/></svg></span>
-                        <span class="nav-label">热点发现<b>01</b></span>
-                    </a>
-                    <a href="#comment" class="nav-item" data-page="comment">
-                        <span class="icon"><svg><use href="#i-comment"/></svg></span>
-                        <span class="nav-label">评论监控<b>02</b></span>
-                    </a>
-                    <a href="#config" class="nav-item" data-page="config">
-                        <span class="icon"><svg><use href="#i-gear"/></svg></span>
-                        <span class="nav-label">配置<b>03</b></span>
-                    </a>
-                    <a href="#analysis" class="nav-item" data-page="analysis">
-                        <span class="icon"><svg><use href="#i-target"/></svg></span>
-                        <span class="nav-label">头部UP拆解<b>04</b></span>
-                    </a>
-                    <a href="#self-diagnosis" class="nav-item" data-page="self-diagnosis">
-                        <span class="icon"><svg><use href="#i-pulse"/></svg></span>
-                        <span class="nav-label">账号自诊<b>05</b></span>
-                    </a>
-                    <a href="#lottery" class="nav-item" data-page="lottery">
-                        <span class="icon"><svg><use href="#i-gift"/></svg></span>
-                        <span class="nav-label">抽奖工具<b>06</b></span>
-                    </a>
-                    <a href="#video-analysis" class="nav-item" data-page="video-analysis">
-                        <span class="icon"><svg><use href="#i-video"/></svg></span>
-                        <span class="nav-label">视频拆解<b>07</b></span>
-                    </a>
-                    <a href="#creator-lab" class="nav-item" data-page="creator-lab">
-                        <span class="icon"><svg><use href="#i-spark"/></svg></span>
-                        <span class="nav-label">创作工作台<b>08</b></span>
-                    </a>
-                    <a href="#logs" class="nav-item" data-page="logs">
-                        <span class="icon"><svg><use href="#i-log"/></svg></span>
-                        <span class="nav-label">日志<b>09</b></span>
-                    </a>
-                    <a href="#usage" class="nav-item" data-page="usage">
-                        <span class="icon"><svg><use href="#i-info"/></svg></span>
-                        <span class="nav-label">使用说明<b>10</b></span>
-                    </a>
-                </nav>
-                <svg class="nav-scroll-cue nav-scroll-cue-up" aria-hidden="true"><use href="#i-nav-scroll"/></svg>
-                <svg class="nav-scroll-cue nav-scroll-cue-down" aria-hidden="true"><use href="#i-nav-scroll"/></svg>
-            </div>
-            <!-- 系统状态胶囊：本 PR 只放三个静态灰点，暂不接入实时数据。 -->
-            <div class="side-capsule" aria-hidden="true">
-                <span class="cap-item"><i class="dot"></i></span>
-                <span class="cap-item"><i class="dot"></i></span>
-                <span class="cap-item"><i class="dot"></i></span>
-            </div>
-            <!-- 侧栏主操作：直达评论监控页。 -->
-            <a class="side-cta" href="#comment" onclick="navigateTo('comment'); return false;">
-                <svg><use href="#i-mark"/></svg>
-                <i class="cta-rule"></i>
-                <span>开始<br>监控</span>
-            </a>
-            <span class="side-ver">v0.3.5</span>
-        </aside>
+                    <span class="side-ver">v0.3.5</span>
+                </aside>
 
-        <!-- 主内容区：首个子元素是吸顶细条，面包屑 / 页码 / 时钟由 app.core.js 更新。 -->
-        <main class="main-content">
-            <header class="app-topbar">
-                <span class="tb-rec">[ <b>REC</b> ]</span>
-                <span class="tb-path">FISHTOOL // <b id="crumb-current">OVERVIEW</b></span>
-                <span class="tb-fill" aria-hidden="true"></span>
-                <span class="tb-page"><b id="tb-index">00</b> / 10</span>
-                <span class="tb-clock" id="topbar-clock">--:--:--</span>
-                <!-- 主题切换：右上角灯泡按钮，点击在浅色 / 暗色之间切换，选择持久化在 localStorage。 -->
-                <button type="button" class="tb-theme-toggle" id="theme-toggle-btn" aria-label="切换暗色模式" aria-pressed="false" title="切换暗色模式">
-                    <svg aria-hidden="true"><use href="#i-bulb"/></svg>
-                </button>
-            </header>
+                <!-- 主内容区：首个子元素是吸顶细条，面包屑 / 页码 / 时钟由 app.core.js 更新。 -->
+                <main class="main-content">
+                    <header class="app-topbar">
+                        <span class="tb-rec">[ <b>REC</b> ]</span>
+                        <span class="tb-path">FISHTOOL // <b id="crumb-current">OVERVIEW</b></span>
+                        <span class="tb-fill" aria-hidden="true"></span>
+                        <button type="button" class="tb-cmd-btn" id="cmd-palette-trigger" onclick="openCommandPalette()" title="快速跳转功能或检索 (Ctrl+K)">
+                            <span>CMD</span>
+                            <kbd>Ctrl+K</kbd>
+                        </button>
+                        <span class="tb-page"><b id="tb-index">00</b> / 10</span>
+                        <span class="tb-clock" id="topbar-clock">--:--:--</span>
+                        <!-- 主题切换：右上角灯泡按钮，点击在浅色 / 暗色之间切换，选择持久化在 localStorage。 -->
+                        <button type="button" class="tb-theme-toggle" id="theme-toggle-btn" aria-label="切换暗色模式" aria-pressed="false" title="切换暗色模式">
+                            <svg aria-hidden="true"><use href="#i-bulb"/></svg>
+                        </button>
+                    </header>
             <!-- 欢迎页：默认激活。主视觉（测绘环 + 空心大字 + 网点波形带）右侧承载 B站登录态，下接指标行、快速开始与「更多」。 -->
             <div id="welcome-page" class="page active">
                 <section class="hero">
@@ -226,19 +235,27 @@
 
                 <i class="tri-line" aria-hidden="true"></i>
 
-                <!-- 指标行：本 PR 只放占位「—」，不接入真实数据。 -->
+                <!-- 指标行：接入本地真实概览计数（点击直达对应模块），加载失败时保留兜底展示。 -->
                 <section class="stat-row" aria-label="运营指标">
-                    <div class="stat-cell"><em>01 / SIGNALS</em><strong>—</strong><span>热点信号</span></div>
-                    <div class="stat-cell"><em>02 / WATCHING</em><strong>—</strong><span>跟踪视频</span></div>
-                    <div class="stat-cell"><em>03 / COMMENTS</em><strong>—</strong><span>今日新增评论</span></div>
-                    <div class="stat-cell is-accent"><em>04 / TOKENS</em><strong>—</strong><span>K Token 用量</span></div>
+                    <button type="button" class="stat-cell stat-cell-btn" onclick="navigateTo('hotspot'); if(window.switchPageTab) switchPageTab('hotspot','signals');">
+                        <em>01 / SIGNALS</em><strong id="home-stat-signals">—</strong><span>热点信号 · 点击查看</span>
+                    </button>
+                    <button type="button" class="stat-cell stat-cell-btn" onclick="navigateTo('hotspot'); if(window.switchPageTab) switchPageTab('hotspot','signals'); document.getElementById('hotspot-watch-bvid')?.scrollIntoView({behavior:'smooth', block:'center'});">
+                        <em>02 / WATCHING</em><strong id="home-stat-watching">—</strong><span>跟踪视频 · 点击查看</span>
+                    </button>
+                    <button type="button" class="stat-cell stat-cell-btn" onclick="navigateTo('comment'); if(window.switchPageTab) switchPageTab('comment','alerts');">
+                        <em>03 / ALERTS</em><strong id="home-stat-alerts">—</strong><span>待处理预警 · 点击处理</span>
+                    </button>
+                    <button type="button" class="stat-cell stat-cell-btn is-accent" onclick="navigateTo('config')">
+                        <em>04 / TOKENS</em><strong id="home-stat-tokens">—</strong><span>今日 K Token · 点击配置</span>
+                    </button>
                 </section>
 
-                <!-- 快速开始：三个入口卡片引导新用户按顺序配置并体验核心能力。 -->
+                <!-- 快速开始：Bento 双层工作台启动台，上方 3 个核心起步动作 + 下方全模块直达矩阵。 -->
                 <section class="chapter quick-start">
                     <div class="chapter-head">
                         <span class="ch-tag">quick start</span>
-                        <h2>快速开始</h2>
+                        <h2>工作台启动台</h2>
                         <span class="ch-hollow" aria-hidden="true">START</span>
                     </div>
                     <div class="cards">
@@ -260,6 +277,28 @@
                             <p>实时监控视频评论和舆情预警</p>
                             <button class="btn btn-primary" onclick="navigateTo('comment')">开始监控</button>
                         </div>
+                    </div>
+                    <div class="launch-matrix" aria-label="全站能力直达">
+                        <button type="button" class="launch-tile" onclick="navigateTo('analysis')">
+                            <span class="launch-no">04</span>
+                            <div><strong>头部UP拆解</strong><span>竞品账号与内容策略</span></div>
+                        </button>
+                        <button type="button" class="launch-tile" onclick="navigateTo('self-diagnosis')">
+                            <span class="launch-no">05</span>
+                            <div><strong>账号自诊</strong><span>健康度雷达与同行排名</span></div>
+                        </button>
+                        <button type="button" class="launch-tile" onclick="navigateTo('lottery')">
+                            <span class="launch-no">06</span>
+                            <div><strong>抽奖工具</strong><span>真人筛选与伪人巡检</span></div>
+                        </button>
+                        <button type="button" class="launch-tile" onclick="navigateTo('video-analysis')">
+                            <span class="launch-no">07</span>
+                            <div><strong>视频拆解</strong><span>2fps分镜与复刻逻辑</span></div>
+                        </button>
+                        <button type="button" class="launch-tile" onclick="navigateTo('creator-lab')">
+                            <span class="launch-no">08</span>
+                            <div><strong>创作工作台</strong><span>热榜雷达与创作方案</span></div>
+                        </button>
                     </div>
                 </section>
 
@@ -294,7 +333,7 @@
                 </section>
             </div>
 
-            <!-- 热点发现页：Tag词云 + 活动情报 + AI选题助手三个独立功能区块。 -->
+            <!-- 热点发现页：按工作流分为「信号看板 / 单视频跟踪 / 发现与情报 / 事件与选题」四区，支持页内 Tab 切换。 -->
             <div id="hotspot-page" class="page">
                 <div class="page-head">
                     <span class="ph-no">01</span>
@@ -302,210 +341,224 @@
                     <span class="ph-hollow" aria-hidden="true">SIGNALS</span>
                     <p class="subtitle">追踪热点生命周期、单视频跟踪与聚合入口发现，为选题和事件研判提供依据。</p>
                 </div>
-                
-                <section class="section hotspot-lifecycle-section">
-                    <div class="hotspot-section-heading">
-                        <div>
-                            <p class="dashboard-eyebrow">LIFECYCLE SIGNALS</p>
-                            <h2>热点生命周期</h2>
-                        </div>
-                        <span id="hotspot-algorithm-version" class="hotspot-algorithm-badge">算法加载中</span>
-                    </div>
-                    <p class="hotspot-notice">采集采用活跃时段分段采样、评论热评 Top+增量；为保护账号不被风控，宁慢勿封。</p>
-                    <p class="hotspot-notice hotspot-notice-sub">首次使用仅有单日切片，阶段会显示“数据不足”属正常；连续使用几天后算法开始计算，建议持续数天以积累充足数据。</p>
-                    <div id="hotspot-lifecycle-grid" class="hotspot-lifecycle-grid"><p class="text-muted">数据积累中，连续采集几天后解锁阶段判断。</p></div>
-                    <!-- 算法口径开关：复用 .hotspot-progress-row；下拉框继承 .form-control 的主题样式，
-                         会话级记忆（sessionStorage，见 app.hotspot.js），不引入后端配置项。 -->
-                    <div class="hotspot-progress-row">
-                        <span>算法口径</span>
-                        <select id="hotspot-algorithm-select" class="form-control hotspot-collect-select" title="生命周期算法">
-                            <option value="lifecycle_v2" selected>lifecycle_v2（默认）</option>
-                            <option value="heuristic_v1">heuristic_v1（对照回放）</option>
-                        </select>
-                    </div>
-                    <div class="hotspot-progress-row">
-                        <span id="hotspot-collect-message">采集进度查询中</span>
-                        <progress id="hotspot-collect-progress" max="100" value="0"></progress>
-                        <select id="hotspot-tid-select" class="form-control hotspot-collect-select" title="采集分区">
-                            <option value="">加载全站分区...</option>
-                        </select>
-                        <select id="hotspot-limit-select" class="form-control hotspot-collect-select" title="采集数量">
-                            <option value="20" selected>20条</option>
-                            <option value="50">50条</option>
-                            <option value="100">100条</option>
-                            <option value="200">200条</option>
-                        </select>
-                        <select id="hotspot-min-view-select" class="form-control hotspot-collect-select" title="绘画区播放量下限">
-                            <option value="10000">下限1万</option>
-                            <option value="50000" selected>下限5万</option>
-                            <option value="100000">下限10万</option>
-                        </select>
-                        <button class="btn btn-primary" id="hotspot-collect-btn" onclick="triggerHotspotCollect()">立即采集</button>
-                    </div>
-                </section>
 
-                <!-- 单视频跟踪（watch）区块：列出跟踪池、三态过滤、手动加 watch / 停追。
-                     数据来自 /api/hotspot/watch；三态 state 由后端 classify_state 现算下发。 -->
-                <section class="section hotspot-watch-section">
-                    <div class="hotspot-section-heading">
-                        <div>
-                            <p class="dashboard-eyebrow">WATCH TARGETS</p>
-                            <h2>单视频跟踪</h2>
-                        </div>
-                        <button class="btn" type="button" onclick="loadHotspotWatch()">刷新</button>
-                    </div>
-                    <div class="form-group">
-                        <label for="hotspot-watch-state">状态筛选：</label>
-                        <select id="hotspot-watch-state" class="form-control" onchange="loadHotspotWatch()">
-                            <option value="" selected>全部</option>
-                            <option value="tracking">跟踪中</option>
-                            <option value="expired">已到期</option>
-                            <option value="released">已释放</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="hotspot-watch-bvid">新增跟踪：</label>
-                        <input id="hotspot-watch-bvid" class="form-control" type="text" placeholder="BV 号或视频链接，如 BV1xx411c7mD">
-                        <input id="hotspot-watch-interval" class="form-control" type="number" min="60" placeholder="采样间隔(秒，可选)">
-                        <button class="btn btn-primary" type="button" onclick="submitHotspotWatch()">加入跟踪</button>
-                    </div>
-                    <div id="hotspot-watch-collector-hint" class="hotspot-lifecycle-meta" role="status" aria-live="polite"><p>正在检查采集状态...</p></div>
-                    <div id="hotspot-watch-list"><p class="text-muted">加载中...</p></div>
-                </section>
+                <div class="page-tabs" role="tablist" aria-label="热点发现分区" data-tab-scope="hotspot">
+                    <button type="button" id="hotspot-tab-signals" class="is-active" role="tab" data-page-tab="signals" aria-selected="true" aria-controls="hotspot-panel-signals" tabindex="0">信号与跟踪</button>
+                    <button type="button" id="hotspot-tab-discovery" role="tab" data-page-tab="discovery" aria-selected="false" aria-controls="hotspot-panel-discovery" tabindex="-1">聚合发现与情报</button>
+                    <button type="button" id="hotspot-tab-events" role="tab" data-page-tab="events" aria-selected="false" aria-controls="hotspot-panel-events" tabindex="-1">事件与AI选题</button>
+                </div>
 
-                <!-- 聚合入口发现（discovery）区块：三入口条目 + 热搜词上屏。
-                     数据来自 /api/hotspot/discovery/latest（只读、零 HTTP）。
-                     sources 逐源透出（state=error 与 item_count=0 分开显示，不合并成单一 state），
-                     served_from_cache 上屏（新抓 / 上轮缓存），conflict=True 的多来源冲突显式标出。
-                     无快照显示占位「尚未跑过发现轮」，未知值显示空值不显示 0。
-                     低成本研究草案复用降级模板路径（不新增采集）。 -->
-                <section class="section hotspot-discovery-section">
-                    <div class="hotspot-section-heading">
-                        <div>
-                            <p class="dashboard-eyebrow">DISCOVERY SOURCES</p>
-                            <h2>聚合入口发现（首屏）</h2>
+                <div id="hotspot-panel-signals" class="page-tabpanel" role="tabpanel" aria-labelledby="hotspot-tab-signals" tabindex="0">
+                    <section class="section hotspot-lifecycle-section">
+                        <div class="hotspot-section-heading">
+                            <div>
+                                <p class="dashboard-eyebrow">LIFECYCLE SIGNALS</p>
+                                <h2>热点生命周期</h2>
+                            </div>
+                            <span id="hotspot-algorithm-version" class="hotspot-algorithm-badge">算法加载中</span>
                         </div>
-                        <button class="btn" type="button" onclick="loadHotspotDiscovery()">刷新</button>
+                        <div class="hotspot-toolbar-deck">
+                            <div class="hotspot-progress-row hotspot-toolbar-controls">
+                                <span>算法口径</span>
+                                <select id="hotspot-algorithm-select" class="form-control hotspot-collect-select" title="生命周期算法">
+                                    <option value="lifecycle_v2" selected>lifecycle_v2（默认）</option>
+                                    <option value="heuristic_v1">heuristic_v1（对照回放）</option>
+                                </select>
+                                <select id="hotspot-tid-select" class="form-control hotspot-collect-select" title="采集分区">
+                                    <option value="">加载全站分区...</option>
+                                </select>
+                                <select id="hotspot-limit-select" class="form-control hotspot-collect-select" title="采集数量">
+                                    <option value="20" selected>20条</option>
+                                    <option value="50">50条</option>
+                                    <option value="100">100条</option>
+                                    <option value="200">200条</option>
+                                </select>
+                                <select id="hotspot-min-view-select" class="form-control hotspot-collect-select" title="绘画区播放量下限">
+                                    <option value="10000">下限1万</option>
+                                    <option value="50000" selected>下限5万</option>
+                                    <option value="100000">下限10万</option>
+                                </select>
+                                <button class="btn btn-primary" id="hotspot-collect-btn" onclick="triggerHotspotCollect()">立即采集</button>
+                            </div>
+                            <div class="hotspot-progress-row hotspot-progress-meter">
+                                <span id="hotspot-collect-message">采集进度查询中</span>
+                                <progress id="hotspot-collect-progress" max="100" value="0"></progress>
+                            </div>
+                            <details class="compact-note">
+                                <summary>采集频率与冷启动说明（点击卡片标题可展开互动趋势）</summary>
+                                <p class="hotspot-notice">采集采用活跃时段分段采样、评论热评 Top+增量；为保护账号不被风控，宁慢勿封。</p>
+                                <p class="hotspot-notice hotspot-notice-sub">首次使用仅有单日切片，阶段会显示“数据不足”属正常；连续使用几天后算法开始计算，建议持续数天以积累充足数据。</p>
+                            </details>
+                        </div>
+                        <div id="hotspot-lifecycle-grid" class="hotspot-lifecycle-grid"><p class="text-muted">数据积累中，连续采集几天后解锁阶段判断。</p></div>
+                    </section>
+
+                    <!-- 单视频跟踪（watch）区块：紧随信号看板，便于看完信号直接加关注，也保持首屏可见。 -->
+                    <section class="section hotspot-watch-section">
+                        <div class="hotspot-section-heading">
+                            <div>
+                                <p class="dashboard-eyebrow">WATCH TARGETS</p>
+                                <h2>单视频跟踪</h2>
+                            </div>
+                            <button class="btn" type="button" onclick="loadHotspotWatch()">刷新</button>
+                        </div>
+                        <div class="hotspot-watch-controls">
+                            <div class="form-group">
+                                <label for="hotspot-watch-state">状态筛选：</label>
+                                <select id="hotspot-watch-state" class="form-control" onchange="loadHotspotWatch()">
+                                    <option value="" selected>全部</option>
+                                    <option value="tracking">跟踪中</option>
+                                    <option value="expired">已到期</option>
+                                    <option value="released">已释放</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="hotspot-watch-bvid">新增跟踪：</label>
+                                <input id="hotspot-watch-bvid" class="form-control" type="text" placeholder="BV 号或视频链接，如 BV1xx411c7mD">
+                                <input id="hotspot-watch-interval" class="form-control" type="number" min="60" placeholder="采样间隔(秒，可选)">
+                                <button class="btn btn-primary" type="button" onclick="submitHotspotWatch()">加入跟踪</button>
+                            </div>
+                        </div>
+                        <div id="hotspot-watch-collector-hint" class="hotspot-lifecycle-meta" role="status" aria-live="polite"><p>正在检查采集状态...</p></div>
+                        <div id="hotspot-watch-list" class="hotspot-watch-list-grid"><p class="text-muted">加载中...</p></div>
+                    </section>
+                </div>
+
+                <div id="hotspot-panel-discovery" class="page-tabpanel" role="tabpanel" aria-labelledby="hotspot-tab-discovery" tabindex="0" hidden>
+                    <!-- 聚合入口发现（discovery）区块：Bento 状态矩阵 + 候选/热搜双栏对照。 -->
+                    <section class="section hotspot-discovery-section">
+                        <div class="hotspot-section-heading">
+                            <div>
+                                <p class="dashboard-eyebrow">DISCOVERY SOURCES</p>
+                                <h2>聚合入口发现（首屏）</h2>
+                            </div>
+                            <button class="btn" type="button" onclick="loadHotspotDiscovery()">刷新</button>
+                        </div>
+                        <div id="hotspot-discovery-meta" class="hotspot-lifecycle-meta"></div>
+                        <div id="hotspot-discovery-sources"></div>
+                        <div class="hotspot-discovery-split">
+                            <div id="hotspot-discovery-videos"></div>
+                            <div id="hotspot-discovery-keywords"></div>
+                        </div>
+                        <div class="hotspot-draft-panel">
+                            <div class="form-group">
+                                <label for="hotspot-draft-direction">低成本研究草案（复用降级模板，不新增采集）：</label>
+                                <input id="hotspot-draft-direction" class="form-control" type="text" placeholder="创作方向（可空）">
+                                <input id="hotspot-draft-zone" class="form-control" type="text" placeholder="分区名（可空，仅作标签）">
+                                <input id="hotspot-draft-count" class="form-control" type="number" min="1" max="20" value="5" placeholder="条数">
+                                <button class="btn btn-primary" type="button" onclick="generateHotspotResearchDraft()">生成研究草案</button>
+                            </div>
+                            <div id="hotspot-draft-result" class="result-area"></div>
+                        </div>
+                    </section>
+
+                    <!-- Tag 词云与活动情报并排双栏（窄屏自动单列），消除纵向零散空白。 -->
+                    <div class="split hotspot-tools-split">
+                        <section class="section">
+                            <h2>分区热门Tag词云</h2>
+                            <div class="form-group">
+                                <label>选择分区：</label>
+                                <select id="zone-select" class="form-control">
+                                    <option value="">加载中...</option>
+                                </select>
+                                <button class="btn btn-primary" onclick="generateTagCloud()">生成词云</button>
+                            </div>
+                            <div id="tag-cloud-result" class="result-area"></div>
+                        </section>
+
+                        <section class="section">
+                            <h2>活动情报</h2>
+                            <div class="form-group">
+                                <label for="activity-zone">分区选择：</label>
+                                <select id="activity-zone" class="form-control">
+                                    <option value="all">全部</option>
+                                    <option value="game">游戏区（游戏官号激励计划）</option>
+                                    <option value="anime">动画区（番剧/动画官号）</option>
+                                    <option value="paint">绘画区（画师同人站等蓝标UGC）</option>
+                                </select>
+                                <button class="btn btn-primary" onclick="fetchActivities()">拉取最新活动</button>
+                            </div>
+                            <div id="activity-result" class="result-area"></div>
+                        </section>
                     </div>
-                    <div id="hotspot-discovery-meta" class="hotspot-lifecycle-meta"></div>
-                    <div id="hotspot-discovery-sources"></div>
-                    <div id="hotspot-discovery-videos"></div>
-                    <div id="hotspot-discovery-keywords"></div>
-                    <div class="form-group">
-                        <label for="hotspot-draft-direction">低成本研究草案（复用降级模板，不新增采集）：</label>
-                        <input id="hotspot-draft-direction" class="form-control" type="text" placeholder="创作方向（可空）">
-                        <input id="hotspot-draft-zone" class="form-control" type="text" placeholder="分区名（可空，仅作标签）">
-                        <input id="hotspot-draft-count" class="form-control" type="number" min="1" max="20" value="5" placeholder="条数">
-                        <button class="btn btn-primary" type="button" onclick="generateHotspotResearchDraft()">生成研究草案</button>
+                </div>
+
+                <div id="hotspot-panel-events" class="page-tabpanel" role="tabpanel" aria-labelledby="hotspot-tab-events" tabindex="0" hidden>
+                    <div class="split-workbench">
+                        <section class="section event-workbench" aria-labelledby="event-workbench-title">
+                            <h2 id="event-workbench-title">事件工作台</h2>
+                            <div class="form-group">
+                                <label>实体 + 具体事件锚点：</label>
+                                <input type="text" id="event-name" class="form-control" placeholder="例如：原神 5.2 版本前瞻">
+                            </div>
+                            <div class="form-group">
+                                <label>热门 Tag 建议（先加载，再点 Tag 建草稿）：</label>
+                                <div>
+                                    <button class="btn btn-sm" onclick="loadEventHotTags()">加载热门 Tag</button>
+                                </div>
+                                <div id="event-hot-tags" class="event-hot-tags"></div>
+                            </div>
+                            <fieldset class="event-attribution">
+                                <legend>归属方式（§15.1-2）</legend>
+                                <label><input type="radio" name="event-auto-membership" value="review" checked
+                                              onchange="setEventAutoMembership('review')"> 手动确认（review）</label>
+                                <label><input type="radio" name="event-auto-membership" value="strict_auto"
+                                              onchange="setEventAutoMembership('strict_auto')"> strict-auto（高精度自动接受）</label>
+                                <div id="event-attribution-preview" class="event-attribution-preview"></div>
+                            </fieldset>
+                            <div class="form-group">
+                                <label>创作方向（事件选题）：</label>
+                                <input type="text" id="event-topic-direction" class="form-control" placeholder="例如：差异化实测与避坑">
+                            </div>
+                            <details class="event-brief">
+                                <summary>CreatorBrief · 可用素材 · 制作时间</summary>
+                                <div class="event-brief-grid">
+                                    <label>制作(h)<input type="number" id="event-brief-production" class="form-control" value="2" min="0" step="0.5"></label>
+                                    <label>复核(h)<input type="number" id="event-brief-review" class="form-control" value="1" min="0" step="0.5"></label>
+                                    <label>发布缓冲(h)<input type="number" id="event-brief-buffer" class="form-control" value="0" min="0" step="0.5"></label>
+                                    <label>最大试验(h)<input type="number" id="event-brief-experiment" class="form-control" value="4" min="0" step="0.5"></label>
+                                    <label>可用素材(逗号)<input type="text" id="event-brief-assets" class="form-control" placeholder="screen_record,voiceover"></label>
+                                    <label>支持形式(逗号)<input type="text" id="event-brief-formats" class="form-control" placeholder="video"></label>
+                                    <label>允许实体(逗号)<input type="text" id="event-brief-entities" class="form-control" placeholder="原神"></label>
+                                </div>
+                            </details>
+                            <div class="event-action-row">
+                                <button class="btn" onclick="createEventDraft()">新建事件</button>
+                                <button class="btn" onclick="previewEventMembers()">预览归属示例</button>
+                                <button class="btn" onclick="discoverAndObserveEvent()">发现并观察</button>
+                                <button class="btn" onclick="assessEventDaily()">评估（当日窗口）</button>
+                                <button class="btn" onclick="createOpportunityForEvent()">生成机会列表</button>
+                            </div>
+                            <div id="event-workbench-result" class="result-area"></div>
+                            <div id="event-opportunity-result" class="result-area"></div>
+                        </section>
+
+                        <!-- 选题助手：与事件工作台左右分栏对照，不再埋在页面最底端。 -->
+                        <aside class="workbench-side">
+                            <section class="section">
+                                <h2>AI选题助手</h2>
+                                <div class="form-group">
+                                    <label>创作方向：</label>
+                                    <input type="text" id="topic-direction" class="form-control" placeholder="例如：游戏解说、美食测评">
+                                </div>
+                                <div class="form-group">
+                                    <label>目标分区：</label>
+                                    <select id="topic-zone" class="form-control"></select>
+                                </div>
+                                <div class="form-group">
+                                    <label>生成数量：</label>
+                                    <input type="number" id="topic-count" class="form-control" value="5" min="1" max="20">
+                                </div>
+                                <button class="btn btn-primary" onclick="generateTopics()">生成选题</button>
+                                <div id="topic-result" class="result-area"></div>
+                            </section>
+                        </aside>
                     </div>
-                    <div id="hotspot-draft-result" class="result-area"></div>
-                </section>
+                </div>
 
                 <!-- 账号关联抽屉：遮罩 + 抽屉本体，内容由 app.hotspot.js 动态渲染 -->
                 <div id="hotspot-drawer-mask" class="hotspot-drawer-mask" onclick="closeHotspotDrawer()"></div>
                 <aside id="hotspot-drawer" class="hotspot-drawer" aria-label="账号关联抽屉"></aside>
-
-                <!-- 分区热门Tag词云：按分区拉取热门视频并统计高频Tag，生成词云结果。
-                    与活动情报/AI选题助手同级的完整卡片，间距沿用 .section 的 margin-bottom(30px)。 -->
-                <section class="section">
-                    <h2>分区热门Tag词云</h2>
-                    <div class="form-group">
-                        <label>选择分区：</label>
-                        <select id="zone-select" class="form-control">
-                            <option value="">加载中...</option>
-                        </select>
-                        <button class="btn btn-primary" onclick="generateTagCloud()">生成词云</button>
-                    </div>
-                    <div id="tag-cloud-result" class="result-area"></div>
-                </section>
-
-                <!-- 活动情报：拉取各分区官方活动与激励计划，实时追踪运营机会。 -->
-                <section class="section">
-                    <h2>活动情报</h2>
-                    <div class="form-group">
-                        <label for="activity-zone">分区选择：</label>
-                        <select id="activity-zone" class="form-control">
-                            <option value="all">全部</option>
-                            <option value="game">游戏区（游戏官号激励计划）</option>
-                            <option value="anime">动画区（番剧/动画官号）</option>
-                            <option value="paint">绘画区（画师同人站等蓝标UGC）</option>
-                        </select>
-                    </div>
-                    <button class="btn btn-primary" onclick="fetchActivities()">拉取最新活动</button>
-                    <div id="activity-result" class="result-area"></div>
-                </section>
-
-                <!-- 选题助手：基于真实热点数据调用 AI 生成创作方向建议。 -->
-                <section class="section">
-                    <h2>AI选题助手</h2>
-                    <div class="form-group">
-                        <label>创作方向：</label>
-                        <input type="text" id="topic-direction" class="form-control" placeholder="例如：游戏解说、美食测评">
-                    </div>
-                    <div class="form-group">
-                        <label>目标分区：</label>
-                        <select id="topic-zone" class="form-control"></select>
-                    </div>
-                    <div class="form-group">
-                        <label>生成数量：</label>
-                        <input type="number" id="topic-count" class="form-control" value="5" min="1" max="20">
-                    </div>
-                    <button class="btn btn-primary" onclick="generateTopics()">生成选题</button>
-                    <div id="topic-result" class="result-area"></div>
-                </section>
-
-                <!-- 第三批 h：事件工作台完整版（§15.1 六条）。
-                     实体+锚点或热门 Tag 建草稿；示例命中/冲突/排除 + 手动或 strict-auto；
-                     一次点击“发现并观察”显示预算/候选/待确认/采样名额；双通道卡片；
-                     覆盖不足显示缺的窗口与预计下次数据到达；数值可展开到来源 BVID 与窗口；
-                     不依赖颜色唯一表达；不自动发布。 -->
-                <section class="section event-workbench" aria-labelledby="event-workbench-title">
-                    <h2 id="event-workbench-title">事件工作台</h2>
-                    <div class="form-group">
-                        <label>实体 + 具体事件锚点：</label>
-                        <input type="text" id="event-name" class="form-control" placeholder="例如：原神 5.2 版本前瞻">
-                    </div>
-                    <div class="form-group">
-                        <label>热门 Tag 建议（先加载，再点 Tag 建草稿）：</label>
-                        <div>
-                            <button class="btn btn-sm" onclick="loadEventHotTags()">加载热门 Tag</button>
-                        </div>
-                        <div id="event-hot-tags" class="event-hot-tags"></div>
-                    </div>
-                    <fieldset class="event-attribution">
-                        <legend>归属方式（§15.1-2）</legend>
-                        <label><input type="radio" name="event-auto-membership" value="review" checked
-                                      onchange="setEventAutoMembership('review')"> 手动确认（review）</label>
-                        <label><input type="radio" name="event-auto-membership" value="strict_auto"
-                                      onchange="setEventAutoMembership('strict_auto')"> strict-auto（高精度自动接受）</label>
-                        <div id="event-attribution-preview" class="event-attribution-preview"></div>
-                    </fieldset>
-                    <div class="form-group">
-                        <label>创作方向（事件选题）：</label>
-                        <input type="text" id="event-topic-direction" class="form-control" placeholder="例如：差异化实测与避坑">
-                    </div>
-                    <details class="event-brief">
-                        <summary>CreatorBrief · 可用素材 · 制作时间</summary>
-                        <div class="event-brief-grid">
-                            <label>制作(h)<input type="number" id="event-brief-production" class="form-control" value="2" min="0" step="0.5"></label>
-                            <label>复核(h)<input type="number" id="event-brief-review" class="form-control" value="1" min="0" step="0.5"></label>
-                            <label>发布缓冲(h)<input type="number" id="event-brief-buffer" class="form-control" value="0" min="0" step="0.5"></label>
-                            <label>最大试验(h)<input type="number" id="event-brief-experiment" class="form-control" value="4" min="0" step="0.5"></label>
-                            <label>可用素材(逗号)<input type="text" id="event-brief-assets" class="form-control" placeholder="screen_record,voiceover"></label>
-                            <label>支持形式(逗号)<input type="text" id="event-brief-formats" class="form-control" placeholder="video"></label>
-                            <label>允许实体(逗号)<input type="text" id="event-brief-entities" class="form-control" placeholder="原神"></label>
-                        </div>
-                    </details>
-                    <div class="event-action-row">
-                        <button class="btn" onclick="createEventDraft()">新建事件</button>
-                        <button class="btn" onclick="previewEventMembers()">预览归属示例</button>
-                        <button class="btn" onclick="discoverAndObserveEvent()">发现并观察</button>
-                        <button class="btn" onclick="assessEventDaily()">评估（当日窗口）</button>
-                        <button class="btn" onclick="createOpportunityForEvent()">生成机会列表</button>
-                    </div>
-                    <div id="event-workbench-result" class="result-area"></div>
-                    <div id="event-opportunity-result" class="result-area"></div>
-                </section>
             </div>
 
             <!-- 评论监控页：常驻监控卡片 + 单次监控表单 + 可视化大屏 + 预警记录。 -->
@@ -545,170 +598,183 @@
                     </div>
                 </section>
 
-                <!-- 普采评论监控：支持按单个 BV 或按 UP 主 UID 串行采集账号投稿。 -->
-                <section class="section">
-                    <!-- 三列分别填写 BV、UID 和账号采集视频数量；BV 路径不会读取数量输入。 -->
-                    <div class="monitor-target-grid">
-                        <div class="form-group">
-                            <label for="monitor-bvid">视频BV号：</label>
-                            <input type="text" id="monitor-bvid" class="form-control" placeholder="BV1xx411c7XZ 或视频链接" autocomplete="off">
-                        </div>
-                        <div class="form-group">
-                            <label for="monitor-uid">UP主UID：</label>
-                            <input type="text" id="monitor-uid" class="form-control" placeholder="例如：12345678" inputmode="numeric" autocomplete="off">
-                        </div>
-                        <div class="form-group">
-                            <label for="monitor-video-limit">视频数量：</label>
-                            <input type="number" id="monitor-video-limit" class="form-control" value="10" min="1" max="50" step="1" inputmode="numeric" aria-describedby="monitor-video-limit-help">
-                            <small id="monitor-video-limit-help">UID采集范围：1-50，默认10</small>
-                        </div>
-                    </div>
-                    <!-- 采集策略下拉栏：快速(默认100条) / 全面(全量采集) -->
-                    <div class="form-group monitor-option-row">
-                        <label for="monitor-strategy">采集策略：</label>
-                        <select id="monitor-strategy" class="form-control monitor-strategy-select">
-                            <option value="normal" selected>快速（默认，100条采集）</option>
-                            <option value="full">全面（全量采集）</option>
-                        </select>
-                        <span class="monitor-option-note">全面模式评论较多时耗时较长，可查看采集进度</span>
-                    </div>
-                    <!-- 去重和情感开关继续服务原有 BV 采集路径，保持既有功能不变。 -->
-                    <div class="form-group monitor-option-row">
-                        <label>
-                            <input type="checkbox" id="enable-dedup" checked>
-                            启用去重
-                        </label>
-                        <label>
-                            <input type="checkbox" id="enable-sentiment" checked>
-                            启用情感分析
-                        </label>
-                    </div>
-                    <!-- 提交按钮在请求期间由 JS 禁用并显示当前采集目标，避免重复提交。 -->
-                    <button id="monitor-submit-button" class="btn btn-primary" type="button" onclick="monitorVideo()">开始监控</button>
-                    <div id="monitor-result" class="result-area"></div>
-                    <!-- 评论可视化大屏：固定尺寸容器保证 ECharts 在离线环境稳定初始化。 -->
-                    <section id="monitor-visualization" class="comment-dashboard" aria-live="polite">
-                        <header class="dashboard-header">
-                            <div>
-                                <p class="dashboard-eyebrow">COMMENT INTELLIGENCE</p>
-                                <h3>评论舆情可视化</h3>
+                <div class="page-tabs" role="tablist" aria-label="评论监控功能区" data-tab-scope="comment">
+                    <button type="button" id="comment-tab-dashboard" class="is-active" role="tab" data-page-tab="dashboard" aria-selected="true" aria-controls="comment-panel-dashboard" tabindex="0">采集与大屏</button>
+                    <button type="button" id="comment-tab-search" role="tab" data-page-tab="search" aria-selected="false" aria-controls="comment-panel-search" tabindex="-1">关键词检索</button>
+                    <button type="button" id="comment-tab-semantic" role="tab" data-page-tab="semantic" aria-selected="false" aria-controls="comment-panel-semantic" tabindex="-1">语义折叠（实验）</button>
+                    <button type="button" id="comment-tab-alerts" role="tab" data-page-tab="alerts" aria-selected="false" aria-controls="comment-panel-alerts" tabindex="-1">预警中心 <span id="comment-alerts-tab-badge" class="tab-count-badge" hidden>0</span></button>
+                </div>
+
+                <div id="comment-panel-dashboard" class="page-tabpanel" role="tabpanel" aria-labelledby="comment-tab-dashboard" tabindex="0">
+                    <!-- 普采评论监控：支持按单个 BV 或按 UP 主 UID 串行采集账号投稿。 -->
+                    <section class="section">
+                        <!-- 三列分别填写 BV、UID 和账号采集视频数量；BV 路径不会读取数量输入。 -->
+                        <div class="monitor-target-grid">
+                            <div class="form-group">
+                                <label for="monitor-bvid">视频BV号：</label>
+                                <input type="text" id="monitor-bvid" class="form-control" placeholder="BV1xx411c7XZ 或视频链接" autocomplete="off">
                             </div>
-                            <span id="dashboard-data-status" class="dashboard-status">等待数据</span>
-                        </header>
-
-                        <div class="dashboard-metrics" aria-label="评论核心指标">
-                            <div class="metric-item"><span>原始评论</span><strong id="metric-before">0</strong></div>
-                            <div class="metric-item"><span>清洗后</span><strong id="metric-after">0</strong></div>
-                            <div class="metric-item"><span>去重数量</span><strong id="metric-removed">0</strong></div>
-                            <div class="metric-item"><span>高声量条目</span><strong id="metric-voice">0</strong></div>
+                            <div class="form-group">
+                                <label for="monitor-uid">UP主UID：</label>
+                                <input type="text" id="monitor-uid" class="form-control" placeholder="例如：12345678" inputmode="numeric" autocomplete="off">
+                            </div>
+                            <div class="form-group" id="monitor-video-limit-group">
+                                <label for="monitor-video-limit">视频数量：</label>
+                                <input type="number" id="monitor-video-limit" class="form-control" value="10" min="1" max="50" step="1" inputmode="numeric" aria-describedby="monitor-video-limit-help">
+                                <small id="monitor-video-limit-help">UID采集范围：1-50，默认10（仅填 UID 时生效）</small>
+                            </div>
                         </div>
-
-                        <div class="dashboard-chart-grid">
-                            <section class="chart-panel" aria-label="情感分布图表">
-                                <div class="panel-title">情感分布</div>
-                                <div id="sentiment-chart" class="dashboard-chart"></div>
-                                <div id="sentiment-empty" class="chart-empty">暂无情感数据</div>
-                            </section>
-                            <section class="chart-panel" aria-label="评论趋势图表">
-                                <div class="panel-title">评论日期趋势</div>
-                                <div id="trend-chart" class="dashboard-chart"></div>
-                                <div id="trend-empty" class="chart-empty">暂无趋势数据</div>
-                            </section>
-                            <section class="chart-panel chart-panel-wide" aria-label="清洗原因图表">
-                                <div class="panel-title">去重与清洗构成</div>
-                                <div id="dedup-chart" class="dashboard-chart dashboard-chart-short"></div>
-                                <div id="dedup-empty" class="chart-empty">暂无去重数据，当前评论均为唯一内容</div>
-                            </section>
+                        <!-- 采集策略下拉栏：快速(默认100条) / 全面(全量采集) -->
+                        <div class="form-group monitor-option-row">
+                            <label for="monitor-strategy">采集策略：</label>
+                            <select id="monitor-strategy" class="form-control monitor-strategy-select">
+                                <option value="normal" selected>快速（默认，100条采集）</option>
+                                <option value="full">全面（全量采集）</option>
+                            </select>
+                            <span class="monitor-option-note">全面模式评论较多时耗时较长，可查看采集进度</span>
                         </div>
-
-                        <!-- 独立 Top10 模块，不再把高声量细则堆成普通文本。 -->
-                        <section class="voice-module">
-                            <div class="voice-module-header">
+                        <!-- 去重和情感开关继续服务原有 BV 采集路径，保持既有功能不变。 -->
+                        <div class="form-group monitor-option-row" id="monitor-bv-options-row">
+                            <label>
+                                <input type="checkbox" id="enable-dedup" checked>
+                                启用去重
+                            </label>
+                            <label>
+                                <input type="checkbox" id="enable-sentiment" checked>
+                                启用情感分析
+                            </label>
+                        </div>
+                        <!-- 提交按钮在请求期间由 JS 禁用并显示当前采集目标，避免重复提交。 -->
+                        <button id="monitor-submit-button" class="btn btn-primary" type="button" onclick="monitorVideo()">开始监控</button>
+                        <div id="monitor-result" class="result-area"></div>
+                        <!-- 评论可视化大屏：固定尺寸容器保证 ECharts 在离线环境稳定初始化。 -->
+                        <section id="monitor-visualization" class="comment-dashboard" aria-live="polite">
+                            <header class="dashboard-header">
                                 <div>
-                                    <p class="dashboard-eyebrow">VOICE RANKING</p>
-                                    <h3>前十高声量具体评论</h3>
+                                    <p class="dashboard-eyebrow">COMMENT INTELLIGENCE</p>
+                                    <h3>评论舆情可视化</h3>
                                 </div>
-                                <span class="voice-rule">声量分 = 点赞 + 聚合权重</span>
+                                <span id="dashboard-data-status" class="dashboard-status">等待数据</span>
+                            </header>
+
+                            <div class="dashboard-metrics" aria-label="评论核心指标">
+                                <div class="metric-item"><span>原始评论</span><strong id="metric-before">0</strong></div>
+                                <div class="metric-item"><span>清洗后</span><strong id="metric-after">0</strong></div>
+                                <div class="metric-item"><span>去重数量</span><strong id="metric-removed">0</strong></div>
+                                <div class="metric-item"><span>高声量条目</span><strong id="metric-voice">0</strong></div>
                             </div>
-                            <div id="monitor-top10" class="voice-list"></div>
+
+                            <div class="dashboard-chart-grid">
+                                <section class="chart-panel" aria-label="情感分布图表">
+                                    <div class="panel-title">情感分布</div>
+                                    <div id="sentiment-chart" class="dashboard-chart"></div>
+                                    <div id="sentiment-empty" class="chart-empty">暂无情感数据</div>
+                                </section>
+                                <section class="chart-panel" aria-label="评论趋势图表">
+                                    <div class="panel-title">评论日期趋势</div>
+                                    <div id="trend-chart" class="dashboard-chart"></div>
+                                    <div id="trend-empty" class="chart-empty">暂无趋势数据</div>
+                                </section>
+                                <section class="chart-panel chart-panel-wide" aria-label="清洗原因图表">
+                                    <div class="panel-title">去重与清洗构成</div>
+                                    <div id="dedup-chart" class="dashboard-chart dashboard-chart-short"></div>
+                                    <div id="dedup-empty" class="chart-empty">暂无去重数据，当前评论均为唯一内容</div>
+                                </section>
+                            </div>
+
+                            <!-- 独立 Top10 模块，不再把高声量细则堆成普通文本。 -->
+                            <section class="voice-module">
+                                <div class="voice-module-header">
+                                    <div>
+                                        <p class="dashboard-eyebrow">VOICE RANKING</p>
+                                        <h3>前十高声量具体评论</h3>
+                                    </div>
+                                    <span class="voice-rule">声量分 = 点赞 + 聚合权重</span>
+                                </div>
+                                <div id="monitor-top10" class="voice-list"></div>
+                            </section>
                         </section>
                     </section>
-                </section>
+                </div>
 
-                <section id="comment-search-panel" class="section" aria-live="polite">
-                    <h2>评论关键词检索</h2>
-                    <div class="cs-filters">
-                        <input type="text" id="cs-keywords" class="form-control" placeholder="包含关键词（多个用逗号分隔，支持短语）" autocomplete="off">
-                        <input type="text" id="cs-exclude" class="form-control" placeholder="排除关键词（多个用逗号分隔）" autocomplete="off">
-                        <select id="cs-match-mode" class="form-control" aria-label="匹配模式">
-                            <option value="any">命中任一关键词</option>
-                            <option value="all">同时包含全部</option>
-                        </select>
-                        <select id="cs-video" class="form-control" aria-label="视频筛选">
-                            <option value="">全部已采集视频</option>
-                        </select>
-                        <input type="date" id="cs-start-date" class="form-control" aria-label="开始日期">
-                        <input type="date" id="cs-end-date" class="form-control" aria-label="结束日期">
-                        <select id="cs-sentiment" class="form-control" aria-label="情感筛选">
-                            <option value="all">全部情感</option>
-                            <option value="negative">负面</option>
-                            <option value="risk">风险</option>
-                            <option value="positive">正面</option>
-                            <option value="neutral">中性</option>
-                        </select>
-                        <select id="cs-sort" class="form-control" aria-label="排序方式">
-                            <option value="ctime_desc">按时间倒序</option>
-                            <option value="like_desc">按点赞降序</option>
-                        </select>
-                    </div>
-                    <div class="cs-actions">
-                        <button type="button" class="btn btn-primary" data-cs-action="search">检索</button>
-                        <button type="button" class="btn btn-secondary" data-cs-action="reset">重置</button>
-                        <button type="button" class="btn btn-secondary" data-cs-action="export">导出 CSV</button>
-                    </div>
-                    <div id="cs-summary" class="cs-summary"></div>
-                    <div id="cs-results" class="cs-results"><p class="text-muted">填写条件后点击「检索」查看本地已采集评论。</p></div>
-                    <div class="cs-report-bar">
-                        <input type="text" id="cs-report-req" class="form-control" maxlength="500" placeholder="可选：补充归纳要求（如重点关注某版本或某类反馈）">
-                        <button type="button" id="cs-report-btn" class="btn btn-secondary" data-cs-action="report" disabled>生成 AI 归纳报告</button>
-                    </div>
-                    <div id="cs-report-box" class="cs-report-box"></div>
-                </section>
-
-                <!-- 语义折叠（可逆）实验面板：评论页常驻，由 app.comment.semantic.js 驱动。
-                     可独立输入 BV，也会在单视频采集成功后自动带入当前 BV；
-                     不随页面加载自动计费（仅点「开始分析」才发起模型请求），首次使用弹同意模态。 -->
-                <section id="semantic-panel" class="section semantic-panel" aria-live="polite">
-                    <div class="semantic-panel-head">
-                        <div>
-                            <p class="dashboard-eyebrow">SEMANTIC FOLD · EXPERIMENTAL</p>
-                            <h2>语义折叠（实验）</h2>
+                <div id="comment-panel-search" class="page-tabpanel" role="tabpanel" aria-labelledby="comment-tab-search" tabindex="0" hidden>
+                    <section id="comment-search-panel" class="section" aria-live="polite">
+                        <h2>评论关键词检索</h2>
+                        <div class="cs-filters">
+                            <input type="text" id="cs-keywords" class="form-control" placeholder="包含关键词（多个用逗号分隔，支持短语）" autocomplete="off">
+                            <input type="text" id="cs-exclude" class="form-control" placeholder="排除关键词（多个用逗号分隔）" autocomplete="off">
+                            <select id="cs-match-mode" class="form-control" aria-label="匹配模式">
+                                <option value="any">命中任一关键词</option>
+                                <option value="all">同时包含全部</option>
+                            </select>
+                            <select id="cs-video" class="form-control" aria-label="视频筛选">
+                                <option value="">全部已采集视频</option>
+                            </select>
+                            <input type="date" id="cs-start-date" class="form-control" aria-label="开始日期">
+                            <input type="date" id="cs-end-date" class="form-control" aria-label="结束日期">
+                            <select id="cs-sentiment" class="form-control" aria-label="情感筛选">
+                                <option value="all">全部情感</option>
+                                <option value="negative">负面</option>
+                                <option value="risk">风险</option>
+                                <option value="positive">正面</option>
+                                <option value="neutral">中性</option>
+                            </select>
+                            <select id="cs-sort" class="form-control" aria-label="排序方式">
+                                <option value="ctime_desc">按时间倒序</option>
+                                <option value="like_desc">按点赞降序</option>
+                            </select>
                         </div>
-                    </div>
-                    <!-- 独立 BV 选择：历史数据 / 刷新后也有入口，不依赖本次采集。 -->
-                    <div class="semantic-selector">
-                        <input type="text" id="semantic-bvid" class="form-control" placeholder="BV号或视频链接（留空则用当前采集视频）" autocomplete="off">
-                        <button type="button" id="semantic-load-btn" class="btn btn-secondary">加载</button>
-                    </div>
-                    <div id="semantic-body"><p class="semantic-hint">输入视频 BV 号并点「加载」，或先采集单个视频后在此按语义折叠等价评论。</p></div>
-                </section>
+                        <div class="cs-actions">
+                            <button type="button" class="btn btn-primary" data-cs-action="search">检索</button>
+                            <button type="button" class="btn btn-secondary" data-cs-action="reset">重置</button>
+                            <button type="button" class="btn btn-secondary" data-cs-action="export">导出 CSV</button>
+                        </div>
+                        <div id="cs-summary" class="cs-summary"></div>
+                        <div id="cs-results" class="cs-results"><p class="text-muted">填写条件后点击「检索」查看本地已采集评论。</p></div>
+                        <div class="cs-report-bar">
+                            <input type="text" id="cs-report-req" class="form-control" maxlength="500" placeholder="可选：补充归纳要求（如重点关注某版本或某类反馈）">
+                            <button type="button" id="cs-report-btn" class="btn btn-secondary" data-cs-action="report" disabled>生成 AI 归纳报告</button>
+                        </div>
+                        <div id="cs-report-box" class="cs-report-box"></div>
+                    </section>
+                </div>
 
-                <section id="alerts-center" class="section">
-                    <h2>预警中心</h2>
-                    <div class="co-controls">
-                        <button class="btn btn-secondary" data-co-action="refresh">刷新</button>
-                        <button class="btn btn-secondary" data-co-action="rules">规则设置</button>
-                        <button class="btn btn-secondary" data-co-action="clear">清理记录</button>
-                        <select id="co-video" class="form-control" aria-label="视频筛选"><option value="">全部视频</option></select>
-                        <select id="co-level" class="form-control" aria-label="级别筛选"><option value="">全部级别</option><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select>
-                    </div>
-                    <div id="alerts-rules-panel" hidden></div>
-                    <div id="co-tabs" class="co-controls" aria-label="状态筛选"></div>
-                    <div id="alerts-list" aria-live="polite"></div>
-                </section>
+                <div id="comment-panel-semantic" class="page-tabpanel" role="tabpanel" aria-labelledby="comment-tab-semantic" tabindex="0" hidden>
+                    <!-- 语义折叠（可逆）实验面板：由 app.comment.semantic.js 驱动，独立 Tab 内默认可见不隐藏。 -->
+                    <section id="semantic-panel" class="section semantic-panel" aria-live="polite">
+                        <div class="semantic-panel-head">
+                            <div>
+                                <p class="dashboard-eyebrow">SEMANTIC FOLD · EXPERIMENTAL</p>
+                                <h2>语义折叠（实验）</h2>
+                            </div>
+                        </div>
+                        <!-- 独立 BV 选择：历史数据 / 刷新后也有入口，不依赖本次采集。 -->
+                        <div class="semantic-selector">
+                            <input type="text" id="semantic-bvid" class="form-control" placeholder="BV号或视频链接（留空则用当前采集视频）" autocomplete="off">
+                            <button type="button" id="semantic-load-btn" class="btn btn-secondary">加载</button>
+                        </div>
+                        <div id="semantic-body"><p class="semantic-hint">输入视频 BV 号并点「加载」，或先采集单个视频后在此按语义折叠等价评论。</p></div>
+                    </section>
+                </div>
+
+                <div id="comment-panel-alerts" class="page-tabpanel" role="tabpanel" aria-labelledby="comment-tab-alerts" tabindex="0" hidden>
+                    <section id="alerts-center" class="section">
+                        <h2>预警中心</h2>
+                        <div class="co-controls">
+                            <button class="btn btn-secondary" data-co-action="refresh">刷新</button>
+                            <button class="btn btn-secondary" data-co-action="rules">规则设置</button>
+                            <button class="btn btn-secondary" data-co-action="clear">清理记录</button>
+                            <select id="co-video" class="form-control" aria-label="视频筛选"><option value="">全部视频</option></select>
+                            <select id="co-level" class="form-control" aria-label="级别筛选"><option value="">全部级别</option><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select>
+                        </div>
+                        <div id="alerts-rules-panel" hidden></div>
+                        <div id="co-tabs" class="co-controls" aria-label="状态筛选"></div>
+                        <div id="alerts-list" aria-live="polite"></div>
+                    </section>
+                </div>
             </div>
 
-            <!-- 头部UP主拆解页：先拉分区头部UP列表，再对单个UP做运营策略分析。 -->
+            <!-- 头部UP主拆解页：左栏选择分区拉取头部UP（可一键填入分析），右栏做深度策略拆解。 -->
             <div id="analysis-page" class="page">
                 <div class="page-head">
                     <span class="ph-no">04</span>
@@ -717,34 +783,40 @@
                     <p class="subtitle">分析分区头部UP主的运营策略与数据表现</p>
                 </div>
 
-                <section class="section">
-                    <h2>选择分析目标</h2>
-                    <div class="form-group">
-                        <label>目标分区：</label>
-                        <select id="analysis-zone-select" class="form-control">
-                            <option value="">加载中...</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>获取数量：</label>
-                        <input type="number" id="analysis-limit" class="form-control" value="10" min="1" max="50">
-                    </div>
-                    <button class="btn btn-primary" onclick="fetchTopUps()">获取头部UP主</button>
-                    <div id="top-ups-result" class="result-area"></div>
-                </section>
+                <div class="analysis-workbench">
+                    <aside class="analysis-directory">
+                        <section class="section">
+                            <h2>选择分析目标</h2>
+                            <div class="form-group">
+                                <label>目标分区：</label>
+                                <select id="analysis-zone-select" class="form-control">
+                                    <option value="">加载中...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>获取数量：</label>
+                                <input type="number" id="analysis-limit" class="form-control" value="10" min="1" max="50">
+                            </div>
+                            <button class="btn btn-primary" onclick="fetchTopUps()">获取头部UP主</button>
+                            <div id="top-ups-result" class="result-area"></div>
+                        </section>
+                    </aside>
 
-                <section class="section">
-                    <h2>运营策略分析</h2>
-                    <div class="form-group">
-                        <label>UP主UID或主页链接：</label>
-                        <input type="text" id="analyze-uid" class="form-control" placeholder="输入UID或主页链接">
+                    <div class="analysis-detail">
+                        <section class="section">
+                            <h2>运营策略分析</h2>
+                            <div class="form-group">
+                                <label>UP主UID或主页链接：</label>
+                                <input type="text" id="analyze-uid" class="form-control" placeholder="输入UID或主页链接">
+                            </div>
+                            <button class="btn btn-primary" onclick="analyzeUp()">开始分析</button>
+                            <div id="analysis-result" class="result-area"></div>
+                        </section>
                     </div>
-                    <button class="btn btn-primary" onclick="analyzeUp()">开始分析</button>
-                    <div id="analysis-result" class="result-area"></div>
-                </section>
+                </div>
             </div>
 
-            <!-- 账号自诊页：对比分区基准，输出账号健康度、互动效率与 AI 运营建议。 -->
+            <!-- 账号自诊页：Tab 分流「单账号自诊」与「同行横向排名」，避免两个独立大屏互相挤压。 -->
             <div id="self-diagnosis-page" class="page">
                 <div class="page-head">
                     <span class="ph-no">05</span>
@@ -753,64 +825,84 @@
                     <p class="subtitle">对比分区数据，发现账号增长瓶颈</p>
                 </div>
 
-                <section class="section">
-                    <h2>诊断我的账号</h2>
-                    <div class="form-group">
-                        <label>我的B站UID：</label>
-                        <input type="text" id="diagnosis-uid" class="form-control" placeholder="输入你的B站UID">
-                    </div>
-                    <div class="form-group">
-                        <label>对比分区（可选）：</label>
-                        <select id="diagnosis-zone-select" class="form-control">
-                            <option value="">不对比分区</option>
-                            <option value="">加载中...</option>
-                        </select>
-                    </div>
-                    <button class="btn btn-primary" onclick="runSelfDiagnosis()">开始自诊</button>
-                    <button id="diagnosis-export-button" class="btn btn-secondary" onclick="exportDiagnosisReport()">导出报告</button>
-                    <div id="diagnosis-result" class="result-area"></div>
-                </section>
+                <div class="page-tabs" role="tablist" aria-label="账号自诊分区" data-tab-scope="diagnosis">
+                    <button type="button" id="diagnosis-tab-self" class="is-active" role="tab" data-page-tab="self" aria-selected="true" aria-controls="diagnosis-panel-self" tabindex="0">单账号自诊</button>
+                    <button type="button" id="diagnosis-tab-ranking" role="tab" data-page-tab="ranking" aria-selected="false" aria-controls="diagnosis-panel-ranking" tabindex="-1">同行横向排名</button>
+                </div>
 
-                <!-- 01 同行排名：有限参评集合内的真实名次（不代表全站排名） -->
-                <section class="section">
-                    <h2>同行排名（有限参评集合）</h2>
-                    <p class="subtitle">在这些明确参评账号中按同一指标排名，不代表全站排名</p>
-                    <div class="form-group">
-                        <label>同行 UID（每行一个，或用逗号/空格分隔，最多 50 个）：</label>
-                        <textarea id="ranking-peer-uids" class="form-control" rows="3" placeholder="例如：12345, 67890"></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>指标说明：</label>
-                        <p class="analysis-hint">过去 30 天内、稿龄 7—30 天的最近最多 10 条公开稿件，取<b>中位累计播放</b>；一个账号一票，多 P 不加权，选中稿缺播放时标记缺失而不从后面替补。</p>
-                    </div>
-                    <div class="form-group">
-                        <label>内容范围（content_scope）：</label>
-                        <select id="ranking-content-scope" class="form-control">
-                            <option value="all_public_uploads">全部公开投稿</option>
-                            <option value="exact_raw_tid">指定原始投稿分区（exact_raw_tid）</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>原始 tid（仅 exact_raw_tid 需要）：</label>
-                        <input type="text" id="ranking-raw-tid" class="form-control" placeholder="例如 4">
-                    </div>
-                    <div class="form-group">
-                        <label><input type="checkbox" id="ranking-size-match"> 仅同粉丝规模（same_follower_band）</label>
-                    </div>
-                    <div class="form-group">
-                        <label>从分区发现候选作者（可选，仅发现不排名）：</label>
-                        <input type="text" id="ranking-rid" class="form-control" placeholder="分区 rid，例如 4">
-                        <button class="btn btn-secondary" onclick="discoverRankingCandidates()">发现候选</button>
-                        <div id="ranking-candidates" class="result-area"></div>
-                    </div>
-                    <button class="btn btn-primary" onclick="startCreatorRanking()">发起排名</button>
-                    <button class="btn btn-secondary" onclick="cancelCreatorRanking()">取消排名</button>
-                    <button class="btn btn-secondary" onclick="retryCreatorRanking()">重试排名</button>
-                    <div id="ranking-result" class="result-area"></div>
-                </section>
+                <div id="diagnosis-panel-self" class="page-tabpanel" role="tabpanel" aria-labelledby="diagnosis-tab-self" tabindex="0">
+                    <section class="section">
+                        <h2>诊断我的账号</h2>
+                        <div class="split diagnosis-input-split">
+                            <div class="form-group">
+                                <label>我的B站UID：</label>
+                                <input type="text" id="diagnosis-uid" class="form-control" placeholder="输入你的B站UID">
+                            </div>
+                            <div class="form-group">
+                                <label>对比分区（可选）：</label>
+                                <select id="diagnosis-zone-select" class="form-control">
+                                    <option value="">不对比分区</option>
+                                    <option value="">加载中...</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="runSelfDiagnosis()">开始自诊</button>
+                        <button id="diagnosis-export-button" class="btn btn-secondary" onclick="exportDiagnosisReport()">导出报告</button>
+                        <div id="diagnosis-result" class="result-area"></div>
+                    </section>
+                </div>
+
+                <div id="diagnosis-panel-ranking" class="page-tabpanel" role="tabpanel" aria-labelledby="diagnosis-tab-ranking" tabindex="0" hidden>
+                    <!-- 01 同行排名：有限参评集合内的真实名次（不代表全站排名） -->
+                    <section class="section">
+                        <h2>同行排名（有限参评集合）</h2>
+                        <p class="subtitle">在这些明确参评账号中按同一指标排名，不代表全站排名</p>
+                        <div class="split-workbench">
+                            <div>
+                                <div class="form-group">
+                                    <label>同行 UID（每行一个，或用逗号/空格分隔，最多 50 个）：</label>
+                                    <textarea id="ranking-peer-uids" class="form-control" rows="4" placeholder="例如：12345, 67890"></textarea>
+                                </div>
+                                <div class="split">
+                                    <div class="form-group">
+                                        <label>内容范围（content_scope）：</label>
+                                        <select id="ranking-content-scope" class="form-control">
+                                            <option value="all_public_uploads">全部公开投稿</option>
+                                            <option value="exact_raw_tid">指定原始投稿分区（exact_raw_tid）</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" id="ranking-raw-tid-group" hidden>
+                                        <label>原始 tid（仅 exact_raw_tid 需要）：</label>
+                                        <input type="text" id="ranking-raw-tid" class="form-control" placeholder="例如 4">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label><input type="checkbox" id="ranking-size-match"> 仅同粉丝规模（same_follower_band）</label>
+                                </div>
+                                <p class="analysis-hint">口径说明：过去 30 天内、稿龄 7—30 天的最近最多 10 条公开稿件，取<b>中位累计播放</b>；一个账号一票，多 P 不加权，选中稿缺播放时标记缺失而不从后面替补。</p>
+                                <div class="event-action-row">
+                                    <button class="btn btn-primary" onclick="startCreatorRanking()">发起排名</button>
+                                    <button class="btn btn-secondary" onclick="cancelCreatorRanking()">取消排名</button>
+                                    <button class="btn btn-secondary" onclick="retryCreatorRanking()">重试排名</button>
+                                </div>
+                            </div>
+                            <aside class="workbench-side">
+                                <div class="form-group">
+                                    <label>从分区发现候选作者（可选，仅发现不排名）：</label>
+                                    <div class="inline-field-row">
+                                        <input type="text" id="ranking-rid" class="form-control" placeholder="分区 rid，例如 4">
+                                        <button class="btn btn-secondary" onclick="discoverRankingCandidates()">发现候选</button>
+                                    </div>
+                                    <div id="ranking-candidates" class="result-area"></div>
+                                </div>
+                            </aside>
+                        </div>
+                        <div id="ranking-result" class="result-area"></div>
+                    </section>
+                </div>
             </div>
 
-            <!-- 配置页：AI大模型教程引导 + 密钥/地址/模型配置 + 用量统计。 -->
+            <!-- 配置页：核心参数与用量统计左主右从，新手指引折叠收口（未填密钥时可一键展开）。 -->
             <div id="config-page" class="page">
                 <div class="page-head">
                     <span class="ph-no">03</span>
@@ -819,87 +911,96 @@
                     <p class="subtitle config-intro">模型可由用户自由灵活配置，不同水平的AI会影响工具箱内涉及AI功能模块的产出效果</p>
                 </div>
 
-                <section class="section ai-guide-card">
-                    <div class="guide-heading">
-                        <span class="guide-badge">新手指引</span>
-                        <div>
-                            <h2>AI配置教程</h2>
-                            <p>以 DeepSeek 为例，三步完成配置，无需编程基础。</p>
-                        </div>
-                    </div>
-                    <div class="guide-explainer">
-                        <p><strong>API是什么</strong></p>
-                        <p>API 可以理解为工具箱和 DeepSeek 之间的专用通道。工具箱通过它把分析需求交给模型，再把结果展示给你。</p>
-                    </div>
-                    <div class="guide-steps" aria-label="DeepSeek API配置步骤">
-                        <article class="guide-step">
-                            <span>01</span>
-                            <h3>申请 API Key</h3>
-                            <p>访问 DeepSeek 开放平台，注册并登录账号，在“API Keys”中创建一枚新密钥。</p>
-                        </article>
-                        <article class="guide-step">
-                            <span>02</span>
-                            <h3>填入配置页</h3>
-                            <p>把密钥填入下方 API Key；Base URL 填写 <code>https://api.deepseek.com</code>。</p>
-                        </article>
-                        <article class="guide-step">
-                            <span>03</span>
-                            <h3>选择模型</h3>
-                            <p>从模型列表选择 <code>deepseek-chat</code>，再点击“保存配置”。</p>
-                        </article>
-                    </div>
-                    <div class="guide-explainer guide-config">
-                        <p><strong>API如何配置</strong></p>
-                        <p>按上方顺序填好三个字段即可。保存后，热点选题、UP主拆解等 AI 功能会使用你选择的模型。</p>
-                    </div>
-                    <div class="api-key-warning" role="note">
-                        <span aria-hidden="true">!</span>
-                        <p><strong>API Key 相当于账号密码</strong><br>请只填写在自己的工具箱中，不要截图、转发或提供给他人。</p>
-                    </div>
-                </section>
-                
-                <section class="section ai-config-card">
-                    <!-- 模型下拉：JS 探测成功时替换手填框，失败时保持手填能力。 -->
-                    <h2>AI大模型配置</h2>
-                    <div class="form-group">
-                        <label>API Key：</label>
-                        <input type="password" id="llm-api-key" class="form-control" placeholder="sk-xxx">
-                    </div>
-                    <div class="form-group">
-                        <label>Base URL：</label>
-                        <input type="text" id="llm-base-url" class="form-control" value="https://api.openai.com/v1">
-                    </div>
-                    <div class="form-group">
-                        <label>Model：</label>
-                        <!-- 成功获取模型后由 JS 替换为下拉框，失败时保留手填能力。 -->
-                        <input type="text" id="llm-model" class="form-control" value="gpt-3.5-turbo" autocomplete="off">
-                        <select id="llm-model-select" class="form-control" style="display: none;"></select>
-                        <small id="llm-model-status"></small>
-                    </div>
-                    <button class="btn btn-primary" onclick="saveLLMConfig()">保存配置</button>
-                    <!-- 全局每日 token 上限：所有 AI 功能共用，单独保存，不需要重新填写 API Key。
-                         与上方“保存配置”分成独立一组（上边距 + 分隔线），避免误以为点“保存配置”会一起保存。 -->
-                    <div class="form-group" style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule);">
-                        <label for="llm-daily-limit">每日 token 上限：</label>
-                        <input type="number" id="llm-daily-limit" class="form-control" min="0" step="1" inputmode="numeric" placeholder="2000000">
-                        <small>所有 AI 功能共用，0 表示不限制。</small>
-                    </div>
-                    <button class="btn btn-secondary" onclick="saveLLMDailyLimit()">保存上限</button>
-                    <!-- 单次输出上限（llm.max_tokens）：没有自带上限的 AI 功能都按它限制每次回复的长度。
-                         与每日上限一样单独保存，不需要重新填写 API Key。 -->
-                    <div class="form-group" style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule);">
-                        <label for="llm-max-tokens">单次输出上限（token）：</label>
-                        <input type="number" id="llm-max-tokens" class="form-control" min="1" step="1" inputmode="numeric" placeholder="2000">
-                        <small>每次 AI 回复最多生成的 token 数。AI 自诊等功能提示“未按 JSON 返回”或输出被截断时调大；开启思考模式的模型，思考过程也计入这个上限。超过模型支持的最大值时服务商会报错。</small>
-                    </div>
-                    <button class="btn btn-secondary" onclick="saveLLMMaxTokens()">保存输出上限</button>
-                </section>
+                <div class="config-workbench">
+                    <div class="config-main">
+                        <section class="section ai-config-card">
+                            <!-- 模型下拉：JS 探测成功时替换手填框，失败时保持手填能力。 -->
+                            <h2>AI大模型配置</h2>
+                            <div class="form-group">
+                                <label>API Key：</label>
+                                <input type="password" id="llm-api-key" class="form-control" placeholder="sk-xxx">
+                            </div>
+                            <div class="form-group">
+                                <label>Base URL：</label>
+                                <input type="text" id="llm-base-url" class="form-control" value="https://api.openai.com/v1">
+                            </div>
+                            <div class="form-group">
+                                <label>Model：</label>
+                                <!-- 成功获取模型后由 JS 替换为下拉框，失败时保留手填能力。 -->
+                                <input type="text" id="llm-model" class="form-control" value="gpt-3.5-turbo" autocomplete="off">
+                                <select id="llm-model-select" class="form-control" style="display: none;"></select>
+                                <small id="llm-model-status"></small>
+                            </div>
+                            <button class="btn btn-primary" onclick="saveLLMConfig()">保存配置</button>
+                            <!-- 全局每日 token 上限：所有 AI 功能共用，单独保存，不需要重新填写 API Key。 -->
+                            <div class="form-group config-sub-group">
+                                <label for="llm-daily-limit">每日 token 上限：</label>
+                                <div class="inline-field-row">
+                                    <input type="number" id="llm-daily-limit" class="form-control" min="0" step="1" inputmode="numeric" placeholder="2000000">
+                                    <button class="btn btn-secondary" onclick="saveLLMDailyLimit()">保存上限</button>
+                                </div>
+                                <small>所有 AI 功能共用，0 表示不限制。</small>
+                            </div>
+                            <!-- 单次输出上限（llm.max_tokens）：没有自带上限的 AI 功能都按它限制每次回复的长度。 -->
+                            <div class="form-group config-sub-group">
+                                <label for="llm-max-tokens">单次输出上限（token）：</label>
+                                <div class="inline-field-row">
+                                    <input type="number" id="llm-max-tokens" class="form-control" min="1" step="1" inputmode="numeric" placeholder="2000">
+                                    <button class="btn btn-secondary" onclick="saveLLMMaxTokens()">保存输出上限</button>
+                                </div>
+                                <small>每次 AI 回复最多生成的 token 数。AI 自诊等功能提示“未按 JSON 返回”或输出被截断时调大；开启思考模式的模型，思考过程也计入这个上限。超过模型支持的最大值时服务商会报错。</small>
+                            </div>
+                        </section>
 
-                <section class="section">
-                    <h2>AI大模型用量统计</h2>
-                    <button class="btn btn-secondary" onclick="loadLLMUsage()">查看用量</button>
-                    <div id="llm-usage" class="result-area"></div>
-                </section>
+                        <details id="ai-guide-collapse" class="section ai-guide-card">
+                            <summary class="guide-summary">
+                                <span class="guide-badge">新手指引</span>
+                                <strong>AI 配置教程（以 DeepSeek 为例，三步完成）</strong>
+                                <span class="guide-summary-hint">点击展开 / 收起</span>
+                            </summary>
+                            <div class="guide-body">
+                                <div class="guide-explainer">
+                                    <p><strong>API是什么</strong></p>
+                                    <p>API 可以理解为工具箱和 DeepSeek 之间的专用通道。工具箱通过它把分析需求交给模型，再把结果展示给你。</p>
+                                </div>
+                                <div class="guide-steps" aria-label="DeepSeek API配置步骤">
+                                    <article class="guide-step">
+                                        <span>01</span>
+                                        <h3>申请 API Key</h3>
+                                        <p>访问 DeepSeek 开放平台，注册并登录账号，在“API Keys”中创建一枚新密钥。</p>
+                                    </article>
+                                    <article class="guide-step">
+                                        <span>02</span>
+                                        <h3>填入配置页</h3>
+                                        <p>把密钥填入左侧 API Key；Base URL 填写 <code>https://api.deepseek.com</code>。</p>
+                                    </article>
+                                    <article class="guide-step">
+                                        <span>03</span>
+                                        <h3>选择模型</h3>
+                                        <p>从模型列表选择 <code>deepseek-chat</code>，再点击“保存配置”。</p>
+                                    </article>
+                                </div>
+                                <div class="guide-explainer guide-config">
+                                    <p><strong>API如何配置</strong></p>
+                                    <p>按上方顺序填好三个字段即可。保存后，热点选题、UP主拆解等 AI 功能会使用你选择的模型。</p>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+
+                    <aside class="config-side">
+                        <section class="section">
+                            <h2>AI大模型用量统计</h2>
+                            <button class="btn btn-secondary" onclick="loadLLMUsage()">刷新用量</button>
+                            <div id="llm-usage" class="result-area"></div>
+                        </section>
+
+                        <div class="api-key-warning" role="note">
+                            <span aria-hidden="true">!</span>
+                            <p><strong>API Key 相当于账号密码</strong><br>请只填写在自己的工具箱中，不要截图、转发或提供给他人。</p>
+                        </div>
+                    </aside>
+                </div>
             </div>
 
             <!-- 抽奖工具页：真人筛选、受约束 AI 快筛与评论区随机抽奖。 -->
@@ -943,6 +1044,7 @@
                             <small>模板只调整判断侧重点；系统会强制 AI 仅使用本次传入的结构化数据。</small>
                         </div>
                         <button id="lottery-filter-button" class="btn btn-primary" type="button" onclick="startRealUserFilter()">分析评论区全部用户</button>
+                        <button type="button" class="btn btn-secondary" onclick="syncLotteryTargetToDraw()">同步到下方抽奖</button>
                         <div id="lottery-filter-result" class="result-area" aria-live="polite"></div>
                     </section>
 
@@ -1076,9 +1178,9 @@
                             </div>
                         </details>
                         <div class="patrol-actions">
-                            <button id="patrol-scan-button" class="btn btn-primary" type="button">开始扫描</button>
-                            <button id="patrol-judge-button" class="btn btn-secondary" type="button" disabled>AI 甄别</button>
-                            <button id="patrol-report-button" class="btn btn-danger" type="button" disabled>一键举报</button>
+                            <button id="patrol-scan-button" class="btn btn-primary" type="button"><span class="step-tag">01</span>开始扫描</button>
+                            <button id="patrol-judge-button" class="btn btn-secondary" type="button" disabled><span class="step-tag">02</span>AI 甄别</button>
+                            <button id="patrol-report-button" class="btn btn-danger" type="button" disabled><span class="step-tag">03</span>一键举报</button>
                         </div>
                         <div id="patrol-progress" class="patrol-progress" aria-live="polite"></div>
                     </section>
@@ -1142,12 +1244,16 @@
                         </div>
                         <button class="btn btn-primary" type="button" onclick="loadLogs(true)">重新加载</button>
                         <button class="btn btn-secondary" type="button" onclick="exportProblemLogs()">导出问题日志</button>
+                        <button class="btn btn-secondary" type="button" onclick="clearLogsView()">清屏</button>
                     </div>
-                    <div class="log-level-filters" role="group" aria-label="日志级别筛选">
-                        <label><input type="checkbox" value="DEBUG" checked> <span class="log-level-chip level-debug">DEBUG</span></label>
-                        <label><input type="checkbox" value="INFO" checked> <span class="log-level-chip level-info">INFO</span></label>
-                        <label><input type="checkbox" value="WARNING" checked> <span class="log-level-chip level-warning">WARNING</span></label>
-                        <label><input type="checkbox" value="ERROR" checked> <span class="log-level-chip level-error">ERROR</span></label>
+                    <div class="logs-filter-row">
+                        <div class="log-level-filters" role="group" aria-label="日志级别筛选">
+                            <label><input type="checkbox" value="DEBUG" checked> <span class="log-level-chip level-debug">DEBUG</span></label>
+                            <label><input type="checkbox" value="INFO" checked> <span class="log-level-chip level-info">INFO</span></label>
+                            <label><input type="checkbox" value="WARNING" checked> <span class="log-level-chip level-warning">WARNING</span></label>
+                            <label><input type="checkbox" value="ERROR" checked> <span class="log-level-chip level-error">ERROR</span></label>
+                        </div>
+                        <label class="log-autoscroll-toggle"><input type="checkbox" id="log-autoscroll" checked> <span>自动跟随到底部</span></label>
                     </div>
                     <div class="logs-status-row"><span id="logs-status">实时连接准备中</span><span id="logs-count">0 条</span></div>
                 </section>
@@ -1281,28 +1387,32 @@
                             <div id="va-history" class="va-history"></div>
                         </section>
 
-                        <section class="section">
-                            <h2>视觉模型</h2>
-                            <div class="form-group">
-                                <label for="va-vision-model">模型名（留空跟随 03 配置的主模型）</label>
-                                <input id="va-vision-model" class="form-control" type="text" maxlength="200" autocomplete="off" placeholder="例如 qwen-vl-max / gpt-4o-mini">
-                            </div>
-                            <label class="va-check"><input id="va-vision-separate" type="checkbox">使用独立的视觉模型端点</label>
-                            <div id="va-vision-separate-fields" hidden>
-                                <div class="form-group">
-                                    <label for="va-vision-base">Base URL</label>
-                                    <input id="va-vision-base" class="form-control" type="text" maxlength="500" autocomplete="off">
+                        <section class="section va-vision-section">
+                            <details id="va-vision-collapse" class="compact-note">
+                                <summary><strong>视觉模型配置</strong>（主模型不支持识图时展开）</summary>
+                                <div class="va-vision-body">
+                                    <div class="form-group">
+                                        <label for="va-vision-model">模型名（留空跟随 03 配置的主模型）</label>
+                                        <input id="va-vision-model" class="form-control" type="text" maxlength="200" autocomplete="off" placeholder="例如 qwen-vl-max / gpt-4o-mini">
+                                    </div>
+                                    <label class="va-check"><input id="va-vision-separate" type="checkbox">使用独立的视觉模型端点</label>
+                                    <div id="va-vision-separate-fields" hidden>
+                                        <div class="form-group">
+                                            <label for="va-vision-base">Base URL</label>
+                                            <input id="va-vision-base" class="form-control" type="text" maxlength="500" autocomplete="off">
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="va-vision-key">API Key</label>
+                                            <input id="va-vision-key" class="form-control" type="password" maxlength="500" autocomplete="off" placeholder="改地址时必填">
+                                            <small id="va-vision-key-hint" class="va-hint"></small>
+                                        </div>
+                                    </div>
+                                    <div class="va-actions">
+                                        <button type="button" class="btn btn-secondary btn-sm" data-va-action="save-vision">保存视觉模型</button>
+                                    </div>
+                                    <p class="va-hint">主模型不支持图片时，在这里单独指定一个能识图的模型。</p>
                                 </div>
-                                <div class="form-group">
-                                    <label for="va-vision-key">API Key</label>
-                                    <input id="va-vision-key" class="form-control" type="password" maxlength="500" autocomplete="off" placeholder="改地址时必填">
-                                    <small id="va-vision-key-hint" class="va-hint"></small>
-                                </div>
-                            </div>
-                            <div class="va-actions">
-                                <button type="button" class="btn btn-secondary btn-sm" data-va-action="save-vision">保存视觉模型</button>
-                            </div>
-                            <p class="va-hint">主模型不支持图片时，在这里单独指定一个能识图的模型。</p>
+                            </details>
                         </section>
                     </aside>
                 </div>
@@ -1486,6 +1596,8 @@
 <script src="/static/js/app.video_analysis.js?v=video20261201"></script>
 <!-- 08 创作工作台：依赖 app.core.js 工具（含 PAGE_EN/PAGE_NO）与 app.ui.js 弹窗，须在二者之后加载。 -->
 <script src="/static/js/app.creator_lab.js?v=creator20261202"></script>
+<!-- 新手引导：依赖 app.ui.js 的 mountAppModal / showAppConfirm 与 app.auth.js 的扫码函数，须在二者之后、启动公告之前加载。 -->
+<script src="/static/js/app.onboarding.js?v=onboarding20261203"></script>
 <!-- 欢迎页启动公告：依赖 app.ui.js 的 mountAppModal，必须在它之后加载。 -->
 <script src="/static/js/app.notice.js?v=notice20261101-v030"></script>
 <!-- 主题切换：灯泡按钮的交互与图表联动；不依赖业务脚本，放在业务脚本之后即可。 -->
@@ -1781,9 +1893,10 @@
         const rows = names.map(name => {
             const info = sources[name] || {};
             const label = HOTSPOT_DISCOVERY_SOURCE_LABELS[name] || name;
+            // 状态标签改为复用 C+ 细线胶囊，避免硬编码浅色底在暗色主题下刺眼。
             const stateTag = info.state === 'error'
-                ? '<span class="hotspot-stage-pill" style="background:#ffebee;color:#c62828;">异常 error</span>'
-                : `<span class="hotspot-stage-pill">${escapeHtml(hotspotDiscoveryValue(info.state))}</span>`;
+                ? '<span class="tag-pill is-error">异常 error</span>'
+                : `<span class="tag-pill">${escapeHtml(hotspotDiscoveryValue(info.state))}</span>`;
             const cacheText = info.from_cache === true ? '上轮缓存' : (info.from_cache === false ? '新抓' : '');
             const parts = [
                 `条目 ${escapeHtml(hotspotDiscoveryValue(info.item_count))}`,
@@ -1802,7 +1915,7 @@
                 <span class="hotspot-lifecycle-meta">${parts.join(' · ')}</span>
             </div>`;
         }).join('');
-        box.innerHTML = `<h3>来源运行态（逐源，不合并）</h3>${rows}`;
+        box.innerHTML = `<h3>来源运行态（逐源，不合并）</h3><div class="hotspot-discovery-sources-grid">${rows}</div>`;
     }
 
     // 视频候选：来源全留；conflict=True 的多来源冲突显式标出；
@@ -1816,7 +1929,7 @@
         }
         const rows = videos.map(video => {
             const conflictTag = video.conflict === true
-                ? '<span class="hotspot-stage-pill" style="background:#fff8e1;color:#ef6c00;">多来源不一致</span>'
+                ? '<span class="tag-pill is-warn">多来源不一致</span>'
                 : '';
             const sourceList = Array.isArray(video.sources) ? video.sources.join(' + ') : hotspotDiscoveryValue(video.sources);
             return `<div class="hotspot-watch-item">

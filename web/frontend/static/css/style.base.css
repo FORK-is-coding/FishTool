@@ -745,6 +745,168 @@ h3 {
     fill-opacity: .25;
 }
 
+/* 侧栏分组细分隔线（不占额外文字，保持 60px 图标栏节奏） */
+.nav-divider {
+    display: block;
+    width: 24px;
+    height: 1px;
+    margin: 10px auto;
+    background: var(--paper-3);
+}
+
+/* 顶栏快捷命令触发器（Ctrl+K） */
+.tb-cmd-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    color: var(--ink-2);
+    border: 0;
+    border-radius: var(--r-btn);
+    background: var(--paper-2);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    font: 600 10px/1 var(--f-mono);
+    letter-spacing: .06em;
+    cursor: pointer;
+    transition: color .18s, box-shadow .18s;
+}
+
+.tb-cmd-btn > kbd {
+    margin-left: 8px;
+    padding: 1px 4px;
+    color: var(--ink-3);
+    background: var(--bg-secondary);
+    border-radius: 2px;
+    font: 500 10px/1 var(--f-mono);
+}
+
+.tb-cmd-btn:hover {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+/* 通用页内分段 Tab（01/02/05 共用，对齐 08 .cl-tabs 语言 + 黄色底线指示） */
+.page-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 14px 0 22px;
+    border-bottom: 1px solid var(--paper-3);
+}
+
+.page-tabs > button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin-right: 8px;
+    padding: 10px 16px;
+    color: var(--ink-3);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    font: 600 13px/1.2 var(--f-body);
+    letter-spacing: .03em;
+    cursor: pointer;
+    transition: color .18s, border-color .18s;
+}
+
+.page-tabs > button:hover {
+    color: var(--ink);
+}
+
+.page-tabs > button.is-active {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+    font-weight: 800;
+}
+
+.page-tabs > button.is-active::after {
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 18px;
+    height: 2px;
+    content: "";
+    background: var(--signal);
+}
+
+.page-tabs > button:focus {
+    outline: 2px solid var(--rule-2);
+    outline-offset: -2px;
+}
+
+.page-tabpanel[hidden] {
+    display: none;
+}
+
+.tab-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 9px;
+    color: var(--danger);
+    box-shadow: inset 0 0 0 1px rgba(224, 54, 44, .5);
+    font: 700 10px/1 var(--f-mono);
+}
+
+.tab-count-badge[hidden] {
+    display: none;
+}
+
+/* 通用左右工作台容器（主左 + 边栏右）与紧凑辅助控件 */
+.split-workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-gap: 24px;
+    align-items: start;
+}
+
+.workbench-side {
+    min-width: 0;
+}
+
+.inline-field-row {
+    display: flex;
+    align-items: center;
+}
+
+.inline-field-row > .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-right: 10px;
+}
+
+.inline-field-row > .btn {
+    flex: 0 0 auto;
+    margin-left: 0;
+}
+
+.compact-note {
+    margin-top: 10px;
+}
+
+.compact-note > summary {
+    color: var(--ink-3);
+    font: 500 12px/1.6 var(--f-mono);
+    cursor: pointer;
+}
+
+.is-muted-field {
+    opacity: .55;
+    transition: opacity .2s;
+}
+
+.step-tag {
+    display: inline-block;
+    margin-right: 4px;
+    font: 600 11px/1 var(--f-mono);
+    opacity: .75;
+}
+
 /* ---------------- 页面容器：默认隐藏，激活页显示并逐块上浮入场 ---------------- */
 /* 不设 z-index：抽屉（position:fixed，z-index 41）要压过吸顶细条和侧栏。 */
 .page {
@@ -1513,13 +1675,30 @@ code {
     margin-top: 48px;
 }
 
-.stat-cell {
-    position: relative;
-    overflow: hidden;
-    padding: 22px 24px 20px;
-    border-radius: var(--r-card);
-    box-shadow: var(--shadow-card);
-}
+    .stat-cell {
+        position: relative;
+        overflow: hidden;
+        padding: 22px 24px 20px;
+        text-align: left;
+        border: 0;
+        border-radius: var(--r-card);
+        box-shadow: var(--shadow-card);
+    }
+
+    .stat-cell-btn {
+        cursor: pointer;
+        transition: transform .22s var(--ease), box-shadow .22s var(--ease);
+    }
+
+    .stat-cell-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-hover);
+    }
+
+    .stat-cell-btn:focus {
+        outline: 2px solid var(--rule-2);
+        outline-offset: 2px;
+    }
 
 .stat-cell em {
     display: block;
@@ -1868,7 +2047,8 @@ code {
     }
 
     .cards,
-    .split {
+    .split,
+    .split-workbench {
         grid-template-columns: minmax(0, 1fr);
     }
 

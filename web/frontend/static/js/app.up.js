@@ -55,26 +55,26 @@ async function fetchTopUps() {
 // 渲染分区头部 UP 列表：UP 卡片与一键填入分析框按钮。
 function renderTopUpsResult(result) {
     const ups = (result.up_list || []).map((up, i) => `
-        <div style="padding: 15px; margin: 10px 0; background: white; border-radius: 8px; 
-                    border-left: 3px solid var(--primary-color);">
-            <h4>${i + 1}. ${escapeHtml(up.name || '未知UP主')} 
-                <button class="btn btn-secondary" style="float:right;" 
+        <article class="up-rank-item">
+            <div class="up-rank-head">
+                <span class="up-rank-no">${String(i + 1).padStart(2, '0')}</span>
+                <h4>${escapeHtml(up.name || '未知UP主')}</h4>
+                <button class="btn btn-secondary btn-sm" type="button"
                         onclick="document.getElementById('analyze-uid').value='${Number(up.uid || up.mid) || ''}'; analyzeUp();">
                     分析TA
                 </button>
-            </h4>
-            <p style="color: var(--text-secondary); font-size: 13px;">
-                粉丝: ${escapeHtml(String(up.follower_count ?? up.fans ?? '未知'))} | 
-                充电: ${escapeHtml(String(up.charge_count ?? '未知'))} | 
-                总播放: ${escapeHtml(String(up.total_play ?? up.play_count ?? up.play ?? '未知'))} | 
-                UID: ${escapeHtml(String(up.uid || up.mid || '未知'))}
+            </div>
+            <p class="up-rank-meta">
+                粉丝 ${escapeHtml(String(up.follower_count ?? up.fans ?? '未知'))} ·
+                充电 ${escapeHtml(String(up.charge_count ?? '未知'))} ·
+                总播放 ${escapeHtml(String(up.total_play ?? up.play_count ?? up.play ?? '未知'))} ·
+                UID ${escapeHtml(String(up.uid || up.mid || '未知'))}
             </p>
-        </div>
+        </article>
     `).join('');
-    
+
     document.getElementById('top-ups-result').innerHTML = `
-        <p>分区: ${escapeHtml(String(result.category))} | 获取到 ${escapeHtml(String(result.count))} 位UP主</p>
-        <p style="color: var(--text-secondary); font-size: 12px;">点击"分析TA"可快速填入分析框</p>
+        <p class="hotspot-result-summary">分区: ${escapeHtml(String(result.category))} | 获取到 ${escapeHtml(String(result.count))} 位UP主 · 点击「分析TA」即在右侧展开拆解</p>
         ${ups || '<p>暂无数据</p>'}
     `;
 }
@@ -916,6 +916,16 @@ function resetCreatorRankingRun(reason) {
 function bindRankingInputListeners() {
     const uidInput = document.getElementById('diagnosis-uid');
     const peerInput = document.getElementById('ranking-peer-uids');
+    const scopeSelect = document.getElementById('ranking-content-scope');
+    const rawTidGroup = document.getElementById('ranking-raw-tid-group');
+    const syncScope = () => {
+        if (!scopeSelect || !rawTidGroup) return;
+        rawTidGroup.hidden = scopeSelect.value !== 'exact_raw_tid';
+    };
+    if (scopeSelect) {
+        scopeSelect.addEventListener('change', syncScope);
+        syncScope();
+    }
     if (uidInput) {
         uidInput.addEventListener('change', () => resetCreatorRankingRun('目标 UID 已变更，请重新发起排名。'));
     }

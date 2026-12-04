@@ -3,6 +3,7 @@
 // 开场动画播放期间（<html class="intro-pending">）先不弹，等开场结束再弹。
 // 截图模式 ?shot=1 不弹，与 intro-gate.js 一致。
 // 经 mountAppModal 挂载：Esc、切换页面都会收起；点遮罩空白处不关闭，需要点按钮。
+// 点「我已知晓」后接新手引导选择弹窗（app.onboarding.js 的 FishOnboarding.offer，不存在时跳过）。
 // 依赖 app.core.js 的 navigateTo 与 app.ui.js 的 mountAppModal，必须在 app.ui.js 之后加载。
 // 桌面端是 Chromium 83：不用 replaceAll、||= 等 84 以后的语法。
 (function () {
@@ -70,7 +71,11 @@
         backdrop.append(modal);
 
         const close = mountAppModal(backdrop);
-        okButton.addEventListener('click', close);
+        // 点「我已知晓」后交给新手引导（app.onboarding.js）决定是否弹出引导选择；Esc / 切页收起时不接续。
+        okButton.addEventListener('click', () => {
+            close();
+            if (window.FishOnboarding && typeof window.FishOnboarding.offer === 'function') window.FishOnboarding.offer();
+        });
         // navigateTo 会先收起所有浮层，再切到使用说明页。
         usageButton.addEventListener('click', () => navigateTo('usage'));
         markShown();

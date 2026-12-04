@@ -682,3 +682,28 @@ async function loadAlerts() {
     }
 }
 
+// 单视频 BV 与 UP 主 UID 条件显隐联动：填 BV 且未填 UID 时弱化并禁用数量输入，避免误解。
+function syncMonitorTargetModeUI() {
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+    const uidEl = document.getElementById('monitor-uid');
+    const bvidEl = document.getElementById('monitor-bvid');
+    const limitGroup = document.getElementById('monitor-video-limit-group');
+    const limitInput = document.getElementById('monitor-video-limit');
+    const bvOptions = document.getElementById('monitor-bv-options-row');
+    const uid = uidEl && uidEl.value ? uidEl.value.trim() : '';
+    const bvid = bvidEl && bvidEl.value ? bvidEl.value.trim() : '';
+    const bvOnly = Boolean(bvid && !uid);
+    if (limitGroup && limitGroup.classList) limitGroup.classList.toggle('is-muted-field', bvOnly);
+    if (limitInput) limitInput.disabled = bvOnly;
+    if (bvOptions && bvOptions.classList) bvOptions.classList.toggle('is-muted-field', Boolean(uid));
+}
+
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('DOMContentLoaded', () => {
+        ['monitor-bvid', 'monitor-uid'].forEach(id => {
+            document.getElementById(id)?.addEventListener('input', syncMonitorTargetModeUI);
+        });
+        syncMonitorTargetModeUI();
+    });
+}
+
