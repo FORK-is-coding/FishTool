@@ -75,7 +75,7 @@ def _weight_number(value: object) -> float:
         if isinstance(value, (int, float, str)):
             return float(value)
     except (ValueError, OverflowError):
-        pass
+        return nan
     return nan
 
 

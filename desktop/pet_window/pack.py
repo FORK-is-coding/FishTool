@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import shutil
 import tempfile
@@ -38,6 +39,7 @@ ANIMATION_EXT_PRIORITY: tuple[str, ...] = (".webp", ".gif", ".webm", ".png")
 _CONFIG_SUFFIXES = ("-config.json", "-config.jsonc")
 _STANDALONE_CONFIG_NAMES = ("config.json", "config.jsonc")
 _SAFE_PACK_ID_RE = re.compile(r"[^\w\-.]+", re.UNICODE)
+logger = logging.getLogger(__name__)
 
 
 def strip_jsonc(text: str) -> str:
@@ -458,7 +460,8 @@ def load_manifest_pack(manifest_path: Path, *, pack_id: str | None = None) -> Ds
         return None
     try:
         raw = parse_jsonc(manifest_path.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        logger.warning("[桌宠] 读取角色包清单失败 (%s): %s", manifest_path, exc)
         return None
     if not isinstance(raw, Mapping):
         return None
@@ -489,7 +492,8 @@ def load_dsh_config_pack(
         return None
     try:
         raw = parse_jsonc(config_path.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        logger.warning("[桌宠] 读取 dsh-pet 角色包配置失败 (%s): %s", config_path, exc)
         return None
     if not isinstance(raw, Mapping):
         return None

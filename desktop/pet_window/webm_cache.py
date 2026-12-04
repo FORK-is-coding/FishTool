@@ -40,8 +40,8 @@ def find_ffmpeg(configured_path: str | None = None) -> str | None:
         exe = imageio_ffmpeg.get_ffmpeg_exe()
         if exe and Path(exe).is_file():
             return str(exe)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("[桌宠] 未能从 imageio_ffmpeg 获取 ffmpeg: %s", exc)
 
     return shutil.which("ffmpeg")
 
@@ -118,8 +118,8 @@ def transcode_webm_to_webp(
     except Exception:
         try:
             tmp_webp.unlink(missing_ok=True)
-        except OSError:
-            pass
+        except OSError as cleanup_exc:
+            logger.debug("[桌宠] 清理临时转码文件失败 (%s): %s", tmp_webp, cleanup_exc)
         raise
 
 
