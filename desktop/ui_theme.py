@@ -1,7 +1,7 @@
 """桌面端原生控件的统一外观：与 Web 面板「白色档案」设计令牌保持一致。
 
 Web 面板的颜色、圆角、按钮写在 ``web/frontend/static/css/style.base.css`` 的 ``:root`` 变量里；
-桌面壳的 Qt 原生控件（桌宠菜单、预警气泡、悬停提示、托盘菜单、退出确认与错误对话框、启动加载页）
+桌面壳的 Qt 原生控件（桌宠与托盘菜单、预警气泡、悬停提示、退出确认与错误对话框、启动加载页）
 无法引用 CSS 变量，这里把同一组数值写成 Python 常量，再生成 Qt 样式表。
 
 改 Web 面板的设计令牌时，同步改这里；``tests/test_desktop_ui_theme.py`` 会比对两边的取值。
@@ -51,7 +51,7 @@ def button_rules(scope: str = "") -> str:
     """生成 QPushButton 的三种外观：默认（次按钮）、主按钮、危险按钮。
 
     Args:
-        scope: 选择器前缀，例如 ``"QFrame#petMenuPanel "``，用于把规则限定在某个容器里。
+        scope: 选择器前缀，例如 ``"QMessageBox "``，用于把规则限定在某个容器里。
 
     Returns:
         str: Qt 样式表片段。
@@ -80,61 +80,48 @@ def button_rules(scope: str = "") -> str:
             {s}QPushButton:focus {{
                 border-color: {_t('ink-2')};
             }}
-            {s}QPushButton#petMenuPrimary, {s}QPushButton[variant="primary"] {{
+            {s}QPushButton[variant="primary"] {{
                 color: #eeeeee;
                 background: {_t('btn')};
                 border: 1px solid {_t('btn')};
                 border-left: 4px solid {_t('signal')};
                 padding-left: 11px;
             }}
-            {s}QPushButton#petMenuPrimary:hover, {s}QPushButton[variant="primary"]:hover {{
+            {s}QPushButton[variant="primary"]:hover {{
                 color: #ffffff;
                 background: #2a2a2a;
                 border-color: #2a2a2a;
                 border-left-color: {_t('signal')};
             }}
-            {s}QPushButton#petMenuPrimary:pressed, {s}QPushButton[variant="primary"]:pressed {{
+            {s}QPushButton[variant="primary"]:pressed {{
                 background: {_t('ink')};
             }}
-            {s}QPushButton#petMenuDanger, {s}QPushButton[variant="danger"] {{
+            {s}QPushButton[variant="danger"] {{
                 color: {_t('danger')};
                 background: #ffffff;
                 border: 1px solid rgba(224, 54, 44, 115);
             }}
-            {s}QPushButton#petMenuDanger:hover, {s}QPushButton[variant="danger"]:hover {{
+            {s}QPushButton[variant="danger"]:hover {{
                 color: #ffffff;
                 background: {_t('danger')};
                 border-color: {_t('danger')};
             }}
-            {s}QPushButton#petMenuDanger:pressed, {s}QPushButton[variant="danger"]:pressed {{
+            {s}QPushButton[variant="danger"]:pressed {{
                 background: #c42a21;
                 border-color: #c42a21;
             }}"""
 
 
-def pet_menu_style() -> str:
-    """桌宠点击后弹出的快捷菜单：白底卡片 + 4px 圆角 + 细描边，顶边一条黄色短线。"""
-    return f"""
-            QFrame#petMenuPanel {{
-                background: #ffffff;
-                border: 1px solid {_t('rule')};
-                border-top: 2px solid {_t('signal')};
-                border-radius: {RADIUS_CARD}px;
-            }}""" + button_rules("QFrame#petMenuPanel ")
-
-
 def pet_notify_style() -> str:
-    """桌宠预警气泡：白底、左侧 4px 危险色短条、墨色正文。"""
+    """桌宠聊天气泡内文样式：透明底无多余边框（气泡外框与尖角由 PetSpeechBubble 绘制）。"""
     return f"""
             QLabel {{
-                background-color: #ffffff;
-                border: 1px solid {_t('rule')};
-                border-left: 4px solid {_t('danger')};
-                border-radius: {RADIUS_CARD}px;
-                padding: 10px 12px;
-                color: {_t('ink-2')};
+                background: transparent;
+                border: none;
+                padding: 0px;
+                color: {_t('ink')};
                 font-family: {FONT_BODY};
-                font-size: 12px;
+                font-size: 13px;
             }}"""
 
 
@@ -154,7 +141,7 @@ def tooltip_style() -> str:
 
 
 def menu_style() -> str:
-    """托盘右键菜单：白底、细描边、选中项浅灰底 + 左侧黄色短条。"""
+    """托盘与桌宠菜单（左键功能模块 / 右键动作）：白底、细描边、选中项浅灰底 + 左侧黄色短条。"""
     return f"""
             QMenu {{
                 background: #ffffff;

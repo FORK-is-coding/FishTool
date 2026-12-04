@@ -10,6 +10,17 @@
 
 ## [未发布]
 
+### 桌宠：dsh-pet 内核、动画包、聊天气泡与功能模块菜单（#168）
+- 桌宠内核换成从 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 拆出的纯 Python 模块 `desktop/pet_window/dsh_kernel/`：重力、碰壁反弹、地面摩擦、多屏穿屏、弹簧跟手拖拽、甩抛测速、200ms 双击拉弓、空中接住得分、Q 弹挤压与飞行倾斜，以及权重随机动画链、桌面漫游与三段式睡眠。
+- 内置 95 段透明 `.webp` 动画（`assets/pet/dsh/` + `manifest.json`），删除旧的 `assets/待机.png`、`assets/拖拽.png`；`desktop_pet` 配置新增尺寸（默认 320×180）、停靠角落与边距、`animation_weights`、`physics`。
+- 预警与台词改用独立悬浮聊天气泡 `PetSpeechBubble`（不挤压桌宠本体、跟宠移动、贴顶边翻到下方、左键轻戳收起），标题与正文先做 HTML 转义。
+- 右键菜单：点播动作、切换形象、导入原生 dsh-pet 角色包（文件夹 / `*-config.json(c)` / `.zip`，带路径穿越校验；`.webm` 素材在后台用 ffmpeg 转成透明 `.webp` 缓存到 `data/cache/pet_packs/`）、睡觉 / 起来、回到原位、固定不动、锁定当前屏幕。
+- 左键单击桌宠弹出「功能模块」菜单，列出与主界面侧栏同序同分组的 00–10 页面，点一项由主窗口 `open_web_page()` 切到对应页面；页面清单放在 `desktop/web_pages.py`，`tests/test_web_pages_nav_contract.py` 逐项比对 `index.html` 侧栏。为不和双击拉弓抢事件，菜单在 240ms（双击判定窗口 200ms 之后）才弹出，期间再次按下即取消；接住飞行和叫醒睡觉的那一下不弹。
+- 删除旧的三卡片快捷菜单（`menu_panel.py`、`ui_theme.pet_menu_style()`）、为它服务的全局 `eventFilter`，以及只验证三卡片的 `tools/verify_pet_p0.py`。
+- 主窗口：渲染进程崩溃自动重载、8 秒加载超时看门狗、托盘「刷新主界面」与 `F5`。自动重试只在业务页还没成功加载过时生效，避免 AI 伪人巡检「导出 CSV」（`location.href` 下载会让 QtWebEngine 报一次加载失败）把正在用的页面和保存对话框一起刷掉。
+- 打包：`desktop/__init__.py`、`desktop/pet_window/__init__.py` 改为按需导入后，`build.spec` 用 `collect_submodules('desktop')` 收集子模块，否则 exe 启动即报 `No module named 'desktop.pet_window.base'`；`tests/test_build_spec_lazy_imports.py` 守护这条约定。
+- Docker：`.dockerignore` 排除 `assets/pet`（约 75MB，Web 容器用不到）。
+
 ### 版本号升到 v0.3.6
 - 侧栏、欢迎页与开场动画中的可见版本号由 v0.3.5 改为 v0.3.6。
 - 给上次追加 `?v=` 后缀之后内容又改过的 28 个前端资源统一追加 `-v036`：#166/#167 改过的样式表与脚本、开场 BUILD 号所在的 `app.intro.js`，以及此前版本号提交漏追加的 `app.lottery.patrol.js`（#143）和 `app.video_analysis.js`。打开过旧页面的浏览器与打包版升级后会加载新资源。

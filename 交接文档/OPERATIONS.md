@@ -94,7 +94,8 @@ PyInstaller 不在 `requirements.txt` 中，需要单独安装。图标是 PNG�
 
 构建前检查：
 
-- `build.spec` 使用仓库内图标 `assets/图标.png`（整个 `assets/` 也打进 datas，供运行时 `desktop/icon_utils.py` 查找窗口图标）；该文件缺失时 exe 回退为无自定义图标。
+- `build.spec` 使用仓库内图标 `assets/图标.png`（整个 `assets/` 也打进 datas，供运行时 `desktop/icon_utils.py` 查找窗口图标）；该文件缺失时 exe 回退为无自定义图标。`assets/pet/dsh/` 的 95 段桌宠动画约 75MB，exe 因此比之前大约 73MB；Docker 构建由 `.dockerignore` 排除 `assets/pet`。
+- `desktop/__init__.py`、`desktop/pet_window/__init__.py` 用 `__getattr__` 按需导入子模块，PyInstaller 静态分析看不到；spec 里的 `collect_submodules('desktop')` 不能删，否则 exe 启动即报 `No module named 'desktop.pet_window.base'`（`tests/test_build_spec_lazy_imports.py` 会拦住）。
 - `.key/.secrets` 不在 datas 中，这是正确的安全默认；不要把个人密钥打进通用 exe。
 - spec 的 Analysis 只列出 `app.py`，发布前必须实际启动验证桌面入口与 `app.py web` 两种模式。
 - `build/` 是中间产物，`dist/` 是发布候选；不要以旧 `backups/*.exe` 作为最新版。

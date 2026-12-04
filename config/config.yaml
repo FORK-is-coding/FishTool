@@ -53,10 +53,34 @@ deduplication:
   similarity_threshold: 0.85
   time_window: 3600
 desktop_pet:
+  animation_weights:
+    idle: 70
+    turn: 5
+    move: 5
+  autonomous_enabled: true
+  confine_to_screen: false
+  corner: bottom-right
   default_position:
     x: 100
     y: 100
   enable: true
+  fixed_enabled: false
+  margin_x: 24
+  margin_y: 60
+  physics:
+    gravity: 1400
+    restitution: 0.78
+    ground_friction: 2.5
+    ceiling_bounce: true
+    throw_power: 1.0
+    pet_collision: true
+    haptic_enabled: true
+    impact_anim_enabled: true
+    tilt_gravity: true
+    shake_throw: true
+    drag_spring: true
+    flight_tilt: true
+  size: 320
   stay_on_top: true
   websocket_port: 8081
 export:

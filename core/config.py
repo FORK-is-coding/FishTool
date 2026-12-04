@@ -571,7 +571,29 @@ class ConfigManager:
                 "enable": True,                  # 是否启用桌面宠物功能
                 "websocket_port": 8081,          # WebSocket通信端口
                 "stay_on_top": True,             # 是否始终置顶显示
-                "default_position": {"x": 100, "y": 100}  # 默认显示位置
+                "default_position": {"x": 100, "y": 100},  # 无屏幕时的默认位置
+                "size": 320,
+                "corner": "bottom-right",
+                "margin_x": 24,
+                "margin_y": 60,
+                "confine_to_screen": False,
+                "fixed_enabled": False,
+                "autonomous_enabled": True,
+                "physics": {
+                    "gravity": 1400,
+                    "restitution": 0.78,
+                    "ground_friction": 2.5,
+                    "ceiling_bounce": True,
+                    "throw_power": 1.0,
+                    "pet_collision": True,
+                    "haptic_enabled": True,
+                    "impact_anim_enabled": True,
+                    "tilt_gravity": True,
+                    "shake_throw": True,
+                    "drag_spring": True,
+                    "flight_tilt": True,
+                },
+                "animation_weights": {"idle": 70, "turn": 5, "move": 5},
             },
             
             # 导出配置

@@ -134,7 +134,8 @@
 <header>
   <div class="eyebrow">FishTool · desktop/pet_window</div>
   <h1>桌宠模块图解指南</h1>
-  <p class="lead">一份可以当作 PR 前地图的模块说明书：它由哪些零件拼成、对外开哪几个口子、改哪里安全、哪里一碰就会炸。所有结论都来自当前仓库代码，不是设计意图。</p>
+  <p class="lead">一份可以当作 PR 前地图的模块说明书：它由哪些零件拼成、对外开哪几个口子、改哪里安全、哪里一碰就会炸。</p>
+  <p class="plain"><b>版本说明（2026-12，#168）：</b>桌宠已换成 dsh-pet 内核：95 段透明动画（<code>assets/pet/dsh/</code>）、<code>dsh_kernel/</code> 物理与行为、独立聊天气泡、左键「功能模块」菜单（替代原来的三卡片菜单）、右键动作 / 形象菜单。本页第 03–06 节的零件清单、混入顺序、四态状态机与「单击开三卡片」流程是改造前的快照，<b>以文字版 <a href="./PET_WINDOW_GUIDE.md">PET_WINDOW_GUIDE.md</a> 为准</b>；第 01、02、07、08 节的整体拓扑、启动顺序与消息协议仍然适用。</p>
   <div class="metrics">
     <div class="metric"><b>12</b><span>个 Python 文件</span></div>
     <div class="metric"><b>1,158</b><span>行代码（wc -l 合计）</span></div>
@@ -253,7 +254,6 @@ pet_window.show()</code></pre>
       <thead><tr><th>调用方</th><th>路径</th><th>用途</th></tr></thead>
       <tbody>
         <tr><td>统一入口</td><td><code>app.py:223</code></td><td>桌面版装配，正式链路</td></tr>
-        <tr><td>P0 验收脚本</td><td><code>tools/verify_pet_p0.py:83</code></td><td>真窗口 + 合成鼠标事件回归</td></tr>
         <tr><td>桌面回归脚本</td><td><code>tools/verify_desktop_regressions.py:129</code></td><td>桌面端弹窗 / 交互回归</td></tr>
       </tbody>
     </table>
@@ -321,6 +321,7 @@ pet_window.show()</code></pre>
 
 <section id="s3">
   <h2><span class="num">03</span>十二个零件：每个文件只管一件事</h2>
+  <p class="plain"><b>已过时：</b>下面是改造前的十二个文件。现在 <code>menu_panel.py</code> 已删除，新增 <code>behavior_mixin.py</code>、<code>inertia_mixin.py</code>、<code>speech_bubble.py</code>、<code>pack.py</code>、<code>webm_cache.py</code>、<code>dsh_kernel/</code>，以及共用的页面清单 <code>desktop/web_pages.py</code>。最新文件表见 <a href="./PET_WINDOW_GUIDE.md">PET_WINDOW_GUIDE.md §3</a>。</p>
   <p class="plain"><b>人话版：</b>这不是一个大文件，而是十二个小盒子。盒子上都写着「我只负责什么」。你要加功能，先想清楚该往哪个盒子里放 —— 放错盒子就会出现「改一个按钮崩三个测试」。</p>
 
   <div class="grid g2">
@@ -341,6 +342,7 @@ pet_window.show()</code></pre>
 
 <section id="s4">
   <h2><span class="num">04</span>乐高式拼装：混入（Mixin）是怎么叠起来的</h2>
+  <p class="plain"><b>已过时：</b>现在的顺序是 <code>PetWindow(PetWindowBase, WsMixin, NotifyMixin, MenuMixin, DragMixin, BehaviorMixin, LifecycleMixin, InertiaMixin, QWidget)</code>；DragMixin 单击后调 <code>schedule_module_menu()</code>（排期弹出功能模块菜单），不再调 <code>toggle_menu()</code> / <code>_sync_menu_position()</code>。见 <a href="./PET_WINDOW_GUIDE.md">PET_WINDOW_GUIDE.md §4、§6</a>。</p>
   <p class="plain"><b>人话版：</b><code>PetWindow</code> 自己没有身体，它由六块乐高叠出来。越靠左的块优先级越高 —— 两块都想回答同一个问题（比如「鼠标松开了怎么办」）时，左边的赢。</p>
 
   <div class="fig">
@@ -400,6 +402,7 @@ pet_window.show()</code></pre>
 
 <section id="s5">
   <h2><span class="num">05</span>四张脸：状态机里有一个是死的</h2>
+  <p class="plain"><b>已过时：</b><code>assets/待机.png</code>、<code>assets/拖拽.png</code> 已删除。现在默认播放 dsh-pet 动画包，九个 <code>STATE_*</code> 只用于没有动画包时的兜底图，见 <a href="./PET_WINDOW_GUIDE.md">PET_WINDOW_GUIDE.md §5</a>。</p>
   <p class="plain"><b>人话版：</b>文件里定义了四种表情，但代码从来没用过「点击」那张 —— 它是上一版留下的空壳。真正的「图」只有待机、拖拽两张，通知态只有一颗粉色圆点占位。</p>
 
   <div class="fig">
@@ -460,6 +463,7 @@ pet_window.show()</code></pre>
 
 <section id="s6">
   <h2><span class="num">06</span>手感：四个数字决定它像不像活的</h2>
+  <p class="plain"><b>已过时：</b>单击不再打开三卡片菜单：现在单击播放点击回应，240ms 后弹出「功能模块」菜单（00–10 页，与侧栏一致），期间再次按下即取消，以便 200ms 双击拉弓；拖拽阈值是 5px。见 <a href="./PET_WINDOW_GUIDE.md">PET_WINDOW_GUIDE.md §6</a>。</p>
   <p class="plain"><b>人话版：</b>为什么「单击是开菜单、拖动是搬家」不会打架？靠三个阈值分工：按下去先观察 100 毫秒，手指挪动超过 6 像素才算拖，鼠标移入 160 毫秒慢慢放大。</p>
 
   <div class="fig">
@@ -764,7 +768,6 @@ _menu_animation, _drag_start_position, drag_position, menu_panel（懒建）</co
   <pre><code>cd /d D:\\FishTool
 set "QT_QPA_PLATFORM=offscreen"
 .venv\Scripts\python.exe -X faulthandler -m pytest tests/test_desktop_pet_ui.py tests/test_desktop_websocket.py tests/test_desktop_dpi_scroll.py -q
-.venv\Scripts\python.exe tools\verify_pet_p0.py
 .venv\Scripts\python.exe tools\verify_desktop_regressions.py</code></pre>
 
   <div class="plain" style="border-left-color:var(--red);background:var(--red-bg)">
@@ -777,7 +780,6 @@ set "QT_QPA_PLATFORM=offscreen"
       <thead><tr><th>命令</th><th>结果</th><th>说明</th></tr></thead>
       <tbody>
         <tr><td><code>pytest tests/test_desktop_pet_ui.py tests/test_desktop_websocket.py -q</code></td><td><b>18 passed</b>（7.06s）</td><td>需要 <code>QT_QPA_PLATFORM=offscreen</code>；<code>pytest</code> 不在 requirements 里，本地先装</td></tr>
-        <tr><td><code>python tools/verify_pet_p0.py</code></td><td>7 项全 <code>true</code></td><td>悬停 / 拖拽 / 单击 / 三卡片 / 主面板动作</td></tr>
         <tr><td><code>python tools/verify_desktop_regressions.py</code></td><td>桌面弹窗与交互回归</td><td>使用真 <code>PetWindow</code> 子类（离线化）</td></tr>
       </tbody>
     </table>
