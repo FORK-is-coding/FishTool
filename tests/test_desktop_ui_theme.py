@@ -1,10 +1,10 @@
-"""桌面端原生控件与 Web 面板风格一致、侧栏文字标与 v0.3.1 版本号契约。
+"""桌面端原生控件与 Web 面板风格一致、侧栏文字标与 v0.3.6 版本号契约。
 
 1. desktop/ui_theme.py 的颜色常量与 style.base.css :root 设计令牌逐一相等；
 2. 桌宠菜单、预警气泡、托盘菜单、退出确认 / 错误对话框、启动加载页、悬停提示都从 ui_theme 取样式，
    不再写旧的暖白 / 粉色 / 紫色渐变配色；
 3. 前端不再调用原生 confirm()（桌面端会弹 Qt 系统对话框），改用 showAppConfirm；
-4. 侧栏顶部是「FISH / TOOL」文字标，双端可见版本号统一为 v0.3.1。
+4. 侧栏顶部是「FISH / TOOL」文字标，双端可见版本号统一为 v0.3.6。
 
 为什么不构造真实 MainWindow：WebEngine 只在子进程里构造（见 tests/test_desktop_webengine_isolation.py）；
 这里只构造不碰 WebEngine 的控件，其余用源码断言。
@@ -73,8 +73,8 @@ def test_stylesheets_use_theme_colors_and_signal_only_as_thin_line() -> None:
     - 启动加载页 HTML：黄色背景只允许出现在宽度不超过 10px 的短条规则里。
     """
     allowed = {v.lower() for v in ui_theme.TOKENS.values()} | {"#ffffff", "#eeeeee", "#2a2a2a", "#c42a21"}
-    qt_sheets = (ui_theme.pet_menu_style(), ui_theme.pet_notify_style(), ui_theme.tooltip_style(),
-                 ui_theme.menu_style(), ui_theme.dialog_style())
+    qt_sheets = (ui_theme.pet_notify_style(), ui_theme.tooltip_style(), ui_theme.menu_style(),
+                 ui_theme.dialog_style())
     signal = ui_theme.TOKENS["signal"].lower()
     for sheet in qt_sheets + (ui_theme.LOADING_HTML,):
         for color in re.findall(r"#[0-9a-fA-F]{6}\b", sheet):
@@ -88,16 +88,20 @@ def test_stylesheets_use_theme_colors_and_signal_only_as_thin_line() -> None:
             assert width and int(width.group(1)) <= 10, f"加载页黄色背景不是短条: {selector.strip()}"
 
 
-def test_pet_menu_panel_uses_theme(qapp) -> None:
-    """桌宠菜单：尺寸与按钮角色不变，样式表来自 ui_theme。"""
-    from desktop.pet_window.menu_panel import PetMenuPanel
-
-    panel = PetMenuPanel()
-    assert (panel.width(), panel.height()) == (236, 176)
-    assert panel.styleSheet() == ui_theme.pet_menu_style()
-    assert panel.open_button.objectName() == "petMenuPrimary"
-    assert panel.quit_button.objectName() == "petMenuDanger"
-    panel.deleteLater()
+def test_pet_menus_use_theme() -> None:
+    """桌宠左键「功能模块」菜单与右键菜单都用 ui_theme 的菜单样式（与托盘菜单同一套）。"""
+    menu = (_DESKTOP / "pet_window" / "menu_mixin.py").read_text(encoding="utf-8")
+    tree = ast.parse(menu)
+    builders = {
+        n.name: ast.get_source_segment(menu, n)
+        for n in ast.walk(tree)
+        if isinstance(n, ast.FunctionDef) and n.name in {"build_module_menu", "build_context_menu"}
+    }
+    assert set(builders) == {"build_module_menu", "build_context_menu"}
+    for name, src in builders.items():
+        assert "menu.setStyleSheet(menu_style())" in src, f"{name} 没用 ui_theme.menu_style()"
+    assert not (_DESKTOP / "pet_window" / "menu_panel.py").exists(), "三卡片菜单 menu_panel.py 已删除"
+    assert not hasattr(ui_theme, "pet_menu_style")
 
 
 def test_pet_notify_label_and_app_level_styles_are_wired() -> None:
@@ -162,18 +166,18 @@ def test_frontend_has_no_native_confirm() -> None:
 
 
 def test_sidebar_wordmark_and_version() -> None:
-    """侧栏顶部是 FISH / TOOL 文字标（不再是 图标.png），可见版本号统一为 v0.3.1。"""
+    """侧栏顶部是 FISH / TOOL 文字标（不再是 图标.png），可见版本号统一为 v0.3.6。"""
     html = _INDEX.read_text(encoding="utf-8")
-    logo = re.search(r'<div class="logo">(.*?)</div>\s*<nav', html, re.S)
+    logo = re.search(r'<div class="logo">(.*?)</div>\s*<div class="nav-frame">\s*<nav', html, re.S)
     assert logo, "找不到侧栏 .logo"
     assert '<span class="logo-mark" aria-hidden="true">FISH<br>TOOL</span>' in logo.group(1)
     assert "logo-badge" not in logo.group(1) and "图标.png" not in logo.group(1)
-    assert '<span class="logo-version">v0.3.1测试版</span>' in html
-    assert '<span class="side-ver">v0.3.1</span>' in html
-    assert '<span class="meta-r">BUILD 0.3.1</span>' in html
-    assert "BUILD 0.3.1</div>" in (_JS / "app.intro.js").read_text(encoding="utf-8")
+    assert '<span class="logo-version">v0.3.6测试版</span>' in html
+    assert '<span class="side-ver">v0.3.6</span>' in html
+    assert '<span class="meta-r">BUILD 0.3.6</span>' in html
+    assert "BUILD 0.3.6</div>" in (_JS / "app.intro.js").read_text(encoding="utf-8")
     for path in (_INDEX, _JS / "app.intro.js"):
         text = path.read_text(encoding="utf-8")
-        for old in ("0.2.5", "0.2.9", "0.3.0"):
+        for old in ("0.2.5", "0.2.9", "0.3.0", "0.3.1", "0.3.5"):
             assert old not in text, f"{path.name} 仍有旧版本号 {old}"
     assert re.search(r"\.logo-mark\s*\{[^}]*var\(--f-wide\)", _CSS.read_text(encoding="utf-8"))

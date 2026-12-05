@@ -8,7 +8,98 @@
 > **v0.2.2 之前未逐条记录。** 更早版本只保留 tag：
 > v0.1.0 / v0.2.0 / v0.2.1
 
-## [未发布]
+## [v0.3.7] - 2026-12-05
+
+### 版本号升到 v0.3.7
+- 侧栏、欢迎页与开场动画中的可见版本号由 v0.3.6 改为 v0.3.7。
+- 前端资源版本后缀统一更新至 `-v037`，确保浏览器缓存更新。
+
+### 桌宠：dsh-pet 内核、动画包、聊天气泡与功能模块菜单（#168）
+- 桌宠内核换成从 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) 拆出的纯 Python 模块 `desktop/pet_window/dsh_kernel/`：重力、碰壁反弹、地面摩擦、多屏穿屏、弹簧跟手拖拽、甩抛测速、200ms 双击拉弓、空中接住得分、Q 弹挤压与飞行倾斜，以及权重随机动画链、桌面漫游与三段式睡眠。
+- 内置 95 段透明 `.webp` 动画（`assets/pet/dsh/` + `manifest.json`），删除旧的 `assets/待机.png`、`assets/拖拽.png`；`desktop_pet` 配置新增尺寸（默认 320×180）、停靠角落与边距、`animation_weights`、`physics`。
+- 预警与台词改用独立悬浮聊天气泡 `PetSpeechBubble`（不挤压桌宠本体、跟宠移动、贴顶边翻到下方、左键轻戳收起），标题与正文先做 HTML 转义。
+- 右键菜单：点播动作、切换形象、导入原生 dsh-pet 角色包（文件夹 / `*-config.json(c)` / `.zip`，带路径穿越校验；`.webm` 素材在后台用 ffmpeg 转成透明 `.webp` 缓存到 `data/cache/pet_packs/`）、睡觉 / 起来、回到原位、固定不动、锁定当前屏幕。
+- 左键单击桌宠弹出「功能模块」菜单，列出与主界面侧栏同序同分组的 00–10 页面，点一项由主窗口 `open_web_page()` 切到对应页面；页面清单放在 `desktop/web_pages.py`，`tests/test_web_pages_nav_contract.py` 逐项比对 `index.html` 侧栏。为不和双击拉弓抢事件，菜单在 240ms（双击判定窗口 200ms 之后）才弹出，期间再次按下即取消；接住飞行和叫醒睡觉的那一下不弹。
+- 删除旧的三卡片快捷菜单（`menu_panel.py`、`ui_theme.pet_menu_style()`）、为它服务的全局 `eventFilter`，以及只验证三卡片的 `tools/verify_pet_p0.py`。
+- 主窗口：渲染进程崩溃自动重载、8 秒加载超时看门狗、托盘「刷新主界面」与 `F5`。自动重试只在业务页还没成功加载过时生效，避免 AI 伪人巡检「导出 CSV」（`location.href` 下载会让 QtWebEngine 报一次加载失败）把正在用的页面和保存对话框一起刷掉。
+- 打包：`desktop/__init__.py`、`desktop/pet_window/__init__.py` 改为按需导入后，`build.spec` 用 `collect_submodules('desktop')` 收集子模块，否则 exe 启动即报 `No module named 'desktop.pet_window.base'`；`tests/test_build_spec_lazy_imports.py` 守护这条约定。
+- Docker：`.dockerignore` 排除 `assets/pet`（约 75MB，Web 容器用不到）。
+
+### 版本号升到 v0.3.6
+- 侧栏、欢迎页与开场动画中的可见版本号由 v0.3.5 改为 v0.3.6。
+- 给上次追加 `?v=` 后缀之后内容又改过的 28 个前端资源统一追加 `-v036`：#166/#167 改过的样式表与脚本、开场 BUILD 号所在的 `app.intro.js`，以及此前版本号提交漏追加的 `app.lottery.patrol.js`（#143）和 `app.video_analysis.js`。打开过旧页面的浏览器与打包版升级后会加载新资源。
+- `.github/workflows/build-windows-exe.yml` 默认构建 ref 更新为 `v0.3.6`。
+
+### 前端版式与交互优化
+- 页内分区：01 热点发现拆为「信号与跟踪 / 聚合发现与情报 / 事件与AI选题」，02 评论监控拆为「采集与大屏 / 关键词检索 / 语义折叠（实验）/ 预警中心」（预警中心带未处理角标），05 账号自诊拆为「单账号自诊 / 同行横向排名」；通用 `switchPageTab` 支持方向键切换与按需加载。
+- 主从布局：04 头部UP拆解改为左侧榜单、右侧分析详情；03 配置改为左侧模型配置、右侧用量统计，已配置 Key 时新手教程默认收起。
+- 首页：指标卡接入真实计数（热点信号、跟踪视频、待处理预警、今日 Token）并可点击直达，启动台新增 04–08 模块直达矩阵；侧栏状态胶囊联动 B站登录态、模型配置与常驻监控。
+- 新增全局命令面板（Ctrl+K / Cmd+K），可跳转页面与页内分区。
+- 细节：侧栏按功能分组加分隔线；06 抽奖支持把真人筛选的目标同步到随机抽奖；07 视觉模型配置折叠收起；08 热榜支持按平台筛选与多列排布；09 日志新增清屏与「自动跟随到底部」开关；各模块卡片统一到 C+ 的圆角、阴影与底色令牌，去掉内联配色。
+- 修复：热点页「去拆解」填入的输入框 ID 错误（`analysis-uid-or-url` → `analyze-uid`）。
+
+### 新手引导
+- 启动公告点「我已知晓」后弹出引导选择：「我完全不懂AI，需要引导」/「我具备Agent使用经验，跳过引导」，可勾选「不再弹出」（只记在本设备 localStorage）；登录态与模型都已配置时不弹。
+- 选择引导后，弹窗铺满屏幕并进入无底部输入框的对话式配置：扫码登录（与欢迎页共用同一个 qrcode_key 和轮询，说明登录用途与 Cookie 加密存储方式）→ 填写模型调用地址 → 粘贴 API Key（对话里只显示打码串）→ 从拉取到的模型列表中选择并确认 → 保存后滑出回到欢迎页并刷新状态。拉取模型失败时给出原因与重试选项。
+- 新增 `app.onboarding.js`、`style.onboarding.css`（`?v=onboarding20261203`）；`app.auth.js` 新增 `setQrMirror` 镜像展示位，欢迎页扫码行为不变。
+
+### 版本号升到 v0.3.5
+- 侧栏、欢迎页与开场动画中的可见版本号由 v0.3.1 改为 v0.3.5；`app.intro.js` 追加缓存后缀 `-v035`；`style.creator_lab.css` / `app.creator_lab.js` 更新至 `creator20261202`（包含 #163 可访问性修复）。
+- `.github/workflows/build-windows-exe.yml` 默认构建 ref 更新为 `v0.3.5`。
+
+### 02 评论监控 · 预警处理闭环
+- 「预警记录」升级为「预警中心」：支持 `new / watch / confirmed / ignored` 四态流转、处理备注、按视频与级别筛选、按范围清理，以及「误报 → 加降噪词并忽略」一键闭环。
+- 规则持久化：新增 `comment_alert_configs` 表保存关注词、降噪词、AI 复核参考口径、三条阈值与合并窗口，重启不再丢失；常驻增量速率基线存入 `comment_monitor_baselines`（含 0 增量轮次，仅完整拉取成功时计入），与单次采集口径隔离。
+- 合并去重与实时提醒：窗口期内同视频同类未处理预警自动合并累加 `hit_count`、聚合代表评论样本（仅在升至 `high` 时重推）；`/ws` 预警推送补齐 `id` 与 `title`，网页端新增右上角预警 toast 并在停留评论页时自动刷新列表。
+- 按需 AI 复核：`POST /api/comment/alerts/{id}/review` 将视频标题、预警指标、参考口径与脱敏评论样本（不含昵称/UID）以 `DATA_JSON` 送给全局模型复核，调用期间不占用 SQLite 会话。
+
+### 08 创作工作台
+- 新增「08 创作工作台」页，三个分区串成「找方向 → 看样本 → 出方案」：
+  - **站外热点雷达**：手动刷新 B站热搜（复用 06 发现通道与 `no_cookie / discovery` 配额）和微博 / 百度 / 知乎 / 抖音的公开热榜，逐来源显示「正常 / 失败 / 跳过」与原因，不把抓取失败显示成「没有热点」。支持我的 / 赛道 / 竞品三组关键词命中（按字面量匹配，`C++`、`.` 不会被当正则），以及基于账号定位生成蹭热度思路（AI 建议，引用 `平台#名次`）。
+  - **多视频横向对比**：从 07 视频拆解已完成的任务中选 2–6 条，本地计算指标矩阵（组内名次、相对中位数倍数，缺失值不参与排名），再由大模型总结共性、差异与建议；未配置大模型时只给矩阵。
+  - **创作方案**：从雷达热点、拆解任务、对比报告或手填主题生成拿到就能开拍的方案（选题角度、标题、封面文案、开头 15 秒、分段大纲、素材、剪辑、互动设计、风险）；未配置大模型时只给填空模板。支持逐项编辑（乐观锁防覆盖）、导出 Markdown、存入 01 选题库（`source=creator_brief`，重复点击不会重复入库）。
+- 安全：站外请求只访问写死的 HTTPS 地址，匿名请求、不带 Cookie、不跟随重定向、响应 2MB 上限；同一来源 60 秒冷却；外链一律由服务端按关键词构造；热榜标题、外链与 AI 输出在前端全部转义，外链只放行 http/https。
+- 站外热榜接口是各平台网页端公开展示的数据，并非官方开放 API，可能随时变更或限流；只在用户点击刷新时请求，不做定时采集。
+- 新表 `creator_radar_snapshots`（只保留 7 天）、`creator_comparisons`、`creator_briefs`、`creator_preferences`，由 `create_all` 自动创建，不改旧表。
+- 总开关 `creator_lab.enabled`（默认开），关闭时 `/api/creator-lab/*` 返回 404。AstrBot 适配器把 `video-analysis/`、`creator-lab/` 加入 API Key 写保护前缀。
+
+### 07 视频拆解
+- 新增「07 视频拆解」页：粘贴 B站视频链接或 BV 号（支持分P），按每秒 2 帧（可选 1 帧 / 0.5 帧）抽帧，每 4 帧拼成带 `[mm:ss.s]` 时间戳的 2×2 故事板，交给视觉模型读取分镜，再结合 CC 字幕、弹幕高能区和互动数据，输出运营拆解报告、复刻要点（母题公式、前 5 秒钩子模板、脚本骨架、剪辑打法）与分镜时间轴。报告里的时间戳可点击跳到对应证据帧。
+- 降级链路：未安装 ffmpeg、或模型不支持图片时，自动改为字幕 / 弹幕 / 数据拆解，并标注数据充分度（`full_vision_and_transcript` / `vision_only` / `transcript_and_meta_only` / `meta_only`）。
+- 视觉模型可单独配置（`llm.vision_model`，留空跟随主模型）；也可配置独立端点 `llm.vision_api_base`，此时只用单独加密保存的 `llm_vision_api_key`，不会把主 Key 发往其他地址。新接口 `POST /api/config/llm/vision`，`llm.vision_api_base` / `llm.vision_api_key` / `video_analysis.ffmpeg_path` 不能经 `PUT /api/config/` 写入。
+- 安全：只接受能识别出 BV 号的输入；字幕与视频流下载只允许 HTTPS 的 B站媒体 CDN 域名（`hdslb.com`、`bilivideo.com/.cn` 等），重定向出白名单一律拒绝，不携带主站 Cookie，单个视频 400MB 上限；ffmpeg 以参数列表调用、不经 shell；帧图片读取按文件名白名单防路径穿越；标题、字幕、弹幕统一作为 DATA_JSON 交给模型。
+- 成本：每批 8 张故事板调用一次视觉模型，单任务最多 25 次；原视频抽帧后立即删除，证据帧缓存 7 天后启动时清理。
+- `llm/client.py`：token 估算兼容多模态消息（`detail=low` 图片按 85 计）；`llm_usage.model` 超过 50 字符时截断写入。
+- 依赖：显式声明 `Pillow>=10.0.0`（故事板拼图），未安装 Pillow 时改为逐帧送图；二维码生成仍不依赖 Pillow。
+- 总开关 `video_analysis.enabled`（默认开），关闭时 `/api/video-analysis/*` 返回 404。
+
+### 02 评论监控 · 评论关键词检索
+- 新增评论关键词检索面板（`/api/comment/videos`、`/api/comment/search`、`/api/comment/search/export`、`/api/comment/search/report`）：支持包含词（逗号/换行分隔，保留英文短语与 `any/all` 模式）、排除词、视频、起止日期、情感与排序筛选，SQL `LIKE` 字面量转义（`%` / `_` / `\`），历史未写入情感得分的评论按词典规则即时补算情感。
+- 支持 UTF-8 BOM CSV 导出（防公式注入，上限 50,000 条）与先预览后生成的脱敏 AI 归纳报告（命中 0 条返回 400 不调模型，外发样本剔除 `uid` 与 `uname`）。
+
+### 原作者署名
+- Docker 部署（#154）与交接文档修正（#155）由 @maiphucgiang 提出；维护者因 fork 分支权限限制，通过 #157/#158 以等价提交落地并补充审查修复。
+
+### Docker 部署（#148）
+- 新增 `Dockerfile`、`docker-compose.yml` 与 `.dockerignore`，支持 `docker compose up -d --build` 启动纯 Web 服务。
+- 容器内监听 `0.0.0.0:8000`，Compose 默认只发布到宿主机 `127.0.0.1:8000`；局域网访问需设置 `FISHTOOL_BIND_ADDRESS=0.0.0.0` 并配合 `FISHTOOL_ALLOWED_HOSTS`、`FISHTOOL_ALLOWED_PORTS`。数据与密钥分别持久化到 `fishtool-data`、`fishtool-config` 卷。
+
+### 桌宠投掷惯性
+
+- 桌宠快速拖动后松手会按释放速度继续滑行，在**松手所在屏幕的可用区内**反弹并逐渐减速；不跨屏、不压任务栏。慢拖、停住再松手、单击都不会触发。
+- 手感参数集中在 `desktop/pet_window/inertia.py` 的 `InertiaConfig`：起投 250px/s、上限 3800px/s、采样窗口 120ms（最小跨度 12ms、停滞 80ms 判静止）、阻尼 λ=2.0/s、弹性 0.65、停稳 40px/s、兜底 6s、帧间隔 16ms。
+- 新增 `STATE_FLYING` 飞行态：暂用淡紫占位圆，放 `assets/飞行.png` 即替换为正式素材。
+- 飞行中按下即「接住」（停飞、位置不变），这次松手只停飞不弹菜单；关窗会停掉飞行计时器，避免销毁后仍收 tick。
+- 物理为纯函数（`inertia.py` 不依赖 Qt），新增 `tests/test_desktop_pet_inertia.py` 覆盖测速三道闸、阻尼/反弹/停止与「不跨屏、不无限飞」，另加 10 个拖拽/菜单/通知状态联动用例；`tools/verify_pet_p0.py` 7 项仍全 true。
+
+### 排行页写接口 422 修复（#143）
+- 「01 正确排名」的「候选发现」和「发起任务」原本一律 422：`apiRequest` 合并请求头时
+  `...options` 展开在后，调用方只要传了 `headers` 就会把默认 `Content-Type` 整体覆盖掉，
+  字符串 body 因此按 `text/plain` 发出，FastAPI 的 pydantic body 直接拒收。
+- 改为用 `Headers` 归一化合并（对象 / 数组 / `Headers` 实例都认，键名大小写不敏感），
+  合并结果放在 `options` 展开之后；`FormData` 不预设 Content-Type，交给浏览器生成 boundary。
+- 按约定不改静态资源的 `?v=`，由版本号 PR 统一追加。
+
 
 ### 抽奖工具：昵称注入与一人多中（#141，修复 #58、#59）
 

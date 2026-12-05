@@ -53,7 +53,7 @@ class ConfigManager:
 
     线程安全说明：
     - 所有操作都基于内存字典 _config，读多写少
-    - 写操作（set/save）后必须 save_config() 落盘
+    - set() 只改内存，之后须调用 save_config()；set_and_save_override_aware() 会自行落盘
     """
     
     def __init__(self, config_dir: str = None):
@@ -516,6 +516,21 @@ class ConfigManager:
                 "daily_token_limit": LLM_DAILY_TOKEN_LIMIT_DEFAULT,
                 # 新安装直接带迁移标记，避免再走一次旧默认值迁移
                 LLM_DAILY_TOKEN_LIMIT_MIGRATED_KEY: 1,
+                # 视频拆解视觉模型（可选）：留空跟随 model；vision_api_base 留空复用主端点与主密钥，
+                # 填了独立端点则只用 secrets 里的 llm_vision_api_key，绝不把主密钥发过去。
+                "vision_model": "",
+                "vision_api_base": "",
+            },
+
+            # 07 视频拆解：ffmpeg_path 留空时从 PATH 探测（只接受名为 ffmpeg / ffmpeg.exe 的文件）
+            "video_analysis": {
+                "enabled": True,
+                "ffmpeg_path": "",
+            },
+
+            # 08 创作工作台（站外热点雷达 / 多视频横向对比 / 创作方案）
+            "creator_lab": {
+                "enabled": True,
             },
             
             # 爬虫配置
@@ -556,7 +571,29 @@ class ConfigManager:
                 "enable": True,                  # 是否启用桌面宠物功能
                 "websocket_port": 8081,          # WebSocket通信端口
                 "stay_on_top": True,             # 是否始终置顶显示
-                "default_position": {"x": 100, "y": 100}  # 默认显示位置
+                "default_position": {"x": 100, "y": 100},  # 无屏幕时的默认位置
+                "size": 320,
+                "corner": "bottom-right",
+                "margin_x": 24,
+                "margin_y": 60,
+                "confine_to_screen": False,
+                "fixed_enabled": False,
+                "autonomous_enabled": True,
+                "physics": {
+                    "gravity": 1400,
+                    "restitution": 0.78,
+                    "ground_friction": 2.5,
+                    "ceiling_bounce": True,
+                    "throw_power": 1.0,
+                    "pet_collision": True,
+                    "haptic_enabled": True,
+                    "impact_anim_enabled": True,
+                    "tilt_gravity": True,
+                    "shake_throw": True,
+                    "drag_spring": True,
+                    "flight_tilt": True,
+                },
+                "animation_weights": {"idle": 70, "turn": 5, "move": 5},
             },
             
             # 导出配置
@@ -690,7 +727,47 @@ class ConfigManager:
         
         # 在最后一级设置值（keys[-1] 是最后一个键）
         config[keys[-1]] = value
-    
+
+    def set_and_save_override_aware(self, key: str, value: Any) -> None:
+        """定点保存配置；用户文件已有覆盖项时只更新该文件，写失败恢复内存旧值。"""
+        keys = key.split('.')
+        node = self._config
+        for part in keys[:-1]:
+            if not isinstance(node, dict) or part not in node:
+                node = None
+                break
+            node = node[part]
+        existed = isinstance(node, dict) and keys[-1] in node
+        old_value = node.get(keys[-1]) if existed else None
+
+        self.set(key, value)
+        try:
+            user_config = None
+            if self.user_config_path.exists():
+                user_config = yaml.safe_load(self.user_config_path.read_text(encoding='utf-8'))
+            user_node = user_config
+            for part in keys[:-1]:
+                if not isinstance(user_node, dict) or part not in user_node:
+                    user_node = None
+                    break
+                user_node = user_node[part]
+
+            if isinstance(user_node, dict) and keys[-1] in user_node:
+                user_node[keys[-1]] = value
+                payload = yaml.dump(user_config, allow_unicode=True, default_flow_style=False)
+                self._atomic_write_text(self.user_config_path, payload, mode=0o644)
+            else:
+                self.save_config()
+        except BaseException:
+            node = self._config
+            for part in keys[:-1]:
+                node = node[part]
+            if existed:
+                node[keys[-1]] = old_value
+            else:
+                node.pop(keys[-1], None)
+            raise
+
     def save_config(self):
         """保存主配置文件到 config.yaml
         

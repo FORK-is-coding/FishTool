@@ -1,0 +1,24 @@
+.git
+.github
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.codegraph
+build
+dist
+evidence
+data
+config/user_config.yaml
+config/.secrets
+config/.key
+# 桌宠动画素材（约 75MB）只给桌面版用，Web 容器用不到
+assets/pet
+htmlcov
+.coverage
+*.log
+.env
+.env.*
+!.env.example

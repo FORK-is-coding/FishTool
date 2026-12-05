@@ -1,12 +1,12 @@
 """桌宠悬浮窗「不碰 WebEngine」部分的 offscreen 用例（批5 · A 组）。
 
-覆盖 desktop/pet_window 下此前无覆盖的 8 个模块：
-    assets / menu_panel / image_label / drag_mixin / notify_mixin /
+覆盖 desktop/pet_window 下的 7 个模块：
+    assets / image_label / drag_mixin / notify_mixin /
     menu_mixin / lifecycle_mixin / base
 
 为什么这些能直接收编（不 subprocess 隔离）：
-    实测 QT_QPA_PLATFORM=offscreen 下 PetMenuPanel(220x156)、PetImageLabel、
-    QPropertyAnimation 均可正常构造。它们不构造 QWebEnginePage / QWebEngineView。
+    实测 QT_QPA_PLATFORM=offscreen 下 QMenu、PetImageLabel、QPropertyAnimation
+    均可正常构造。它们不构造 QWebEnginePage / QWebEngineView。
 
 为什么不直接构造真 PetWindow：
     PetWindowBase.__init__ 会 setup_websocket() 真起 WebSocketThread 连
@@ -39,7 +39,7 @@ if _qt_platform and _qt_platform.strip() != "offscreen":
         "（本文件硬约束：必须 offscreen；防解释器级崩溃污染全量）"
     )
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QPropertyAnimation, QRect, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QPropertyAnimation, QRect, QSize, Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
@@ -48,10 +48,11 @@ from desktop.pet_window import assets as pet_assets
 from desktop.pet_window.base import PetWindowBase
 from desktop.pet_window.drag_mixin import DragMixin
 from desktop.pet_window.image_label import PetImageLabel
+from desktop.pet_window.inertia_mixin import InertiaMixin
 from desktop.pet_window.lifecycle_mixin import LifecycleMixin
 from desktop.pet_window.menu_mixin import MenuMixin
-from desktop.pet_window.menu_panel import PetMenuPanel
 from desktop.pet_window.notify_mixin import NotifyMixin
+from desktop.web_pages import WEB_PAGE_GROUPS
 
 
 # ===========================================================================
@@ -71,10 +72,10 @@ def qt_app():
 
 
 class _FakeMainWindow(QWidget):
-    """带 show_window / quit_application 的顶层窗口替身。
+    """带 show_window / open_web_page / quit_application 的顶层窗口替身。
 
-    menu_mixin.open_main_panel 与 lifecycle_mixin.close_application 都是靠
-    QApplication.topLevelWidgets() 按这两个方法名做鸭子匹配，因此这里只需要
+    menu_mixin.open_main_panel / open_module 与 lifecycle_mixin.close_application 都是靠
+    QApplication.topLevelWidgets() 按方法名做鸭子匹配，因此这里只需要
     存在一个真实的顶层 QWidget 就足够驱动成功分支。
     """
 
@@ -83,10 +84,16 @@ class _FakeMainWindow(QWidget):
         super().__init__()
         self.show_count = 0
         self.quit_count = 0
+        self.opened_pages: list[str] = []
 
     def show_window(self) -> None:
         """模拟主窗口显示。"""
         self.show_count += 1
+
+    def open_web_page(self, page: str) -> bool:
+        """模拟主窗口切到指定功能模块页。"""
+        self.opened_pages.append(page)
+        return True
 
     def quit_application(self) -> None:
         """模拟主窗口退出。"""
@@ -156,23 +163,6 @@ class _FakeCloseEvent:
         self.accepted = True
 
 
-class _TimerStub:
-    """_menu_hide_timer 替身（真 QTimer 需事件循环才触发，测试里只关心调用）。"""
-
-    def __init__(self) -> None:
-        """初始化调用记录。"""
-        self.stop_count = 0
-        self.started: list = []
-
-    def stop(self) -> None:
-        """记录一次 stop。"""
-        self.stop_count += 1
-
-    def start(self, ms: int) -> None:
-        """记录一次 start 的间隔。"""
-        self.started.append(ms)
-
-
 class _SettingsStub:
     """QSettings 替身，避免测试写 Windows 注册表。"""
 
@@ -219,6 +209,7 @@ class _MixinHostBase(QObject):
         super().__init__()
         self.calls: list = []
         self.moved: list = []
+        self.menu_toggles = 0
 
     def enterEvent(self, event) -> None:  # noqa: N802 - 对齐 Qt 事件名
         """记录 super() 落入的进入事件。"""
@@ -277,8 +268,23 @@ class _MixinHostBase(QObject):
         return QPoint(point)
 
 
-class _PetHost(DragMixin, NotifyMixin, MenuMixin, LifecycleMixin, _MixinHostBase):
-    """把四个混入接到最小宿主上，并补齐 mixin 依赖的属性。"""
+class _CountModuleMenu:
+    """把「单击后排期弹出功能模块菜单」换成计数，不真的起计时器、不依赖主窗口。
+
+    必须放在宿主基类列表的最前面：MRO 里它要排在 MenuMixin 之前才能遮蔽真实实现
+    （放进 _MixinHostBase 不行，那里排在 MenuMixin 之后，实测会被真实实现盖掉）。
+    拖拽、接住、唤醒等用例只关心这一下有没有排期菜单；要测真实排期逻辑时显式调
+    ``MenuMixin.schedule_module_menu(host, ...)``。
+    """
+
+    def schedule_module_menu(self, global_pos=None) -> bool:
+        """记录一次排期。"""
+        self.menu_toggles += 1
+        return True
+
+
+class _PetHost(_CountModuleMenu, DragMixin, NotifyMixin, MenuMixin, LifecycleMixin, InertiaMixin, _MixinHostBase):
+    """把五个混入接到最小宿主上，并补齐 mixin 依赖的属性。"""
 
     def __init__(self) -> None:
         """初始化状态机替身、控件与各桩对象。"""
@@ -287,39 +293,25 @@ class _PetHost(DragMixin, NotifyMixin, MenuMixin, LifecycleMixin, _MixinHostBase
         self.STATE_DRAGGING = PetWindowBase.STATE_DRAGGING
         self.STATE_CLICKED = PetWindowBase.STATE_CLICKED
         self.STATE_NOTIFY = PetWindowBase.STATE_NOTIFY
+        self.STATE_FLYING = PetWindowBase.STATE_FLYING
         self.current_state = self.STATE_IDLE
         self.state_history: list = []
         self.image_label = PetImageLabel()
         self.notify_label = QLabel()
-        self._menu_hide_timer = _TimerStub()
         self._hover_animation = None
-        self._menu_animation = None
         self._drag_start_position = QPoint(0, 0)
         self.drag_position = QPoint(0, 0)
         self.settings = _SettingsStub()
         self.ws_thread = _WsThreadStub()
-        self.menu_toggles = 0
 
     def set_state(self, state) -> None:
-        """记录状态切换（不真正换图）。"""
-        self.state_history.append(state)
+        """记录状态切换（不真正换图）。
 
-    def toggle_menu(self) -> None:
-        """记录菜单切换次数。
-
-        警告（实测踩过）：
-            本方法会「遮蔽」MenuMixin.toggle_menu —— MRO 里 _PetHost 自己的定义优先，
-            因此 host.toggle_menu() 只会自增 menu_toggles，**不会真正显示/隐藏菜单**。
-
-            背景：DragMixin 内部会调 self.toggle_menu()，这里覆写是为了统计
-            「拖拽触发了几次菜单切换」，属于替身的刻意行为，不要删。
-
-            后果：任何想验证菜单显隐逻辑的用例，调 host.toggle_menu() 测到的都是本
-            替身，show_menu/hide_menu 根本不会执行，panel.isVisible() 会一直是 False，
-            看起来像 Qt/offscreen 的问题，其实是测错了对象。
-            正确写法：显式指定基类方法 —— MenuMixin.toggle_menu(host)。
+        与真实控件一致地同步 ``current_state``：inertia 收尾要靠它判断「当前是不是
+        飞行态」，只记 history 会让通知态被飞行收尾误判成待机。
         """
-        self.menu_toggles += 1
+        self.current_state = state
+        self.state_history.append(state)
 
 
 # ===========================================================================
@@ -333,28 +325,6 @@ def test_pet_asset_roots_are_unique_and_include_repo_assets(qt_app):
     repo_assets = Path(pet_assets.__file__).resolve().parents[2] / "assets"
     assert repo_assets in roots
     assert pet_assets.PET_ASSET_DIRS == roots
-
-
-# ===========================================================================
-# 2. menu_panel
-# ===========================================================================
-def test_pet_menu_panel_is_fixed_size_frameless_and_has_three_actions(qt_app):
-    """PetMenuPanel 应固定 236x176、无边框置顶透明，并承载三个动作按钮。"""
-    panel = PetMenuPanel()
-
-    assert (panel.width(), panel.height()) == (236, 176)
-    assert panel.windowFlags() & Qt.FramelessWindowHint
-    assert panel.windowFlags() & Qt.Tool
-    assert panel.testAttribute(Qt.WA_TranslucentBackground)
-    assert [
-        panel.open_button.text(),
-        panel.live_button.text(),
-        panel.quit_button.text(),
-    ] == ["打开主面板", "舆情预警实况（待更新）", "关闭程序"]
-    assert panel.open_button.objectName() == "petMenuPrimary"
-    assert panel.quit_button.objectName() == "petMenuDanger"
-    assert panel.layout().count() == 3
-    assert panel.open_button.parent() is panel
 
 
 # ===========================================================================
@@ -426,12 +396,19 @@ def test_drag_mixin_hover_drag_and_release_flow(qt_app):
     assert host.state_history == []
     assert host.moved == []
 
-    # ---- 移动超过阈值：切拖拽态并按新全局坐标搬窗 ----
+    # ---- 移动超过阈值：切拖拽态并按新全局坐标搬窗（默认开启 dsh-pet 弹簧跟手）----
     move = _FakeMouseEvent(buttons=Qt.LeftButton, global_pos=QPoint(520, 520))
     host.mouseMoveEvent(move)
     assert move.accepted is True
     assert host.state_history[-1] == host.STATE_DRAGGING
-    assert host.moved[-1] == QPoint(520, 520) - host.drag_position
+    target_pos = QPoint(520, 520) - host.drag_position
+    assert host.moved, "超过拖拽阈值后应触发窗口移动"
+    # 弹簧跟手朝目标方向推进；关闭 drag_spring 后刚性贴住目标。
+    assert host.moved[-1].x() >= 0 and host.moved[-1].y() >= 0
+    for _ in range(40):
+        host._drag_follow_tick(0.016)
+    assert abs(host.moved[-1].x() - target_pos.x()) <= 1
+    assert abs(host.moved[-1].y() - target_pos.y()) <= 1
 
     # ---- 拖拽释放：回待机 + 存位置 + 不触发菜单 ----
     release = _FakeMouseEvent(global_pos=QPoint(520, 520))
@@ -441,12 +418,14 @@ def test_drag_mixin_hover_drag_and_release_flow(qt_app):
     assert host.settings.values["position"] == host.pos()
     assert host.menu_toggles == 0
 
-    # ---- 单击（阈值内微抖动）：不出现拖拽态，释放时展开菜单 ----
+    # ---- 单击（阈值内微抖动）：不出现拖拽态，Q 弹挤压，并排期弹出功能模块菜单 ----
     click_host = _PetHost()
     click_host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(500, 500)))
     click_host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(502, 502)))
     assert click_host.STATE_DRAGGING not in click_host.state_history
     assert click_host.menu_toggles == 1
+    assert click_host._squash is not None
+    click_host._pose_timer.stop()
 
     # ---- 长按 100ms（无位移）：计时到期后切拖拽态，释放不弹菜单 ----
     long_host = _PetHost()
@@ -459,8 +438,15 @@ def test_drag_mixin_hover_drag_and_release_flow(qt_app):
     assert long_host.state_history[-1] == long_host.STATE_IDLE
     assert long_host.menu_toggles == 0
 
-    # ---- 非左键释放：落回 super() ----
-    host.mouseReleaseEvent(_FakeMouseEvent(button=Qt.RightButton))
+    # ---- 右键释放：弹出 dsh-pet 内核上下文菜单（非飞行态）----
+    right_release = _FakeMouseEvent(button=Qt.RightButton, global_pos=QPoint(200, 200))
+    host.mouseReleaseEvent(right_release)
+    assert right_release.accepted is True
+    assert hasattr(host, "_context_menu")
+    host.hide_menu()
+
+    # ---- 中键释放：落回 super() ----
+    host.mouseReleaseEvent(_FakeMouseEvent(button=Qt.MiddleButton))
     assert "mouseReleaseEvent" in host.calls
 
     # ---- 防御分支：按下处理内部异常 -> 吞异常 + ignore（防 Qt 回调异常杀进程）----
@@ -468,9 +454,9 @@ def test_drag_mixin_hover_drag_and_release_flow(qt_app):
 
     def _boom() -> None:
         """故意抛错，驱动 drag_mixin 的 except 分支。"""
-        raise RuntimeError("timer stop failed")
+        raise RuntimeError("cancel menu failed")
 
-    broken._menu_hide_timer.stop = _boom
+    broken.cancel_module_menu = _boom
     broken_event = _FakeMouseEvent()
     broken.mousePressEvent(broken_event)
     assert broken_event.ignored is True, "异常路径必须 ignore 而不是向外抛"
@@ -504,90 +490,88 @@ def test_notify_mixin_show_hide_and_event_filter(qt_app):
     host.hide_notification()
     assert host.state_history[-1] == host.STATE_IDLE
 
-    # ---- 事件过滤：点击桌宠与菜单之外 -> 起 120ms 收起定时器 ----
-    class _PanelStub:
-        """菜单面板替身。"""
-
-        @staticmethod
-        def isVisible() -> bool:  # noqa: N802 - 对齐 Qt API
-            """菜单视为可见。"""
-            return True
-
-        @staticmethod
-        def geometry():
-            """菜单几何（远离测试点击点）。"""
-            return QRect(0, 0, 10, 10)
-
-    host.menu_panel = _PanelStub()
-
-    outside = _FakeMouseEvent(global_pos=QPoint(5000, 5000))
-    assert host.eventFilter(host, outside) is False
-    assert host._menu_hide_timer.started == [120]
-
-    # 桌宠内部点击不收起
-    inside = _FakeMouseEvent(global_pos=QPoint(5, 5))
-    host.eventFilter(host, inside)
-    assert host._menu_hide_timer.started == [120]
-
-    # 非鼠标按下事件直接放行
-    other = _FakeMouseEvent(event_type=QEvent.KeyPress, global_pos=QPoint(5000, 5000))
-    host.eventFilter(host, other)
-    assert host._menu_hide_timer.started == [120]
-
 
 # ===========================================================================
 # 6. menu_mixin
 # ===========================================================================
-def test_menu_mixin_show_hide_sync_and_actions(qt_app, fake_main_window):
-    """菜单显隐/定位、三个动作回调接线，以及复用已有主窗口接口。"""
-    fake_main_window.show_count = 0
-    fake_main_window.quit_count = 0
+def test_module_menu_lists_sidebar_pages_and_opens_them(qt_app, fake_main_window):
+    """左键「功能模块」菜单：与网页侧栏同序同分组，点一项让主窗口切到对应页面。"""
+    fake_main_window.opened_pages.clear()
     host = _PetHost()
 
-    assert not hasattr(host, "menu_panel")
+    menu = host.build_module_menu()
+    actions = menu.actions()
+    labels = [action.text() for action in actions if not action.isSeparator()]
+    assert labels == [f"{item.no}  {item.label}" for group in WEB_PAGE_GROUPS for item in group]
+    assert sum(action.isSeparator() for action in actions) == len(WEB_PAGE_GROUPS) - 1
 
-    host.show_menu()
-    panel = host.menu_panel
-    assert isinstance(panel, PetMenuPanel)
-    assert host._menu_hide_timer.stop_count >= 1
-    assert host._menu_animation is not None
-    assert panel.isVisible() is True
+    video = next(action for action in actions if action.text().endswith("视频拆解"))
+    video.trigger()
+    assert fake_main_window.opened_pages == ["video-analysis"]
 
-    # 动作接线：打开主面板 / 关闭程序 复用主窗口接口
-    panel.open_button.click()
+
+def test_module_menu_schedule_cancel_and_open(qt_app, fake_main_window):
+    """单击后等双击窗口过去再弹；期间再按下（双击弹弓 / 拖拽）会取消；按下中、飞行中到点也不弹。"""
+    host = _PetHost()
+    popped: list = []
+    host.show_module_menu = lambda pos=None: popped.append(pos)
+
+    # 真实排期逻辑（_MixinHostBase 的同名替身只计数，这里显式调 MenuMixin）
+    assert MenuMixin.schedule_module_menu(host, QPoint(300, 200)) is True
+    timer = host._module_menu_timer
+    assert timer.isSingleShot() is True and timer.isActive() is True
+    assert timer.interval() == MenuMixin.MODULE_MENU_DELAY_MS > 200, "必须晚于 200ms 双击弹弓判定窗口"
+
+    host.cancel_module_menu()
+    assert timer.isActive() is False
+
+    # 到点：鼠标仍按着（第二下按住拉弓）或桌宠在飞，都不弹
+    host._left_button_pressed = True
+    host._on_module_menu_timeout()
+    host._left_button_pressed = False
+    host._flight = object()
+    host._on_module_menu_timeout()
+    host._flight = None
+    assert popped == []
+    host._on_module_menu_timeout()
+    assert popped == [QPoint(300, 200)]
+
+    # 再次左键按下会取消排期
+    MenuMixin.schedule_module_menu(host, QPoint(1, 1))
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(500, 500)))
+    assert host._module_menu_timer.isActive() is False
+    host._drag_press_timer.stop()
+
+    # 关窗过程中、找不到主窗口（独立运行桌宠）时都不排期
+    host._closing = True
+    assert MenuMixin.schedule_module_menu(host, QPoint(1, 1)) is False
+    host._closing = False
+    orphan = _PetHost()
+    orphan._find_main_window = lambda method: None
+    assert MenuMixin.schedule_module_menu(orphan, QPoint(1, 1)) is False
+
+
+def test_open_module_and_main_panel_use_main_window(qt_app, fake_main_window):
+    """open_module / open_main_panel 走主窗口接口；没有主窗口时只记日志不抛异常。"""
+    fake_main_window.opened_pages.clear()
+    fake_main_window.show_count = 0
+    host = _PetHost()
+    host.open_module("config")
+    assert fake_main_window.opened_pages == ["config"]
+    host.open_main_panel()
     assert fake_main_window.show_count == 1
-    panel.quit_button.click()
-    assert fake_main_window.quit_count == 1
 
-    # 待更新提示：仅弹 tooltip 并收起菜单，不触发业务
-    panel.live_button.click()
-    assert panel.isVisible() is False, "待更新提示应收起菜单"
-
-    # hide_menu 清理动画引用
-    host.show_menu()
-    host.hide_menu()
-    assert panel.isVisible() is False
-    assert host._menu_animation is None
-
-    # toggle_menu：先开后关
-    # 注意：_PetHost 为统计「拖拽触发的菜单切换次数」覆写了 toggle_menu（只自增
-    # menu_toggles），会遮蔽 MenuMixin 的实现。本用例测的是 MenuMixin，必须显式
-    # 调基类方法，否则测到的是替身、show/hide 根本没被执行。
-    MenuMixin.toggle_menu(host)
-    assert panel.isVisible() is True
-    MenuMixin.toggle_menu(host)
-    assert panel.isVisible() is False
-
-    # _sync_menu_position 在无 panel 时是 no-op
-    bare = _PetHost()
-    bare._sync_menu_position()  # 不应抛异常
+    lonely = _PetHost()
+    lonely._find_main_window = lambda method: None
+    lonely.open_module("config")  # 不抛异常
+    lonely.open_main_panel()
 
 
 # ===========================================================================
 # 7. lifecycle_mixin
 # ===========================================================================
 def test_lifecycle_mixin_close_event_stops_timers_and_ws_thread(qt_app, fake_main_window):
-    """关闭事件应停定时器、摘事件过滤器、停 WebSocket 线程并接受事件。"""
+    """关闭事件应收起菜单、取消待弹菜单、停定时器、停 WebSocket 线程并接受事件。"""
     fake_main_window.quit_count = 0
     host = _PetHost()
 
@@ -595,16 +579,18 @@ def test_lifecycle_mixin_close_event_stops_timers_and_ws_thread(qt_app, fake_mai
     host.close_application()
     assert fake_main_window.quit_count == 1
 
-    host.show_menu()
+    module_menu = host.build_module_menu()
+    host._module_menu = module_menu
+    module_menu.popup(QPoint(100, 100))
+    MenuMixin.schedule_module_menu(host, QPoint(100, 100))
     host.show_notification({"title": "t", "message": "m"})
-    host._menu_hide_timer.stop_count = 0
 
     close_event = _FakeCloseEvent()
     host.closeEvent(close_event)
 
     assert close_event.accepted is True
-    assert host.menu_panel.isVisible() is False, "关闭事件应收起菜单"
-    assert host._menu_hide_timer.stop_count == 1
+    assert module_menu.isVisible() is False, "关闭事件应收起功能模块菜单"
+    assert host._module_menu_timer.isActive() is False, "关闭事件应取消待弹的功能模块菜单"
     assert host._notification_timer.isActive() is False
     assert host.ws_thread.stop_count == 1
     assert host.ws_thread.waits == [5000]
@@ -683,3 +669,790 @@ def test_default_pet_position_uses_available_area_corner():
     # 拿不到主屏
     pos = default_pet_position(None, 150, 200)
     assert (pos.x(), pos.y()) == (100, 100)
+
+
+# ===========================================================================
+# 9. inertia_mixin（投掷惯性）
+# ===========================================================================
+class _MovingPetHost(_PetHost):
+    """位置可变的宿主：pos() 跟随 move()，才能采样出真实速度。"""
+
+    def __init__(self, start=QPoint(150, 150)) -> None:
+        """记录初始位置。"""
+        super().__init__()
+        self._pos = QPoint(start)
+
+    def pos(self):
+        """返回当前窗口左上角。"""
+        return QPoint(self._pos)
+
+    def move(self, pos) -> None:
+        """记录并应用位置。"""
+        self.moved.append(QPoint(pos))
+        self._pos = QPoint(pos)
+
+    def frameGeometry(self):  # noqa: N802 - 对齐 Qt API
+        """返回跟随位置的窗口几何。
+
+        基类替身把 frameGeometry 钉在原点，会让 DragMixin 算出的抓取偏移与真实
+        位置不一致（实测拖到 (600,500) 时偏移被算成 (500,500) 而不是 (350,350)），
+        投掷测速也就跟着偏。这里按 ``pos()`` 返回，语义与真实无边框窗口一致。
+        """
+        return QRect(QPoint(self._pos), QSize(150, 150))
+
+
+def _inertia_host(
+    monkeypatch,
+    *,
+    bounds=(0.0, 0.0, 600.0, 400.0),
+    start=QPoint(150, 150),
+):
+    """构造时钟可控、边界固定、拖拽目标不依赖真实屏幕的宿主。
+
+    Args:
+        monkeypatch: pytest monkeypatch。
+        bounds: 允许窗口左上角活动的范围。
+        start: 初始位置。
+
+    Returns:
+        tuple[_MovingPetHost, list]: 宿主与可写时钟（毫秒）。
+    """
+    host = _MovingPetHost(start)
+    clock = [0.0]
+    monkeypatch.setattr(host, "_inertia_now_ms", lambda: clock[0])
+    monkeypatch.setattr(host, "_inertia_bounds", lambda: bounds)
+    # 拖动目标一律按「光标 - 抓取偏移」换算，避免用例依赖真实屏幕几何。
+    monkeypatch.setattr(
+        host,
+        "_drag_target_at",
+        lambda cursor, offset: (cursor - host.drag_position, True),
+    )
+    return host, clock
+
+
+def _drag_to(host, clock, x: int, y: int, *, at_ms: float) -> None:
+    """把桌宠拖到指定全局坐标，并在该时刻写一帧采样。
+
+    Args:
+        host: 宿主。
+        clock: 可写时钟。
+        x: 鼠标全局 x。
+        y: 鼠标全局 y。
+        at_ms: 该帧时间戳（毫秒）。
+    """
+    clock[0] = float(at_ms)
+    host.mouseMoveEvent(
+        _FakeMouseEvent(buttons=Qt.LeftButton, global_pos=QPoint(x, y))
+    )
+
+
+def _throw_to_the_right(host, clock) -> None:
+    """模拟一次向右的快速甩动：两帧共 200px / 100ms = 2000px/s。
+
+    Args:
+        host: 宿主。
+        clock: 可写时钟。
+    """
+    clock[0] = 0.0
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(500, 500)))
+    _drag_to(host, clock, 600, 500, at_ms=50)
+    _drag_to(host, clock, 700, 500, at_ms=100)
+    clock[0] = 110.0
+    host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(700, 500)))
+
+
+def test_inertia_fast_flick_starts_flight_and_ticks_window(qt_app, monkeypatch):
+    """快速拖动后松手：进入飞行态、启动计时器，逐帧继续移动窗口。"""
+    host, clock = _inertia_host(monkeypatch)
+
+    _throw_to_the_right(host, clock)
+
+    assert host.state_history[-1] == host.STATE_FLYING
+    assert host.flight_active is True
+    assert host._inertia_timer.isActive() is True
+
+    start_x = host.pos().x()
+    moved_before = len(host.moved)
+    host._inertia_tick(0.016)
+    assert len(host.moved) == moved_before + 1, "每帧必须移动一次窗口"
+    assert host.moved[-1].x() > start_x, "向右甩应继续向右飞"
+
+    host._inertia_stop(save_position=False)
+    assert host.flight_active is False
+    assert host._inertia_timer.isActive() is False
+
+
+def test_inertia_slow_drag_does_not_throw(qt_app, monkeypatch):
+    """缓慢拖动（100px/s）：不投掷，也不创建计时器。"""
+    host, clock = _inertia_host(monkeypatch)
+
+    clock[0] = 0.0
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(500, 500)))
+    _drag_to(host, clock, 540, 500, at_ms=400)  # 40px / 400ms = 100px/s
+    clock[0] = 420.0
+    host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(540, 500)))
+
+    assert host.flight_active is False
+    assert host.STATE_FLYING not in host.state_history
+    assert getattr(host, "_inertia_timer", None) is None, "未投掷不该建计时器"
+
+
+def test_inertia_stale_release_after_pause_does_not_throw(qt_app, monkeypatch):
+    """快拖后停住再松手：末次采样已过期，按静止处理。"""
+    host, clock = _inertia_host(monkeypatch)
+
+    clock[0] = 0.0
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(500, 500)))
+    _drag_to(host, clock, 600, 500, at_ms=50)
+    _drag_to(host, clock, 700, 500, at_ms=100)
+    clock[0] = 400.0  # 停手 300ms 后才松手
+    host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(700, 500)))
+
+    assert host.flight_active is False
+    assert host.STATE_FLYING not in host.state_history
+
+
+def test_inertia_click_without_drag_does_not_throw(qt_app, monkeypatch):
+    """按下即松开（单击）：不采样不投掷，播放 Q 弹点击反馈，并排期弹出功能模块菜单。"""
+    host, clock = _inertia_host(monkeypatch)
+
+    clock[0] = 0.0
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(500, 500)))
+    clock[0] = 20.0
+    host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(500, 500)))
+
+    assert host.flight_active is False
+    assert host.menu_toggles == 1, "单击应排期弹出功能模块菜单"
+    assert host._squash is not None
+    host._pose_timer.stop()
+
+
+def test_inertia_flight_stays_inside_release_screen(qt_app, monkeypatch):
+    """整段飞行都留在松手所在屏的可用区内（不跨屏）。"""
+    bounds = (0.0, 0.0, 150.0, 100.0)
+    host, clock = _inertia_host(monkeypatch, bounds=bounds)
+
+    _throw_to_the_right(host, clock)
+    assert host.flight_active is True, "起点被夹进小屏后仍应起飞"
+
+    flight_start = len(host.moved)
+    for _ in range(600):
+        if not host.flight_active:
+            break
+        host._inertia_tick(0.016)
+
+    assert host.flight_active is False, "飞行必须在有限帧内结束"
+    assert host.moved[flight_start:], "飞行期间应有移动"
+    for point in host.moved[flight_start:]:
+        assert bounds[0] <= point.x() <= bounds[2]
+        assert bounds[1] <= point.y() <= bounds[3]
+
+
+def test_inertia_press_catches_flight_and_suppresses_menu(qt_app, monkeypatch):
+    """飞行中按下：立即停飞、位置不变，且这次松手不弹菜单。"""
+    host, clock = _inertia_host(monkeypatch)
+    _throw_to_the_right(host, clock)
+    assert host.flight_active is True
+    caught_pos = host.pos()
+
+    clock[0] = 200.0
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(500, 500)))
+    assert host.flight_active is False, "按下即接住"
+    assert host._inertia_timer.isActive() is False
+    assert host.pos() == caught_pos, "接住不能改变位置"
+    assert host._suppress_click_menu is True
+
+    clock[0] = 210.0
+    host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(500, 500)))
+    assert host.menu_toggles == 0, "接住那一下不应弹菜单"
+    assert host.state_history[-1] == host.STATE_IDLE
+
+
+def test_inertia_right_press_catches_without_eating_next_click(qt_app, monkeypatch):
+    """右键按下也接住，且不污染后续左键点击反馈，非飞行态右键可正常弹出上下文菜单。"""
+    host, clock = _inertia_host(monkeypatch)
+    _throw_to_the_right(host, clock)
+    assert host.flight_active is True
+
+    clock[0] = 200.0
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.RightButton, global_pos=QPoint(500, 500)))
+    assert host.flight_active is False, "任意键按下都应接住"
+    assert host._suppress_click_menu is False, "右键不该设置「不弹菜单」标记"
+    clock[0] = 205.0
+    host.mouseReleaseEvent(_FakeMouseEvent(button=Qt.RightButton, global_pos=QPoint(500, 500)))
+
+    # 右键接住不会吞掉后续左键单击：照常 Q 弹，并排期弹出功能模块菜单
+    clock[0] = 260.0
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(500, 500)))
+    clock[0] = 270.0
+    host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(500, 500)))
+    assert host.menu_toggles == 1
+    assert host._squash is not None
+    host._pose_timer.stop()
+
+    # 非飞行态右键正常弹出右键菜单
+    clock[0] = 320.0
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.RightButton, global_pos=QPoint(500, 500)))
+    clock[0] = 330.0
+    host.mouseReleaseEvent(_FakeMouseEvent(button=Qt.RightButton, global_pos=QPoint(500, 500)))
+    assert hasattr(host, "_context_menu")
+    host.hide_menu()
+
+
+def test_inertia_tick_swallows_errors_and_stops(qt_app, monkeypatch):
+    """飞行推进内部异常：不冒泡、停飞、不再每帧刷错误。"""
+    host, clock = _inertia_host(monkeypatch)
+    _throw_to_the_right(host, clock)
+
+    def _boom(*args, **kwargs):
+        """故意抛错，驱动 tick 的 except 分支。"""
+        raise RuntimeError("physics failed")
+
+    monkeypatch.setattr("desktop.pet_window.inertia_mixin.step_flight", _boom)
+    host._inertia_tick(0.016)  # 不应向外抛异常
+
+    assert host.flight_active is False
+    assert host._inertia_timer.isActive() is False
+
+
+def test_inertia_finish_keeps_notification_state(qt_app, monkeypatch):
+    """飞行途中收到通知：收尾只清飞行态，不覆盖通知态。"""
+    host, clock = _inertia_host(monkeypatch)
+    _throw_to_the_right(host, clock)
+
+    host.show_notification({"title": "预警", "message": "命中"})
+    for _ in range(600):
+        if not host.flight_active:
+            break
+        host._inertia_tick(0.016)
+
+    assert host.flight_active is False
+    assert host.current_state == host.STATE_NOTIFY
+    host._notification_timer.stop()
+
+
+def test_close_event_stops_flight(qt_app, monkeypatch):
+    """关闭窗口时必须停掉飞行计时器，避免销毁后仍收到 tick。"""
+    host, clock = _inertia_host(monkeypatch)
+    _throw_to_the_right(host, clock)
+    assert host._inertia_timer.isActive() is True
+
+    host.closeEvent(_FakeCloseEvent())
+
+    assert host._inertia_timer.isActive() is False
+    assert host.flight_active is False
+
+
+# ===========================================================================
+# 10. dsh-pet 内核集成（图像变换 / 弹弓 / 落地 Q 弹与倾斜 / 空中接住得分 / 自主漫游与睡眠 / 右键菜单）
+# ===========================================================================
+from desktop.pet_window.behavior_mixin import BehaviorMixin as _BehaviorMixin  # noqa: E402
+from desktop.pet_window.dsh_kernel import PhysicsParams as _PhysicsParams  # noqa: E402
+
+
+class _DshPetHost(
+    _CountModuleMenu, _BehaviorMixin, DragMixin, NotifyMixin, MenuMixin, LifecycleMixin, InertiaMixin,
+    _MixinHostBase,
+):
+    """包含 dsh-pet 全部混入（含 BehaviorMixin）的最小 offscreen 宿主。"""
+
+    def __init__(self, start=QPoint(200, 150)) -> None:
+        super().__init__()
+        self._pos = QPoint(start)
+        self.STATE_IDLE = PetWindowBase.STATE_IDLE
+        self.STATE_DRAGGING = PetWindowBase.STATE_DRAGGING
+        self.STATE_CLICKED = PetWindowBase.STATE_CLICKED
+        self.STATE_NOTIFY = PetWindowBase.STATE_NOTIFY
+        self.STATE_FLYING = PetWindowBase.STATE_FLYING
+        self.STATE_SLEEPING = PetWindowBase.STATE_SLEEPING
+        self.STATE_MOVING = PetWindowBase.STATE_MOVING
+        self.STATE_IMPACT = PetWindowBase.STATE_IMPACT
+        self.STATE_TURNING = PetWindowBase.STATE_TURNING
+        self.current_state = self.STATE_IDLE
+        self.state_history: list = []
+        self.image_label = PetImageLabel()
+        self.notify_label = QLabel()
+        self._hover_animation = None
+        self.settings = _SettingsStub()
+        self.ws_thread = _WsThreadStub()
+        self._closing = False
+        self._alert_visible = False
+        self._pet_options = {"autonomous_enabled": True, "fixed_enabled": False}
+        self.physics = _PhysicsParams()
+        self.confine_to_screen = False
+        self._init_inertia()
+        self._init_drag()
+        self._init_behavior()
+
+    def pos(self):
+        return QPoint(self._pos)
+
+    def x(self):
+        return self._pos.x()
+
+    def y(self):
+        return self._pos.y()
+
+    def height(self):
+        return 150
+
+    def move(self, pos) -> None:
+        self.moved.append(QPoint(pos))
+        self._pos = QPoint(pos)
+
+    def _move_pet(self, x, y) -> None:
+        self.move(QPoint(round(x), round(y)))
+
+    def frameGeometry(self):  # noqa: N802
+        return QRect(QPoint(self._pos), QSize(150, 150))
+
+    def _home_position(self, screen=None):
+        return QPoint(500, 350)
+
+    def set_state(self, state, *, once=False) -> bool:
+        self.current_state = state
+        self.state_history.append(state)
+        return False
+
+
+def test_pet_image_label_dsh_transforms_and_catch_score(qt_app):
+    """PetImageLabel 支持朝向镜像、飞行倾斜、脚底锚定 Q 弹挤压与空中接住得分绘制。"""
+    label = PetImageLabel()
+    label.resize(150, 150)
+    label.set_pet_pixmap(QPixmap(16, 16))
+    label.set_transform(facing="right", tilt_deg=35.0, squash_y=0.6)
+    assert label.facing == "right"
+    assert label.tilt_deg == 35.0
+    assert label.squash_y == 0.6
+
+    label.show_catch_score(18, QPoint(75, 75))
+    assert label._score == 18
+    label.repaint()
+
+    label.stop_playback()
+    assert label._score == 0
+
+
+def test_dsh_double_press_slingshot_launches_opposite_direction(qt_app, monkeypatch):
+    """200ms 内双击按住向左拉，松手应向右上方弹弓发射。"""
+    host = _DshPetHost(start=QPoint(300, 200))
+    clock = [1000.0]
+    monkeypatch.setattr(host, "_inertia_now_ms", lambda: clock[0])
+    monkeypatch.setattr(host, "_inertia_bounds", lambda: (0.0, 0.0, 800.0, 500.0))
+    monkeypatch.setattr(host, "_drag_target_at", lambda cursor, offset: (cursor - host.drag_position, True))
+    host.physics = _PhysicsParams(drag_spring=False)
+
+    # 第一下点击
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(375, 275)))
+    clock[0] = 1040.0
+    host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(375, 275)))
+
+    # 120ms 后第二下按住并向左下拉 100px
+    clock[0] = 1120.0
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(375, 275)))
+    assert host._slingshot_armed is True
+    clock[0] = 1200.0
+    host.mouseMoveEvent(_FakeMouseEvent(buttons=Qt.LeftButton, global_pos=QPoint(275, 325)))
+    clock[0] = 1250.0
+    host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(275, 325)))
+
+    assert host.flight_active is True
+    assert host._flight.vx > 0, "向左拉应向右弹射"
+    assert host._flight.vy < 0, "向下拉应向上弹射"
+    host.closeEvent(_FakeCloseEvent())
+
+
+def test_dsh_flight_tilt_landing_squash_and_midair_catch_score(qt_app, monkeypatch):
+    """抛掷飞行应带身体倾斜、触地触发 Q 弹挤压、空中高速接住弹出积分并平滑回正。"""
+    host = _DshPetHost(start=QPoint(200, 100))
+    clock = [0.0]
+    monkeypatch.setattr(host, "_inertia_now_ms", lambda: clock[0])
+    monkeypatch.setattr(host, "_inertia_bounds", lambda: (0.0, 0.0, 700.0, 300.0))
+
+    assert host.throw_with(30.0, 1.2) is True
+    assert host.flight_active is True
+    assert host.image_label.tilt_deg != 0.0
+
+    # 推进到触底，验证落地触发 Q 弹挤压
+    squashed = False
+    for _ in range(120):
+        host._inertia_tick(0.016)
+        if host._squash is not None:
+            squashed = True
+            break
+    assert squashed is True
+
+    host._pose_tick(0.05)
+    assert host.image_label.squash_y < 1.0
+
+    # 重新高速抛出并在空中接住 -> 触发积分弹窗，松手后平滑回正
+    host._inertia_stop(save_position=False)
+    assert host.throw_with(0.0, 1.5) is True
+    assert host._inertia_catch(QPoint(250, 150)) is True
+    assert host.image_label._score > 0
+    for _ in range(60):
+        host._pose_tick(0.016)
+    assert host.image_label.tilt_deg == 0.0
+    host.closeEvent(_FakeCloseEvent())
+
+
+def test_dsh_sleep_wake_roam_return_home_and_context_menu(qt_app, monkeypatch):
+    """验证睡眠/点击唤醒、自主漫游、回到原位、固定开关与右键上下文菜单。"""
+    host = _DshPetHost(start=QPoint(200, 150))
+    monkeypatch.setattr(
+        "desktop.pet_window.behavior_mixin.screens_snapshot",
+        lambda: [(0, 0, 1920, 1080, 0, 0, 1920, 1040)],
+    )
+
+    # 1. 进入睡眠 -> 显示入睡台词气泡且状态切到 SLEEPING
+    assert host.enter_sleep() is True
+    assert host.behavior.sleeping is True
+    assert host.current_state == host.STATE_SLEEPING
+    assert host.notify_label.text() != ""
+
+    # 2. 睡眠期间单击宠物 -> 唤醒而不弹快捷菜单
+    host.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton, global_pos=QPoint(250, 200)))
+    host.mouseReleaseEvent(_FakeMouseEvent(global_pos=QPoint(250, 200)))
+    assert host.behavior.sleeping is False
+    assert host.menu_toggles == 0
+
+    # 3. 自主转向与漫游：固定开关可停掉漫游
+    host.set_fixed_enabled(True)
+    assert host.behavior.fixed_enabled is True
+    host.set_fixed_enabled(False)
+    from desktop.pet_window.dsh_kernel import BehaviorCue
+
+    start_x = host.x()
+    host.behavior.facing = "right"
+    host._apply_behavior(BehaviorCue("move", "移动", sequence=99))
+    assert host._roam_plan is not None
+    host._roam_tick(elapsed_sec=2.0)
+    assert host.x() > start_x
+    host._stop_roam(save_position=False)
+
+    # 4. 回到原位（instant）与右键菜单构建
+    assert host.return_home(mode="instant") is True
+    assert host.pos() == QPoint(500, 350)
+
+    menu = host.build_context_menu()
+    labels = [action.text() for action in menu.actions() if not action.isSeparator()]
+    assert labels == ["打开主面板", "睡觉", "回到原位", "轻轻抛一下", "固定不动", "锁定当前屏幕", "关闭程序"]
+
+    # 5. 关窗清理全部计时器
+    host.closeEvent(_FakeCloseEvent())
+    assert host._autonomous_timer.isActive() is False
+    assert host._roam_timer.isActive() is False
+    assert host._pos_move_timer.isActive() is False
+    assert host._drag_follow_timer.isActive() is False
+    assert host._pose_timer.isActive() is False
+    assert host._inertia_timer.isActive() is False
+
+
+def test_dsh_pet_pack_loads_95_non_work_animations_and_excludes_work_events(qt_app):
+    """dsh-pet 动画包应完整加载 95 段纯桌宠动画，严格排除余额/工作状态/碎碎念与吃白饭小游戏。"""
+    from desktop.pet_window.pack import load_dsh_pet_pack
+
+    pack = load_dsh_pet_pack(pet_assets.PET_ASSET_DIRS)
+    assert pack is not None
+    names = pack.all_animation_names
+    assert len(names) == 95
+    assert "待机呼吸休闲" in pack.idle
+    assert "东张西望" in pack.turn
+    assert "被鼠标拖拽悬空反馈" in pack.drag
+    assert len(pack.clicks) == 5
+    assert "碰撞回应-眩晕扶额" in pack.impacts
+    assert pack.move_names() == ("螃蟹走路", "原地漂浮踏步", "原地左转奔跑")
+    assert [c.id for c in pack.categories] == ["小动作", "玩耍", "吃什么", "时节", "文字"]
+    assert len(pack.sleep_sets) == 1
+    assert pack.window_size_for(320) == (320, 180)
+    assert pack.side_allow_for(320) == pytest.approx(100.0)
+
+    # 严格排除依赖 DSH 业务模块的动画
+    for forbidden_prefix in ("余额-", "工作状态-", "碎碎念-", "开心小跑", "侧身急躁跑", "期待开饭", "吃饭·碗饭", "吃饭团"):
+        assert not any(n.startswith(forbidden_prefix) for n in names), forbidden_prefix
+
+
+def test_real_pet_window_plays_dsh_pack_and_exposes_action_submenu(qt_app, monkeypatch):
+    """真实 PetWindow 在接入 dsh-pet 动画包后按 16:9 尺寸启动并支持右键点播全部纯桌宠动作。"""
+    from desktop.pet_window import PetWindow
+
+    monkeypatch.setattr(PetWindow, "setup_websocket", lambda self: None)
+    pet = PetWindow(ws_port=8000)
+    try:
+        assert pet.pet_pack is not None
+        assert (pet.width(), pet.height()) == (320, 180)
+        assert pet.image_label._movie is not None
+        assert pet.image_label._movie.isValid() is True
+
+        menu = pet.build_context_menu()
+        labels = [action.text() for action in menu.actions() if not action.isSeparator()]
+        assert "切换动作" in labels
+
+        assert pet.play_manual_animation("原地专心玩魔方", kind="action") is True
+        assert pet.behavior.current is not None
+        assert pet.behavior.current.animation == "原地专心玩魔方"
+        assert pet.image_label._movie is not None and pet.image_label._movie.isValid()
+    finally:
+        pet.close()
+
+
+def test_speech_bubble_placement_flip_and_tail_tracking():
+    """聊天气泡默认浮在桌宠头顶（尖角朝下），顶边撞屏翻到下方（尖角朝上），左右贴边时尖角仍指向桌宠。"""
+    from desktop.pet_window.speech_bubble import compute_bubble_geometry
+
+    screen = QRect(0, 0, 1280, 720)
+
+    # 1. 正常居中：浮在桌宠上方，尖角朝下且位于气泡中轴
+    pet_mid = QRect(480, 300, 320, 180)
+    above = compute_bubble_geometry(pet_mid, 200, 70, screen)
+    assert above.tail_side == "bottom"
+    assert above.y < pet_mid.y()
+    assert above.x == 540
+    assert above.tail_x == pytest.approx(100.0)
+
+    # 2. 靠近屏幕顶部：自动翻到桌宠下方，尖角朝上
+    pet_top = QRect(480, 10, 320, 180)
+    below = compute_bubble_geometry(pet_top, 200, 90, screen)
+    assert below.tail_side == "top"
+    assert below.y > pet_top.y()
+
+    # 3. 靠近屏幕右边缘：气泡夹在屏内，但尖角向右偏移以继续指向桌宠中心
+    pet_right = QRect(1020, 300, 320, 180)
+    clamped = compute_bubble_geometry(pet_right, 260, 80, screen)
+    assert clamped.x + 260 <= screen.width() - 8
+    assert clamped.tail_x > 130.0
+
+
+def test_real_pet_window_uses_floating_speech_bubble_and_syncs_position(qt_app, monkeypatch):
+    """PetWindow 使用独立悬浮聊天气泡：不挤压 320x180 桌宠本体、跟宠移动、轻戳收起且关窗清理。"""
+    from desktop.pet_window import PetSpeechBubble, PetWindow
+
+    monkeypatch.setattr(PetWindow, "setup_websocket", lambda self: None)
+    pet = PetWindow(ws_port=8000)
+    try:
+        assert isinstance(pet.speech_bubble, PetSpeechBubble)
+        assert pet.notify_label is pet.speech_bubble.content_label
+        assert pet.speech_bubble.windowFlags() & Qt.FramelessWindowHint
+        assert pet.speech_bubble.windowFlags() & Qt.Tool
+        assert pet.speech_bubble.testAttribute(Qt.WA_TranslucentBackground)
+        assert pet.speech_bubble.testAttribute(Qt.WA_ShowWithoutActivating)
+
+        # 轻台词气泡：展示后不挤压桌宠尺寸，绘制无异常
+        pet._move_pet(320, 260)
+        pet.show_speech_bubble("好困……我先睡一会儿。")
+        assert pet.speech_bubble.isVisible() is True
+        assert pet.speech_bubble.kind == "speech"
+        assert (pet.width(), pet.height()) == (320, 180)
+        pet.speech_bubble.repaint()
+
+        # 桌宠移动后气泡同步跟随
+        before_x = pet.speech_bubble.pos().x()
+        pet._move_pet(460, 260)
+        assert pet.speech_bubble.pos().x() > before_x
+
+        # 预警气泡覆盖轻台词并切到 alert 外观，支持轻戳收起
+        pet.show_notification({"title": "风险预警", "message": "检测到异常评论波动"})
+        assert pet.speech_bubble.isVisible() is True
+        assert pet.speech_bubble.kind == "alert"
+        assert "风险预警" in pet.notify_label.text()
+        assert "检测到异常评论波动" in pet.notify_label.text()
+        pet.speech_bubble.repaint()
+
+        pet.speech_bubble.mousePressEvent(_FakeMouseEvent(button=Qt.LeftButton))
+        assert pet.speech_bubble.isVisible() is False
+        assert pet._alert_visible is False
+    finally:
+        pet.close()
+        assert pet.speech_bubble.isVisible() is False
+
+
+def test_dsh_pet_pack_jsonc_discovery_import_and_zipslip_guard(tmp_path):
+    """原生 dsh-pet 角色包（JSONC + .webm）支持文件夹/配置文件/ZIP 直接导入，忽略业务段并拦截非法压缩包。"""
+    import zipfile
+
+    from desktop.pet_window.pack import (
+        discover_pet_packs,
+        import_dsh_pet_pack,
+        load_dsh_config_pack,
+        parse_jsonc,
+    )
+
+    sample_jsonc = """
+    // dsh-pet 角色包示例（含注释、URL 字符串与尾随逗号）
+    {
+      /* 多行注释 */
+      "homepage": "https://github.com/PC2005-cloud/dsh-pet",
+      "pets": [
+        { "id": "pig1", "name": "小猪团子", "size": 360, "display": "both", },
+      ],
+      "sleepStartTexts": ["小猪去睡觉啦~",],
+      "animations": {
+        "idle": ["待机"],
+        "clicks": ["打滚"],
+        "categories": [
+          { "id": "卖萌", "weight": 25, "actions": ["打滚", "不存在的动画"] },
+        ],
+        "events": {
+          "balance": ["余额-钱袋满溢"],
+          "workStatus": ["工作状态-思考"],
+        },
+        "baifan": ["吃白饭"],
+      },
+      "animationWeights": { "idle": 75, "turn": 5, "move": 5, },
+    }
+    """
+    parsed = parse_jsonc(sample_jsonc)
+    assert parsed["homepage"] == "https://github.com/PC2005-cloud/dsh-pet"
+
+    # 1. 构造标准 dsh-pet `pet/` 平铺布局：pig-config.jsonc + pig-animation/*.webm
+    src_root = tmp_path / "dsh_src"
+    src_root.mkdir()
+    cfg_file = src_root / "pig-config.jsonc"
+    cfg_file.write_text(sample_jsonc, encoding="utf-8")
+    anim_dir = src_root / "pig-animation"
+    anim_dir.mkdir()
+    (anim_dir / "待机.webm").write_bytes(b"fake-webm-idle")
+    (anim_dir / "打滚.webm").write_bytes(b"fake-webm-click")
+    (anim_dir / "余额-钱袋满溢.webm").write_bytes(b"should-be-ignored")
+
+    direct = load_dsh_config_pack(cfg_file)
+    assert direct is not None
+    assert direct.pack_id == "pig"
+    assert direct.display_name == "小猪团子"
+    assert direct.idle == ("待机",)
+    assert direct.clicks == ("打滚",)
+    assert direct.has_webm_assets is True
+    assert direct.sleep_sets == ()
+    assert direct.sleep_start_texts == ("小猪去睡觉啦~",)
+    # 严格忽略 DSH 业务事件与吃白饭
+    assert "余额-钱袋满溢" not in direct.all_animation_names
+    assert "吃白饭" not in direct.all_animation_names
+
+    # 2. 直接选择 pig-config.jsonc 导入到用户目录（自动带走 pig-animation/）
+    user_packs = tmp_path / "user_packs"
+    imported = import_dsh_pet_pack(cfg_file, user_packs)
+    assert imported.pack_id == "pig"
+    assert imported.display_name == "小猪团子"
+    assert imported.asset_path("待机") is not None
+
+    discovered = discover_pet_packs(pet_assets.PET_ASSET_DIRS, extra_pack_dirs=(user_packs,))
+    ids = [p.pack_id for p in discovered]
+    assert ids[0] == "dsh"
+    assert "pig" in ids
+
+    # 3. 打包成嵌套目录 ZIP 再导入
+    zip_path = tmp_path / "pig_pack.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.write(cfg_file, "pig_bundle/pig-config.jsonc")
+        zf.write(anim_dir / "待机.webm", "pig_bundle/pig-animation/待机.webm")
+        zf.write(anim_dir / "打滚.webm", "pig_bundle/pig-animation/打滚.webm")
+    zip_target = tmp_path / "zip_packs"
+    zip_imported = import_dsh_pet_pack(zip_path, zip_target)
+    assert zip_imported.pack_id == "pig"
+    assert zip_imported.idle == ("待机",)
+
+    # 4. 拦截 ZipSlip 路径穿越
+    evil_zip = tmp_path / "evil.zip"
+    with zipfile.ZipFile(evil_zip, "w") as zf:
+        zf.writestr("../escape.txt", "nope")
+    with pytest.raises(ValueError, match="非法路径"):
+        import_dsh_pet_pack(evil_zip, zip_target)
+
+
+def test_webm_transcode_cache_and_real_pet_window_skin_switch(qt_app, tmp_path, monkeypatch):
+    """原生 VP9-Alpha .webm 角色包导入后自动后台转透明 .webp 缓存并可热切换播放。"""
+    import subprocess
+    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtGui import QImageReader
+
+    from desktop.pet_window import PetWindow
+    from desktop.pet_window.webm_cache import WebmTranscodeCache, find_ffmpeg
+
+    ffmpeg_exe = find_ffmpeg()
+    if not ffmpeg_exe:
+        pytest.skip("当前环境未安装 ffmpeg / imageio-ffmpeg")
+
+    # 构造一段真实的 0.3s 透明 VP9-Alpha .webm 角色包（用带真实 Alpha 的 PNG 编码，避免 drawbox 漏写 alpha）
+    from PySide6.QtGui import QColor, QImage, QPainter
+
+    src_pack = tmp_path / "cat_pack"
+    anim_dir = src_pack / "cat-animation"
+    anim_dir.mkdir(parents=True)
+    seed_png = tmp_path / "seed_alpha.png"
+    seed = QImage(160, 90, QImage.Format_ARGB32)
+    seed.fill(Qt.transparent)
+    painter = QPainter(seed)
+    painter.fillRect(50, 20, 60, 50, QColor(51, 102, 255, 255))
+    painter.end()
+    seed.save(str(seed_png))
+
+    idle_webm = anim_dir / "待机.webm"
+    subprocess.run(
+        [
+            ffmpeg_exe,
+            "-y",
+            "-loop",
+            "1",
+            "-t",
+            "0.3",
+            "-i",
+            str(seed_png),
+            "-c:v",
+            "libvpx-vp9",
+            "-pix_fmt",
+            "yuva420p",
+            str(idle_webm),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    (src_pack / "cat-config.jsonc").write_text(
+        '{"pets":[{"id":"cat","name":"蓝猫测试","size":320}],"animations":{"idle":["待机"]}}',
+        encoding="utf-8",
+    )
+
+    # 1. 验证 WebmTranscodeCache 异步转码产出真正透明（角落 alpha=0）的 .webp 并命中二次缓存
+    cache_dir = tmp_path / "cache"
+    cache = WebmTranscodeCache(cache_dir, ffmpeg_path=ffmpeg_exe)
+    results: list[tuple[str, str]] = []
+    loop = QEventLoop()
+    cache.ready.connect(lambda src, dst: (results.append((src, dst)), loop.quit()))
+    assert cache.request(idle_webm) is None
+    QTimer.singleShot(8000, loop.quit)
+    loop.exec()
+    cache.shutdown()
+
+    assert len(results) == 1
+    out_webp = Path(results[0][1])
+    assert out_webp.is_file()
+    img = QImageReader(str(out_webp)).read()
+    assert not img.isNull()
+    assert img.pixelColor(0, 0).alpha() == 0, "背景角像素必须完全透明"
+    assert img.pixelColor(img.width() // 2, img.height() // 2).alpha() > 200, "主体像素应不透明"
+
+    # 2. 验证真实 PetWindow 导入、右键「切换形象」菜单项以及热切回内置角色包（不写真实注册表）
+    user_packs = tmp_path / "user_packs"
+    monkeypatch.setattr(PetWindow, "setup_websocket", lambda self: None)
+    monkeypatch.setattr("desktop.pet_window.base.user_pet_packs_dir", lambda: user_packs)
+    monkeypatch.setattr("desktop.pet_window.base.pet_pack_cache_dir", lambda: cache_dir)
+    monkeypatch.setattr("desktop.pet_window.menu_mixin.user_pet_packs_dir", lambda: user_packs)
+
+    pet = PetWindow(ws_port=8000)
+    pet.settings = _SettingsStub()
+    try:
+        imported = pet.import_pet_pack_from_path(src_pack)
+        assert imported.pack_id == "cat"
+        assert pet.pet_pack is not None and pet.pet_pack.pack_id == "cat"
+        assert pet.settings.values["active_pack"] == "cat"
+
+        menu = pet.build_context_menu()
+        labels = [a.text() for a in menu.actions() if not a.isSeparator()]
+        assert "切换形象" in labels
+        assert "睡觉" not in labels, "未配置 sleep 的 dsh-pet 角色包不应显示睡觉项"
+
+        # 切回内置大肥鱼
+        assert pet.switch_pet_pack("dsh", save=True) is True
+        assert pet.pet_pack.pack_id == "dsh"
+    finally:
+        pet.close()

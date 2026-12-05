@@ -294,6 +294,28 @@ function lotteryDataSourceLabel(result) {
     syncLotteryCommentMode(prefix);
 });
 
+/** 将「真人筛选」的目标 BV 与采集方式同步到下方「评论区随机抽奖」，避免重复输入。 */
+function syncLotteryTargetToDraw() {
+    const srcTarget = document.getElementById('lottery-filter-target');
+    const dstTarget = document.getElementById('lottery-draw-target');
+    const srcMode = document.getElementById('lottery-filter-comment-mode');
+    const dstMode = document.getElementById('lottery-draw-comment-mode');
+    const realOnly = document.getElementById('lottery-real-only');
+    const indet = document.getElementById('lottery-include-indeterminate');
+    const val = srcTarget ? srcTarget.value.trim() : '';
+    if (!val) {
+        showAppAlert('请先在上方填写视频 BV 号或动态链接');
+        return;
+    }
+    if (dstTarget) dstTarget.value = val;
+    if (srcMode && dstMode) dstMode.value = srcMode.value;
+    if (realOnly) realOnly.checked = true;
+    if (indet) indet.disabled = false;
+    syncLotteryCommentMode('lottery-draw');
+    document.querySelector('.lottery-draw-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (typeof showToast === 'function') showToast('已同步目标并勾选“仅保留真人判定候选”', { level: 'info', title: '抽奖工具' });
+}
+
 /** 启动评论区全用户筛选并持续展示采集与 AI 阶段进度；已有后台任务时继续查看该任务。 */
 async function startRealUserFilter() {
     const target = document.getElementById('lottery-filter-target')?.value.trim();

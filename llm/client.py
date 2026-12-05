@@ -76,6 +76,29 @@ def _coerce_daily_limit(value: Any) -> int:
     return value
 
 
+def _estimate_message_tokens(message: Dict[str, Any]) -> int:
+    """估算单条消息的输入 token 数，同时兼容纯文本与多模态 content 数组。"""
+    content = message.get('content', '')
+    if isinstance(content, str):
+        return len(content) // 4
+    if isinstance(content, list):
+        total = 0
+        for part in content:
+            if not isinstance(part, dict):
+                continue
+            part_type = part.get('type')
+            if part_type == 'text':
+                total += len(str(part.get('text', ''))) // 4
+            elif part_type == 'image_url':
+                image_obj = part.get('image_url')
+                detail = image_obj.get('detail', 'auto') if isinstance(image_obj, dict) else 'auto'
+                total += 85 if detail == 'low' else 765
+            else:
+                total += len(str(part)) // 4
+        return total
+    return len(str(content or '')) // 4
+
+
 def _remaining(limit: int, used: int) -> Optional[int]:
     """当日剩余额度；上限为 0（不限制）时返回 None。"""
     if limit <= 0:
@@ -355,7 +378,7 @@ class LLMClient:
                 usage = LLMUsage(
                     # 使用 ISO 自然日字符串，确保 SQLite 中不再写入带时分秒的脏数据。
                     date=datetime.now().date().isoformat(),
-                    model=self.model,
+                    model=str(self.model or '')[:50],
                     prompt_tokens=prompt_tokens,
                     completion_tokens=completion_tokens,
                     total_tokens=total_tokens,
@@ -384,7 +407,7 @@ class LLMClient:
         )
     
     async def chat_completion(self,
-                             messages: List[Dict[str, str]],
+                             messages: List[Dict[str, Any]],
                              # 赋值并准备后续使用
                              temperature: float = None,
                              # 赋值并准备后续使用
@@ -409,8 +432,8 @@ class LLMClient:
             响应字典
         """
         # 检查Token限制
-        # 按字符数/4 粗略估算输入 token
-        estimated_tokens = sum(len(m['content']) // 4 for m in messages)
+        # 兼容纯文本与多模态 content 数组估算输入 token
+        estimated_tokens = sum(_estimate_message_tokens(m) for m in messages)
         # 内部专用 kwarg：只用于本地限额控制，必须在 _check_token_limit 之前 pop，
         # 绝不能混进发往服务端的 payload。False 表示调用方（语义无限制档）自带预算闸门，
         # 跳过全局日上限检查；用量照常写入 llm_usage。
@@ -490,7 +513,7 @@ class LLMClient:
             raise LLMError(f"请求失败: {e}")
     
     async def chat_completion_stream(self,
-                                    messages: List[Dict[str, str]],
+                                    messages: List[Dict[str, Any]],
                                     # 赋值并准备后续使用
                                     temperature: float = None,
                                     # 赋值并准备后续使用
@@ -510,7 +533,7 @@ class LLMClient:
             文本片段
         """
         # 检查Token限制
-        estimated_tokens = sum(len(m['content']) // 4 for m in messages)
+        estimated_tokens = sum(_estimate_message_tokens(m) for m in messages)
         # 同 chat_completion：enforce_daily_limit 在限额检查前 pop，不进请求体。
         enforce_daily_limit = kwargs.pop('enforce_daily_limit', True)
         if enforce_daily_limit:
@@ -748,6 +771,30 @@ def get_llm_client() -> LLMClient:
         # 赋值并准备后续使用
         _global_llm_client = LLMClient()
     return _global_llm_client
+
+
+def create_vision_llm_client(timeout: int = 120) -> LLMClient:
+    """构建视频拆解/多模态专用的 LLMClient。
+
+    模型优先取 ``llm.vision_model``；未配置时回退主模型 ``llm.model``。
+    如配置了独立 ``llm.vision_api_base``，必须使用独立 ``llm_vision_api_key``，
+    绝不将主 ``llm_api_key`` 发往其他端点；未配置独立 ``vision_api_base`` 时复用主端点与主密钥。
+    """
+    vision_model = (config.get('llm.vision_model', '') or '').strip() or None
+    vision_base = (config.get('llm.vision_api_base', '') or '').strip()
+    vision_key = (config.get_secret('llm_vision_api_key') or '').strip()
+
+    if vision_base:
+        if not vision_key:
+            raise LLMNotConfiguredError("已配置独立视觉端点 llm.vision_api_base，但未配置 llm_vision_api_key")
+        return LLMClient(api_key=vision_key, api_base=vision_base, model=vision_model, timeout=timeout)
+
+    return LLMClient(
+        api_key=vision_key or None,
+        api_base=None,
+        model=vision_model,
+        timeout=timeout,
+    )
 
 
 async def reset_llm_client() -> None:

@@ -5,6 +5,34 @@ let qrPollTimer = null;
 let qrCountdownTimer = null;
 let qrDeadline = 0;
 let currentQrKey = '';
+// 扫码状态展示位：欢迎页登录卡固定一份；新手引导对话（app.onboarding.js）可再挂一份镜像，
+// 两边共用同一个 qrcode_key 与同一套轮询，只是多显示一次。
+let qrMirror = null;
+
+/**
+ * 挂上 / 摘下二维码镜像展示位。
+ * @param {{status?: HTMLElement, img?: HTMLImageElement, countdown?: HTMLElement,
+ *          onConfirmed?: Function, onExpired?: Function, onScanned?: Function, onError?: Function}|null} view
+ */
+function setQrMirror(view) {
+    qrMirror = view || null;
+}
+
+// 取某一类展示元素：欢迎页的 + 镜像的（存在时）。
+function qrViews(part) {
+    const ids = { status: 'auth-qr-status', img: 'auth-qr-img', countdown: 'auth-qr-countdown' };
+    const views = [document.getElementById(ids[part])];
+    if (qrMirror && qrMirror[part]) views.push(qrMirror[part]);
+    return views.filter(Boolean);
+}
+
+function setQrText(part, text) {
+    qrViews(part).forEach(node => { node.textContent = text; });
+}
+
+function notifyQrMirror(hook, payload) {
+    if (qrMirror && typeof qrMirror[hook] === 'function') qrMirror[hook](payload);
+}
 
 // 加载登录态：进入页面时调用，展示 未登录/已登录+用户名UID
 async function loadAuthStatus() {
@@ -23,6 +51,7 @@ async function loadAuthStatus() {
             badge.className = 'auth-status-badge is-ok';
             userInfo.innerHTML = `${escapeHtml(user.username || '未知用户')}（UID: ${escapeHtml(user.uid || '未知')}） | ${escapeHtml(data.cookie_masked || '')}`;
             logoutBtn.style.display = '';
+            if (typeof setSideCapsuleDot === 'function') setSideCapsuleDot('cap-dot-auth', 'is-ok', `B站登录态：${user.username || '已登录'}`);
         } else {
             badge.textContent = '未登录';
             badge.className = 'auth-status-badge is-warn';
@@ -30,11 +59,13 @@ async function loadAuthStatus() {
                 ? '<span class="auth-user-error">本地Cookie已失效，请重新扫码</span>'
                 : '扫码后可解锁评论监控、视频数据采集等身份功能';
             logoutBtn.style.display = 'none';
+            if (typeof setSideCapsuleDot === 'function') setSideCapsuleDot('cap-dot-auth', 'is-warn', data.invalid ? 'B站登录态：Cookie 已失效' : 'B站登录态：未登录');
         }
     } catch (error) {
         badge.textContent = '检测失败';
         badge.className = 'auth-status-badge is-error';
         userInfo.innerHTML = `<span class="auth-user-error">${escapeHtml(error.message)}</span>`;
+        if (typeof setSideCapsuleDot === 'function') setSideCapsuleDot('cap-dot-auth', 'is-error', 'B站登录态：检测失败');
     }
 }
 
@@ -59,19 +90,16 @@ function closeQrPanel() {
 // 开始扫码登录：拿二维码 -> 启动 180s 倒计时 -> 每 2s 轮询
 async function startQrLogin() {
     stopQrPoll();
-    const statusEl = document.getElementById('auth-qr-status');
-    const imgEl = document.getElementById('auth-qr-img');
-    const countdownEl = document.getElementById('auth-qr-countdown');
-    if (!statusEl) return;
+    if (!qrViews('status').length) return;
 
-    statusEl.textContent = '正在获取二维码...';
-    countdownEl.textContent = '';
+    setQrText('status', '正在获取二维码...');
+    setQrText('countdown', '');
 
     try {
         const data = await apiRequest('/auth/qrcode');
         currentQrKey = data.qrcode_key;
-        imgEl.src = `data:image/png;base64,${data.qrcode_base64}`;
-        statusEl.textContent = '请使用B站APP扫描二维码登录';
+        qrViews('img').forEach(img => { img.src = `data:image/png;base64,${data.qrcode_base64}`; });
+        setQrText('status', '请使用B站APP扫描二维码登录');
 
         // 180 秒本地倒计时（二维码默认有效期约 3 分钟）
         qrDeadline = Date.now() + 180000;
@@ -82,62 +110,64 @@ async function startQrLogin() {
         qrPollTimer = setInterval(pollQrLogin, 2000);
         pollQrLogin();
     } catch (error) {
-        statusEl.textContent = `获取二维码失败: ${error.message}`;
+        setQrText('status', `获取二维码失败: ${error.message}`);
+        notifyQrMirror('onError', error);
     }
 }
 
 function updateQrCountdown() {
-    const countdownEl = document.getElementById('auth-qr-countdown');
-    if (!countdownEl) return;
+    if (!qrViews('countdown').length) return;
     const remain = Math.max(0, Math.ceil((qrDeadline - Date.now()) / 1000));
     if (remain <= 0) {
-        countdownEl.textContent = '二维码已过期，请点击"重新生成"';
-        const statusEl = document.getElementById('auth-qr-status');
-        if (statusEl) statusEl.textContent = '❌ 二维码已过期';
+        setQrText('countdown', '二维码已过期，请点击"重新生成"');
+        setQrText('status', '❌ 二维码已过期');
         stopQrPoll();
+        notifyQrMirror('onExpired');
         return;
     }
-    countdownEl.textContent = `二维码剩余有效时间：${remain} 秒`;
+    setQrText('countdown', `二维码剩余有效时间：${remain} 秒`);
 }
 
 // 单次轮询登录状态（POST /api/auth/poll）
 async function pollQrLogin() {
     if (!currentQrKey) return;
-    const statusEl = document.getElementById('auth-qr-status');
-    if (!statusEl) return;
+    if (!qrViews('status').length) return;
 
     try {
         const data = await apiRequest('/auth/poll', {
             method: 'POST',
             body: JSON.stringify({ qrcode_key: currentQrKey })
         });
-        applyQrPollStatus(data, statusEl);
+        applyQrPollStatus(data);
     } catch (error) {
-        statusEl.textContent = `查询失败: ${error.message}`;
+        setQrText('status', `查询失败: ${error.message}`);
     }
 }
 
-// 根据轮询状态更新扫码文案，并处理成功/过期等终态。
-function applyQrPollStatus(data, statusEl) {
+// 根据轮询状态更新扫码文案，并处理成功/过期等终态（欢迎页与引导镜像同步显示）。
+function applyQrPollStatus(data) {
     if (data.status === 'confirmed') {
         // 三重校验通过：显示成功，关面板刷新登录态
-        statusEl.textContent = data.message;
+        setQrText('status', data.message);
         stopQrPoll();
+        notifyQrMirror('onConfirmed', data.user || null);
         setTimeout(() => {
             closeQrPanel();
             loadAuthStatus();
         }, 1000);
     } else if (data.status === 'expired') {
-        statusEl.textContent = data.message;
+        setQrText('status', data.message);
         stopQrPoll();
+        notifyQrMirror('onExpired');
     } else if (data.status === 'scanned') {
-        statusEl.textContent = data.message;
+        setQrText('status', data.message);
+        notifyQrMirror('onScanned');
     } else if (data.status === 'not_scanned') {
         // 未扫码：保持等待文案，不打断倒计时
-        statusEl.textContent = '请使用B站APP扫描二维码登录';
+        setQrText('status', '请使用B站APP扫描二维码登录');
     } else {
         // error：显示提示但继续轮询（网络抖动等）
-        statusEl.textContent = data.message || '状态未知，继续等待...';
+        setQrText('status', data.message || '状态未知，继续等待...');
     }
 }
 

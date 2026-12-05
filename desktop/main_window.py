@@ -66,6 +66,7 @@ from core.logger import get_logger
 from desktop.icon_utils import load_app_icon
 from desktop.report_export import save_html_as_pdf
 from desktop.ui_theme import LOADING_HTML, menu_style, show_message
+from desktop.web_pages import WEB_PAGE_IDS
 from desktop.webengine_profile import create_persistent_profile
 
 logger = get_logger(__name__)
@@ -319,7 +320,13 @@ class MainWindow(QMainWindow):
         if app is not None:
             app.aboutToQuit.connect(self._release_web_page)
         self.web_view.loadFinished.connect(self._on_web_load_finished)
+        self._web_load_retries = 0
+        self._web_loaded_once = False
+        self._web_load_watchdog = QTimer(self)
+        self._web_load_watchdog.setSingleShot(True)
+        self._web_load_watchdog.timeout.connect(self._on_web_load_timeout)
         page = self.web_view.page()
+        page.renderProcessTerminated.connect(self._on_render_process_terminated)
         # 报告导出桥：页面把打印 HTML 分片发回桌面壳，由这里弹保存对话框。
         # 用 QueuedConnection 避免在 WebEngine 控制台回调里直接开模态对话框。
         page.savePdfRequested.connect(self._on_save_pdf_requested, Qt.QueuedConnection)
@@ -397,6 +404,10 @@ class MainWindow(QMainWindow):
         # 添加菜单动作
         # 将元素加入容器/布局
         tray_menu.addAction(show_action)
+
+        reload_action = QAction("刷新主界面", self)
+        reload_action.triggered.connect(self.reload_web_ui)
+        tray_menu.addAction(reload_action)
         
         # "隐藏到托盘"菜单项
         hide_action = QAction("隐藏到托盘", self)
@@ -455,6 +466,31 @@ class MainWindow(QMainWindow):
         self.show()
         # 从托盘恢复时激活窗口并置顶
         self.activateWindow()
+
+    def open_web_page(self, page: str) -> bool:
+        """显示主窗口并切到指定功能模块页（桌宠「功能模块」菜单调用）。
+
+        Args:
+            page: 侧栏 ``data-page``，只接受 ``desktop.web_pages.WEB_PAGE_IDS`` 里的值。
+
+        Returns:
+            bool: 页面 id 合法并已发起跳转时为 True。
+        """
+        if page not in WEB_PAGE_IDS:
+            logger.warning("[主窗口] 忽略未知功能模块页: %r", page)
+            return False
+        if self.isMinimized():
+            self.showNormal()
+        self.show_window()
+        self.raise_()
+        if not getattr(self, "_web_loaded_once", False):
+            logger.info("[主窗口] 业务页还没加载完成，只显示主窗口: %s", page)
+            return True
+        # page 已按白名单校验；json.dumps 生成合法的 JS 字符串字面量。
+        self.web_view.page().runJavaScript(
+            f"if (typeof navigateTo === 'function') navigateTo({json.dumps(page)});"
+        )
+        return True
     
     def start_web_service(self):
         """启动Web服务
@@ -751,13 +787,68 @@ class MainWindow(QMainWindow):
         Args:
             ok: QWebEngine 页面加载是否成功。
         """
-        logger.info("[桌面Web] 页面加载完成: ok=%s url=%s", ok, self.web_view.url().toString())
-        if not ok or not self.web_view.url().toString().startswith(self.web_url):
+        url_text = self.web_view.url().toString()
+        logger.info("[桌面Web] 页面加载完成: ok=%s url=%s", ok, url_text)
+        watchdog = getattr(self, "_web_load_watchdog", None)
+        if url_text.startswith(self.web_url) and watchdog is not None:
+            watchdog.stop()
+        if not ok or not url_text.startswith(self.web_url):
+            # 只在业务页还没成功加载过时自动重试（兜底冷启动失败）。成功之后同一地址再报
+            # ok=False，多半是导航变成了下载：AI 伪人巡检「导出 CSV」用 location.href 跳到
+            # /export，QtWebEngine 先报一次加载失败、地址不变。这时重载会把用户正在用的页面
+            # 刷回首页，连下载的保存对话框一起打断；渲染进程真崩了走 renderProcessTerminated。
+            first_load_pending = not getattr(self, "_web_loaded_once", False)
+            if not ok and first_load_pending and url_text.startswith(self.web_url):
+                retries = getattr(self, "_web_load_retries", 0)
+                loader = getattr(self, "load_web_ui", None)
+                if retries < 2 and loader is not None:
+                    self._web_load_retries = retries + 1
+                    logger.warning("[桌面Web] 业务页加载失败，1.5 秒后自动重试 (%s/2)", self._web_load_retries)
+                    QTimer.singleShot(1500, loader)
             # init_ui 的内嵌加载页也会触发 loadFinished；只处理真实 HTTP 业务页。
             return
 
+        self._web_loaded_once = True
+        self._web_load_retries = 0
         # 双保险：DocumentCreation 脚本之外，页面加载完成后再标记一次桌面环境。
         self.web_view.page().runJavaScript("window.__FISHTOOL_DESKTOP__ = true;")
+
+    def _on_render_process_terminated(self, status, exit_code: int) -> None:
+        """Chromium 渲染进程异常退出时记日志并自动重载，避免主窗口永久白屏。"""
+        logger.error("[桌面Web] 渲染进程退出: status=%s exit_code=%s", status, exit_code)
+        retries = getattr(self, "_web_load_retries", 0)
+        if retries < 2:
+            self._web_load_retries = retries + 1
+            logger.warning("[桌面Web] 尝试自动恢复主界面 (%s/2)", self._web_load_retries)
+            QTimer.singleShot(500, self.load_web_ui)
+
+    def _on_web_load_timeout(self) -> None:
+        """业务页长时间未触发 loadFinished 时自动重拉一次，兜底冷启动卡白屏。"""
+        if getattr(self, "_web_loaded_once", False):
+            return
+        retries = getattr(self, "_web_load_retries", 0)
+        if retries >= 2:
+            logger.error("[桌面Web] 业务页加载多次超时，请尝试托盘「刷新主界面」或按 F5")
+            return
+        if not self.check_web_service():
+            QTimer.singleShot(2000, self.check_and_load_web)
+            return
+        self._web_load_retries = retries + 1
+        logger.warning("[桌面Web] 业务页 8 秒未完成加载，自动重试 (%s/2)", self._web_load_retries)
+        self.load_web_ui()
+
+    def reload_web_ui(self) -> None:
+        """手动刷新主界面（托盘菜单 / F5）。"""
+        self._web_load_retries = 0
+        self.load_web_ui()
+
+    def keyPressEvent(self, event) -> None:
+        """支持 F5 手动刷新内嵌 WebUI。"""
+        if event.key() == Qt.Key_F5:
+            self.reload_web_ui()
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def load_web_ui(self):
         """加载 WebUI 页面。
@@ -770,6 +861,9 @@ class MainWindow(QMainWindow):
         # 每次桌面启动使用独立查询参数，规避旧 WebEngine 缓存索引残留；
         # 静态 JS/CSS 由 NoCache profile 强制从当前进程内服务重新读取。
         desktop_url = QUrl(f"{self.web_url}/?desktop_start={int(time.time() * 1000)}")
+        watchdog = getattr(self, "_web_load_watchdog", None)
+        if watchdog is not None:
+            watchdog.start(8000)
         self.web_view.setUrl(desktop_url)
         # 服务就绪后通知外部观察者，保持原有 Qt 信号契约。
         self.web_ready.emit()
@@ -857,6 +951,9 @@ class MainWindow(QMainWindow):
 
     def _release_web_page(self) -> None:
         """应用退出前释放 WebEngine 页面，保证页面先于 profile 销毁。"""
+        watchdog = getattr(self, "_web_load_watchdog", None)
+        if watchdog is not None:
+            watchdog.stop()
         view = getattr(self, "web_view", None)
         if view is None:
             return

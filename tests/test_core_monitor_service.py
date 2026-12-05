@@ -4,7 +4,7 @@
 - ResidentCommentMonitor.__init__ / _state / snapshot / _update
 - ResidentCommentMonitor.start / enable / pause / stop / shutdown
 - ResidentCommentMonitor._cookie_loop / _monitor_loop / _collect_targets
-- ResidentCommentMonitor 的 watch 常驻 task（默认关闭 · 单实例守卫 · shutdown 真停 · 惰性装配）
+- ResidentCommentMonitor 的 watch 常驻 task（默认关闭 · 单实例守卫 · shutdown 真停 · 惰性装配 · 运行时启停）
 
 测试策略：
 - 状态持久化使用 tmp_path 下真实 SQLite（MonitorState 表），不 Mock session。
@@ -67,15 +67,21 @@ class _RecordingLogger:
 
 
 class _FakeConfig:
-    """只暴露 get 的配置替身。"""
+    """记录配置读取与定点保存的替身。"""
 
     def __init__(self, values: dict | None = None) -> None:
         """保存预置配置项。"""
         self._values = values or {}
+        self.saved = []
 
     def get(self, key, default=None):
         """返回预置值或默认值。"""
         return self._values.get(key, default)
+
+    def set_and_save_override_aware(self, key, value):
+        """记录定点保存并更新内存值。"""
+        self.saved.append((key, value))
+        self._values[key] = value
 
 
 @pytest.fixture(autouse=True)
@@ -422,6 +428,8 @@ class _FakeMonitor:
 
     def __init__(self, comments):
         """初始化各子替身与调用记录。"""
+        self.noise_rules = []
+        self.COMMENT_SURGE_THRESHOLD = 2.0
         self.collector = _Collector(comments)
         self.analyzer = _Analyzer()
         self.deduplicator = _Deduplicator()
@@ -433,8 +441,9 @@ class _FakeMonitor:
         """记录舆情结果回写。"""
         self.sentiment_applied.append((comments, result))
 
-    async def _detect_alerts(self, bvid, comments, processed, sentiment):
+    async def _detect_alerts(self, bvid, comments, processed, sentiment, *, check_memory_surge):
         """记录预警检测入参并返回告警。"""
+        assert not check_memory_surge
         self.alert_calls.append((bvid, processed))
         return ["alert-1"]
 
@@ -443,7 +452,7 @@ class _FakeMonitor:
         self.saved_records.append((bvid, len(comments), alerts))
 
 
-def test_collect_targets_runs_full_pipeline():
+def test_collect_targets_runs_full_pipeline(db):
     """单个目标走完采集→分析→去重→预警→落库全链路。"""
     comments = [{"rpid": 1}, {"rpid": 2}]
     fake = _FakeMonitor(comments)
@@ -476,7 +485,7 @@ class _PerTargetCollector:
         return result
 
 
-def test_collect_targets_processes_all_targets():
+def test_collect_targets_processes_all_targets(db):
     """多个目标必须全部采集并累加入库数（#5-5：原 return 在循环内只处理第一个）。"""
     fake = _FakeMonitor([])
     fake.collector = _PerTargetCollector({"BV1": [], "BV2": [{"rpid": 1}, {"rpid": 2}], "BV3": [{"rpid": 3}]})
@@ -489,7 +498,7 @@ def test_collect_targets_processes_all_targets():
     assert monitor._last_collect_failures == []
 
 
-def test_collect_targets_continues_after_single_failure():
+def test_collect_targets_continues_after_single_failure(db):
     """单个目标失败不阻断其余目标，失败目标被记录。"""
     fake = _FakeMonitor([])
     fake.collector = _PerTargetCollector({"BV1": RuntimeError("-412"), "BV2": [{"rpid": 1}]})
@@ -839,6 +848,58 @@ def test_default_config_never_builds_watch_service(db, monkeypatch):
     assert calls == []  # 工厂从未被调用 → 未构造 watch 服务
     assert monitor.watch_task is None
     assert monitor.snapshot()["watch_task_running"] is False
+
+
+def test_watch_runtime_control_serializes_toggle_and_guards_startup(db):
+    """运行时启停串行且不误伤全局停止信号；装配失败不落盘、不留假运行任务。"""
+    bad_cfg = _FakeConfig()
+    bad_monitor = ResidentCommentMonitor(
+        lambda: None,
+        config=bad_cfg,
+        watch_service_factory=lambda: (_ for _ in ()).throw(RuntimeError("invalid watch config")),
+    )
+    with pytest.raises(RuntimeError, match="invalid watch config"):
+        asyncio.run(bad_monitor.enable_watch())
+    assert bad_cfg.saved == [] and bad_monitor.watch_task is None
+
+    async def _scenario():
+        config = _FakeConfig()
+        calls, first_cancelled, release_first = [], asyncio.Event(), asyncio.Event()
+
+        async def _loop(*, interval_s, stop_event):
+            calls.append((interval_s, stop_event))
+            if len(calls) == 1:
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    first_cancelled.set()
+                    await release_first.wait()
+            else:
+                await asyncio.Event().wait()
+
+        service = type("WatchService", (), {"_loop": staticmethod(_loop)})()
+        monitor = ResidentCommentMonitor(lambda: None, config=config, watch_service_factory=lambda: service)
+        await monitor.enable_watch()
+        first_task = monitor.watch_task
+
+        disabling = asyncio.create_task(monitor.disable_watch())
+        await first_cancelled.wait()
+        enabling = asyncio.create_task(monitor.enable_watch())
+        await asyncio.sleep(0)
+        assert not enabling.done()
+        release_first.set()
+        await asyncio.wait_for(asyncio.gather(disabling, enabling), timeout=1)
+
+        assert monitor.watch_task is not first_task and monitor.snapshot()["watch_task_running"] is True
+        assert len(calls) == 2 and all(ev is monitor._watch_stop_event for _, ev in calls)
+        assert not monitor.stop_event.is_set()
+
+        await monitor.disable_watch()
+        assert monitor.snapshot()["watch_task_running"] is False and not monitor.stop_event.is_set()
+        return config.saved
+
+    saved = asyncio.run(_scenario())
+    assert saved[0] == ("monitor.watch_enable", True) and saved[-1] == ("monitor.watch_enable", False)
 
 
 # ---------------------------------------------------------------------------

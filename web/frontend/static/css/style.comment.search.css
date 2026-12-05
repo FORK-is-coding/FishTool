@@ -1,0 +1,61 @@
+/* 评论关键词检索样式：统一使用 C+ 白卡体系（4px 圆角 + 轻阴影），不在 flex 容器写 gap。 */
+.cs-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+    padding: 14px 16px;
+    border-radius: var(--r-card);
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--paper-3);
+}
+
+.cs-actions,
+.cs-report-bar,
+.cs-pager {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, max-content));
+    gap: 10px;
+    align-items: center;
+    margin: 10px 0;
+}
+
+.cs-report-bar {
+    grid-template-columns: 1fr max-content;
+}
+
+.cs-summary {
+    margin: 10px 0;
+    padding: 10px 14px;
+    border-radius: var(--r-card);
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--paper-3);
+    font-size: 13px;
+}
+
+.cs-item {
+    position: relative;
+    padding: 14px 16px;
+    margin: 10px 0;
+    border-radius: var(--r-card);
+    background: var(--bg-secondary);
+    box-shadow: var(--shadow-card);
+}
+
+.cs-item-meta {
+    margin: 0 0 6px;
+    font: 500 11px/1.6 var(--f-mono);
+    color: var(--ink-3);
+}
+
+.cs-report-box {
+    margin-top: 12px;
+    padding: 16px 18px;
+    border-radius: var(--r-card);
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--paper-3);
+}
+
+.cs-report-box:empty {
+    display: none;
+}

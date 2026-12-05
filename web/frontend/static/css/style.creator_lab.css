@@ -1,0 +1,415 @@
+/* ===== style.creator_lab.css —— 08 创作工作台（CREATOR_LAB）=====
+   约束：颜色只用 style.base.css :root 变量（暗色主题自动跟随）；
+   flex 容器不写 gap，统一用相邻兄弟 margin；不用 inset 简写、:is()、:where()。 */
+
+.cl-tabs {
+    display: flex;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.cl-tabs > button {
+    margin-right: 6px;
+    padding: 8px 16px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.cl-tabs > button.is-active {
+    color: var(--text-primary);
+    border-bottom-color: var(--text-primary);
+    font-weight: 600;
+}
+
+.cl-tabs > button:focus {
+    outline: 2px solid var(--text-primary);
+    outline-offset: -2px;
+}
+
+.cl-layout {
+    display: flex;
+    align-items: flex-start;
+}
+
+.cl-layout[hidden] {
+    display: none;
+}
+
+.cl-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.cl-side {
+    flex: 0 0 300px;
+    width: 300px;
+    margin-left: 24px;
+}
+
+.cl-actions,
+.cl-result-head,
+.cl-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 8px 0;
+}
+
+.cl-actions > * + *,
+.cl-result-head > * + * {
+    margin-left: 10px;
+}
+
+.cl-result-head h3 {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 16px;
+}
+
+.cl-chip {
+    display: inline-block;
+    margin: 0 8px 6px 0;
+    padding: 3px 8px;
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-btn);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.cl-result-head .cl-chip {
+    margin-bottom: 0;
+}
+
+.cl-chip--ok {
+    color: var(--success-color);
+    border-color: var(--success-color);
+}
+
+.cl-chip--warn {
+    color: var(--warning-color);
+    border-color: var(--warning-color);
+}
+
+.cl-chip--bad {
+    color: var(--danger-color);
+    border-color: var(--danger-color);
+}
+
+.cl-muted {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.cl-error {
+    color: var(--danger-color);
+    font-size: 13px;
+}
+
+.cl-notice {
+    margin: 8px 0;
+    padding: 6px 10px;
+    color: var(--warning-color);
+    background: var(--bg-tertiary);
+    border-left: 3px solid var(--warning-color);
+    font-size: 13px;
+}
+
+.cl-form-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+
+.cl-form-row > .form-group {
+    flex: 1 1 160px;
+    min-width: 140px;
+    margin-right: 14px;
+}
+
+.cl-form-row > .form-group:last-child {
+    margin-right: 0;
+}
+
+.cl-check {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 14px 6px 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.cl-check input {
+    margin-right: 6px;
+}
+
+/* ---- 雷达 ---- */
+.cl-board-filter {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.cl-board-filter > .btn {
+    margin: 0 8px 6px 0;
+}
+
+.cl-board-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-gap: 16px;
+}
+
+.cl-board-col {
+    padding: 14px 16px;
+    background: var(--bg-secondary);
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-card);
+}
+
+.cl-board-col h4 {
+    margin: 0 0 10px;
+    color: var(--ink);
+    font: 700 14px/1.3 var(--f-body);
+}
+
+.cl-board-col h4 small {
+    margin-left: 8px;
+    color: var(--ink-3);
+    font: 500 11px/1 var(--f-mono);
+}
+
+.cl-board-col ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-height: 520px;
+    overflow-y: auto;
+}
+
+.cl-board-col li {
+    display: flex;
+    align-items: baseline;
+    padding: 6px 0;
+    box-shadow: 0 1px 0 var(--paper-2);
+    font-size: 13px;
+}
+
+.cl-board-col li:last-child {
+    box-shadow: none;
+}
+
+.cl-rank {
+    flex: 0 0 28px;
+    color: var(--ink-3);
+    font: 300 15px/1.2 var(--f-en);
+}
+
+.cl-item-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--text-primary);
+    word-break: break-all;
+}
+
+.cl-item-title a {
+    color: inherit;
+}
+
+.cl-hot {
+    flex: 0 0 auto;
+    margin-left: 6px;
+    color: var(--text-secondary);
+    font: 11px/1.4 var(--f-mono);
+}
+
+.cl-link-btn {
+    flex: 0 0 auto;
+    margin-left: 6px;
+    padding: 0;
+    color: var(--info);
+    background: transparent;
+    border: 0;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.cl-card {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    background: var(--bg-tertiary);
+    border-left: 3px solid var(--signal);
+    border-radius: var(--r-btn);
+}
+
+.cl-card h4 {
+    margin: 0 0 6px;
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+.cl-card p {
+    margin: 4px 0;
+    color: var(--text-primary);
+    font-size: 13px;
+}
+
+/* ---- 表格 ---- */
+.cl-table-wrap {
+    overflow-x: auto;
+}
+
+.cl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.cl-table th,
+.cl-table td {
+    padding: 6px 8px;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border-color);
+    text-align: left;
+    vertical-align: top;
+}
+
+.cl-table thead th {
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.cl-matrix td small {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.cl-matrix td.cl-best {
+    font-weight: 700;
+}
+
+/* ---- 对比任务选择 / 历史 ---- */
+.cl-task-list {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.cl-task {
+    display: flex;
+    align-items: flex-start;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+}
+
+.cl-task input {
+    margin: 3px 8px 0 0;
+}
+
+.cl-task strong,
+.cl-task small,
+.cl-history-open strong,
+.cl-history-open small {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cl-task small,
+.cl-history-open small {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.cl-history {
+    max-height: 520px;
+    overflow-y: auto;
+}
+
+.cl-history-item {
+    display: flex;
+    align-items: stretch;
+    margin-bottom: 6px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--r-btn);
+}
+
+.cl-history-open {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 10px;
+    color: var(--text-primary);
+    background: transparent;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cl-history-del {
+    flex: 0 0 auto;
+    padding: 0 10px;
+    color: var(--danger-color);
+    background: transparent;
+    border: 0;
+    border-left: 1px solid var(--border-color);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+/* ---- Markdown / 编辑 ---- */
+.cl-markdown {
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.75;
+}
+
+.cl-markdown h3,
+.cl-markdown h4,
+.cl-markdown h5 {
+    margin: 16px 0 6px;
+    color: var(--text-primary);
+}
+
+.cl-markdown blockquote {
+    margin: 6px 0;
+    padding-left: 10px;
+    color: var(--text-secondary);
+    border-left: 3px solid var(--border-color);
+}
+
+.cl-markdown ul {
+    margin: 0 0 8px;
+    padding-left: 20px;
+}
+
+.cl-markdown code {
+    padding: 0 4px;
+    background: var(--bg-tertiary);
+    border-radius: var(--r-btn);
+    font-family: var(--f-mono);
+    font-size: 12px;
+}
+
+.cl-editor {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+}
+
+@media (max-width: 1100px) {
+    .cl-layout {
+        display: block;
+    }
+
+    .cl-side {
+        width: auto;
+        margin-left: 0;
+    }
+}

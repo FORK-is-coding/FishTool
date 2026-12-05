@@ -357,8 +357,16 @@ function initToastSocket() {
                 console.warn('Toast WebSocket 消息不是有效 JSON:', error);
                 return;
             }
-            if (!payload || payload.type !== 'toast') return;
+            if (!payload) return;
             const data = payload.data || {};
+            if (payload.type === 'alert') {
+                showToast(data.message || '检测到新的评论预警', {
+                    title: data.title || '评论舆情预警', level: data.level === 'high' ? 'error' : 'warning',
+                });
+                if (window.refreshCommentAlertsDebounced) window.refreshCommentAlertsDebounced();
+                return;
+            }
+            if (payload.type !== 'toast') return;
             showToast(data.message, {
                 title: data.title,
                 level: data.level,
@@ -404,7 +412,178 @@ function renderResidentMonitor(data) {
     setResidentText('resident-failures', data.consecutive_failures || 0);
     const input = document.getElementById('resident-bvids');
     if (input && Array.isArray(data.target_bvids) && !input.value) input.value = data.target_bvids.join(',');
+    setSideCapsuleDot('cap-dot-monitor', state === 'running' ? 'is-ok' : (state === 'paused' ? 'is-warn' : ''), `常驻监控：${labels[state] || state}`);
 }
+
+function setSideCapsuleDot(id, stateClass, titleText) {
+    const dot = document.getElementById(id);
+    if (!dot) return;
+    dot.className = 'dot' + (stateClass ? ` ${stateClass}` : '');
+    if (dot.parentElement && titleText) dot.parentElement.setAttribute('title', titleText);
+}
+
+// 欢迎页真实状态概览与侧栏状态指示灯（静默加载，接口不可用时保留占位不打断）。
+async function loadWelcomeOverviewStats() {
+    const setStat = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+    };
+    const [lifecycleRes, watchRes, alertsRes, llmCfgRes, llmUsageRes] = await Promise.all([
+        apiRequest('/hotspot/lifecycle', {}, false).catch(() => null),
+        apiRequest('/hotspot/watch?limit=1', {}, false).catch(() => null),
+        apiRequest('/comment/alerts/overview?status=unhandled&limit=1', {}, false).catch(() => null),
+        apiRequest('/config/llm', {}, false).catch(() => null),
+        apiRequest('/config/llm/usage?days=1', {}, false).catch(() => null),
+    ]);
+    if (lifecycleRes && lifecycleRes.data) {
+        const items = Array.isArray(lifecycleRes.data.items) ? lifecycleRes.data.items : [];
+        setStat('home-stat-signals', String(items.length));
+    }
+    if (watchRes && watchRes.data) {
+        const total = watchRes.data.total;
+        setStat('home-stat-watching', total == null ? String((watchRes.data.items || []).length) : String(total));
+    }
+    if (alertsRes && alertsRes.data && alertsRes.data.counts) {
+        const unhandled = Number(alertsRes.data.counts.unhandled) || 0;
+        setStat('home-stat-alerts', String(unhandled));
+        syncCommentAlertsTabBadge(unhandled);
+    }
+    if (llmCfgRes && llmCfgRes.config) {
+        const hasKey = Boolean(llmCfgRes.config.api_key_masked);
+        setSideCapsuleDot('cap-dot-llm', hasKey ? 'is-ok' : 'is-warn', hasKey ? `AI 模型：${llmCfgRes.config.model || '已配置'}` : 'AI 模型：未配置 Key');
+    }
+    if (llmUsageRes && llmUsageRes.today) {
+        const used = Number(llmUsageRes.today.total_tokens);
+        if (Number.isFinite(used)) {
+            setStat('home-stat-tokens', used >= 1000 ? `${(used / 1000).toFixed(1)}K` : `${used}`);
+        }
+    }
+}
+
+function syncCommentAlertsTabBadge(count) {
+    const badge = document.getElementById('comment-alerts-tab-badge');
+    if (!badge) return;
+    const n = Number(count) || 0;
+    badge.textContent = n > 99 ? '99+' : String(n);
+    badge.hidden = n <= 0;
+}
+
+// 全局 Ctrl+K / Cmd+K 命令面板：页面跳转 + 页内 Tab 直达。
+const COMMAND_PALETTE_ITEMS = [
+    { no: '00', title: '欢迎与系统概览', sub: 'B站登录态 / 今日指标 / 启动台', page: 'welcome' },
+    { no: '01', title: '热点发现 · 信号与跟踪', sub: '生命周期看板 / 单视频跟踪池', page: 'hotspot', tab: 'signals' },
+    { no: '01', title: '热点发现 · 聚合发现与情报', sub: '热搜词 / 词云 / 活动情报', page: 'hotspot', tab: 'discovery' },
+    { no: '01', title: '热点发现 · 事件与AI选题', sub: '事件工作台 / AI选题助手', page: 'hotspot', tab: 'events' },
+    { no: '02', title: '评论监控 · 采集与大屏', sub: '单BV / UP账号 / 可视化大屏', page: 'comment', tab: 'dashboard' },
+    { no: '02', title: '评论监控 · 关键词检索', sub: '本地评论筛选 / CSV导出 / AI归纳', page: 'comment', tab: 'search' },
+    { no: '02', title: '评论监控 · 语义折叠（实验）', sub: '等价评论聚拢与复核', page: 'comment', tab: 'semantic' },
+    { no: '02', title: '评论监控 · 预警中心', sub: '待处理预警 / 降噪规则 / AI复核', page: 'comment', tab: 'alerts' },
+    { no: '03', title: '配置管理', sub: 'AI大模型 Key / Base URL / 用量限额', page: 'config' },
+    { no: '04', title: '头部UP主拆解', sub: '分区头部UP榜单与运营策略', page: 'analysis' },
+    { no: '05', title: '账号自诊 · 单账号体检', sub: '互动效率雷达 / 报告导出', page: 'self-diagnosis', tab: 'self' },
+    { no: '05', title: '账号自诊 · 同行横向排名', sub: '有限参评集合对比', page: 'self-diagnosis', tab: 'ranking' },
+    { no: '06', title: '抽奖工具 · 随机抽奖与真人筛选', sub: '评论区抽奖 / 验奖', page: 'lottery', action: () => document.getElementById('lottery-view-draw')?.click() },
+    { no: '06', title: '抽奖工具 · AI 伪人巡检', sub: '扫描 / AI甄别 / 举报台账', page: 'lottery', action: () => document.getElementById('lottery-view-patrol')?.click() },
+    { no: '07', title: '视频拆解', sub: '2fps故事板 / 视觉分镜 / 复刻逻辑', page: 'video-analysis' },
+    { no: '08', title: '创作工作台 · 站外热点雷达', sub: '多平台热榜与蹭热度思路', page: 'creator-lab', action: () => window.CreatorLabPage?.switchTab?.('radar') },
+    { no: '08', title: '创作工作台 · 多视频横向对比', sub: '同题材拆解指标矩阵', page: 'creator-lab', action: () => window.CreatorLabPage?.switchTab?.('compare') },
+    { no: '08', title: '创作工作台 · 创作方案', sub: '选题切入 / 开头钩子 / 大纲', page: 'creator-lab', action: () => window.CreatorLabPage?.switchTab?.('brief') },
+    { no: '09', title: '平台日志', sub: '实时日志流与问题导出', page: 'logs' },
+    { no: '10', title: '使用说明与免责声明', sub: '开源协议与口径说明', page: 'usage' },
+    { no: '··', title: '新手引导 · 快速配置', sub: '对话式完成扫码登录与 AI 大模型接入', page: 'welcome', action: () => window.FishOnboarding?.open?.() },
+];
+
+function openCommandPalette() {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'app-modal-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', '快速跳转命令面板');
+
+    const modal = document.createElement('div');
+    modal.className = 'app-modal cmd-palette-modal';
+    modal.innerHTML = `
+        <div class="cmd-palette-head">
+            <input type="search" id="cmd-palette-input" class="form-control" placeholder="输入模块名、关键词或编号（如 02、预警、视频拆解）…" autocomplete="off">
+        </div>
+        <div id="cmd-palette-list" class="cmd-palette-list" role="listbox"></div>
+        <p class="cmd-palette-foot">↑↓ 选择 · Enter 跳转 · Esc 关闭</p>
+    `;
+    backdrop.append(modal);
+
+    let activeIndex = 0;
+    let filtered = COMMAND_PALETTE_ITEMS.slice();
+    const closeModal = mountAppModal(backdrop);
+    const input = modal.querySelector('#cmd-palette-input');
+    const listEl = modal.querySelector('#cmd-palette-list');
+
+    const executeItem = (item) => {
+        if (!item) return;
+        closeModal();
+        if (typeof navigateTo === 'function') navigateTo(item.page);
+        if (item.tab && typeof window.switchPageTab === 'function') window.switchPageTab(item.page, item.tab);
+        if (typeof item.action === 'function') item.action();
+    };
+
+    const renderList = () => {
+        if (!filtered.length) {
+            listEl.innerHTML = '<p class="text-muted cmd-palette-empty">未找到匹配的功能入口</p>';
+            return;
+        }
+        if (activeIndex >= filtered.length) activeIndex = 0;
+        listEl.innerHTML = filtered.map((item, i) => `
+            <button type="button" class="cmd-palette-item${i === activeIndex ? ' is-active' : ''}" data-cmd-idx="${i}" role="option" aria-selected="${i === activeIndex}">
+                <span class="cmd-no">${escapeHtml(item.no)}</span>
+                <span class="cmd-main"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.sub)}</small></span>
+            </button>
+        `).join('');
+    };
+
+    input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        filtered = q
+            ? COMMAND_PALETTE_ITEMS.filter(item => `${item.no} ${item.title} ${item.sub} ${item.page}`.toLowerCase().includes(q))
+            : COMMAND_PALETTE_ITEMS.slice();
+        activeIndex = 0;
+        renderList();
+    });
+
+    input.addEventListener('keydown', event => {
+        if (!filtered.length) return;
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            activeIndex = (activeIndex + 1) % filtered.length;
+            renderList();
+        } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            activeIndex = (activeIndex - 1 + filtered.length) % filtered.length;
+            renderList();
+        } else if (event.key === 'Enter') {
+            event.preventDefault();
+            executeItem(filtered[activeIndex]);
+        }
+    });
+
+    listEl.addEventListener('click', event => {
+        const btn = event.target.closest('[data-cmd-idx]');
+        if (!btn) return;
+        executeItem(filtered[Number(btn.getAttribute('data-cmd-idx'))]);
+    });
+
+    backdrop.addEventListener('click', event => {
+        if (event.target === backdrop) closeModal();
+    });
+
+    renderList();
+    input.focus();
+}
+
+document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === 'k') {
+        event.preventDefault();
+        openCommandPalette();
+    }
+});
 
 // 拉取后端常驻监控状态并刷新卡片；供页面加载与 15 秒定时器复用。
 async function loadResidentMonitorStatus() {
@@ -454,6 +633,7 @@ window.addEventListener('DOMContentLoaded', () => {
     // 加载评论区常驻监控状态卡片。
     loadResidentMonitorStatus();
     loadAuthStatus();
+    loadWelcomeOverviewStats();
     // 订阅后端高优先级错误 toast（断线自动重连，不阻塞页面其它初始化）。
     initToastSocket();
 });
@@ -466,4 +646,7 @@ Object.assign(window, {
     closeAllOverlays,
     showToast,
     verifyLotteryWinners,
+    openCommandPalette,
+    setSideCapsuleDot,
+    syncCommentAlertsTabBadge,
 });

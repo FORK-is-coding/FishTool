@@ -53,10 +53,34 @@ deduplication:
   similarity_threshold: 0.85
   time_window: 3600
 desktop_pet:
+  animation_weights:
+    idle: 70
+    turn: 5
+    move: 5
+  autonomous_enabled: true
+  confine_to_screen: false
+  corner: bottom-right
   default_position:
     x: 100
     y: 100
   enable: true
+  fixed_enabled: false
+  margin_x: 24
+  margin_y: 60
+  physics:
+    gravity: 1400
+    restitution: 0.78
+    ground_friction: 2.5
+    ceiling_bounce: true
+    throw_power: 1.0
+    pet_collision: true
+    haptic_enabled: true
+    impact_anim_enabled: true
+    tilt_gravity: true
+    shake_throw: true
+    drag_spring: true
+    flight_tilt: true
+  size: 320
   stay_on_top: true
   websocket_port: 8081
 export:
@@ -126,6 +150,18 @@ supply:
   angle_min_coverage: 0.7                 # 可评价「拥挤」所需的最低 angle_coverage（低覆盖门）
   supply_present_min_addresses: 2         # supply_present 所需最少可确认 addresses 作品数
   policy_version: supply_c_v1             # 供给策略版本；随结果输出
+
+# 07 视频拆解。enabled=false 时 /api/video-analysis/* 全部 404。
+# ffmpeg_path 留空时从 PATH 探测；只接受文件名为 ffmpeg / ffmpeg.exe 的可执行文件。
+# 该键属于受保护配置，不能经 PUT /api/config/ 写入，请直接编辑本文件或 user_config.yaml。
+video_analysis:
+  enabled: true
+  ffmpeg_path: ''
+
+# 08 创作工作台（站外热点雷达 / 多视频横向对比 / 创作方案）。enabled=false 时 /api/creator-lab/* 全部 404。
+# 雷达只在用户点「刷新」时读取各平台公开热榜（每个来源 60 秒冷却），不做定时采集。
+creator_lab:
+  enabled: true
 
 # 抽奖评论候选集复用策略（issue #5-6）。
 # 只有在本窗口内、且标记为完整采集的本地评论快照才会被直接复用；

@@ -71,6 +71,96 @@
     --shadow: 0 0 4px rgba(0, 0, 0, .14);
     --shadow-hover: 0 6px 22px rgba(0, 0, 0, .10);
     --glow-color: rgba(25, 25, 25, .10);
+    /* 组件局部令牌（默认浅色值，暗色块里覆盖）：
+       field-bg 表单/复选框底；cta 侧栏深色按钮；btn-primary 主按钮文字与悬停底。 */
+    --field-bg: #ffffff;
+    --cta-ink: #ffffff;
+    --cta-bg: #191919;
+    --cta-bg-hover: #383838;
+    --cta-rule: rgba(255, 255, 255, .3);
+    --btn-primary-ink: #eeeeee;
+    --btn-primary-ink-hover: #ffffff;
+    --btn-hover: #2a2a2a;
+    --danger-contrast-ink: #ffffff;
+    --nav-label-ink: #eeeeee;
+    --nav-label-no: #b3b3b3;
+    --round-btn-bg: #fafafa;
+    --round-btn-ring: #ffffff;
+    /* 空心大字：浅色下淡墨描边/斜纹 */
+    --hollow-stroke: rgba(25, 25, 25, .08);
+    --hollow-stripe: rgba(25, 25, 25, .10);
+    /* 危险色软底（警示 chip 等）：浅色下浅红 */
+    --danger-soft: #fdecea;
+    /* 词云品红调：浅色下深品红 */
+    --tone-magenta: #c2187f;
+}
+
+/* ===== 暗色主题：只覆盖颜色类令牌，几何 / 字体 / 缓动令牌沿用 :root =====
+   由 index.html <head> 内联脚本按 localStorage 提前给 <html> 打 data-theme="dark"。
+   灰阶与浅色版同构（纸面↔炭面、墨色↔浅墨），三色段与状态色微调亮度保证暗底可读；
+   本文件下方仍写死的 #fff / #191919 等白色卡片、深色面板再逐条覆盖。 */
+[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #17181a;
+    --paper-2: #1e1f22;
+    --paper-3: #2a2b2f;
+    --rule: #3a3b40;
+    --rule-2: #4c4d53;
+    --ink: #e8e8e6;
+    --ink-2: #cfcfcb;
+    --ink-3: #9a9a96;
+    --ink-4: #6e6e6a;
+    --btn: #d8d8d4;
+    --dark: #101113;
+    --dark-2: #1a1b1e;
+    --dark-rule: #3a3b40;
+    --ok: #4cc696;
+    --warn: #ffb84d;
+    --danger: #ff6f64;
+    --info: #7c9aff;
+    --primary-color: #d8d8d4;
+    --secondary-color: #cfcfcb;
+    --accent-color: #fffa00;
+    --bg-primary: #17181a;
+    --bg-secondary: #1e1f22;
+    --bg-tertiary: #26272b;
+    --bg-elevated: #242529;
+    --text-primary: #e8e8e6;
+    --text-secondary: #9a9a96;
+    --text-muted: #6e6e6a;
+    --border-color: #3a3b40;
+    --success-color: #4cc696;
+    --warning-color: #ffb84d;
+    --danger-color: #ff6f64;
+    --primary-soft: rgba(216, 216, 212, .10);
+    --primary-border-hover: #9a9a96;
+    --shadow-card: 0 0 4px rgba(0, 0, 0, .5);
+    --shadow: 0 0 4px rgba(0, 0, 0, .5);
+    --shadow-hover: 0 6px 22px rgba(0, 0, 0, .45);
+    --glow-color: rgba(232, 232, 230, .08);
+    --topbar-bg: rgba(23, 24, 26, .94);
+    /* 组件局部令牌暗色覆盖：主按钮反转成浅底深字；侧栏 CTA 反转成浅底；
+       表单底换深灰；深色面板（日志/常驻监控）仍是深底，相关规则不跟着反转。 */
+    --field-bg: #26272b;
+    --cta-ink: #191919;
+    --cta-bg: #d8d8d4;
+    --cta-bg-hover: #eeeeec;
+    --cta-rule: rgba(25, 25, 25, .3);
+    --btn-primary-ink: #191919;
+    --btn-primary-ink-hover: #101113;
+    --btn-hover: #eeeeec;
+    --danger-contrast-ink: #191919;
+    --nav-label-ink: #191919;
+    --nav-label-no: #6e6e6a;
+    --round-btn-bg: #242529;
+    --round-btn-ring: #17181a;
+    /* 空心大字：暗色下淡白描边/斜纹 */
+    --hollow-stroke: rgba(232, 232, 230, .09);
+    --hollow-stripe: rgba(232, 232, 230, .11);
+    /* 危险色软底：暗色下暗红 */
+    --danger-soft: rgba(224, 54, 44, .18);
+    /* 词云品红调：暗色下亮品红 */
+    --tone-magenta: #ff6fc6;
 }
 
 /* 注册 CSS 变量 --x / --y：app.ui.js 的 bindGlowCards 写入光标坐标，供卡片光晕定位并支持过渡。 */
@@ -177,7 +267,7 @@ h3 {
     flex-direction: column;
     align-items: center;
     width: var(--side);
-    background: #fff;
+    background: var(--bg-secondary);
     box-shadow: 1px 0 0 var(--paper-3);
 }
 
@@ -229,13 +319,97 @@ h3 {
     letter-spacing: -.02em;
     text-align: center;
 }
-/* 导航：激活块与图标同处 .nav-menu 坐标系。 */
-.nav-menu {
+/* 外层固定渐隐位置，内层列表独立滚动。 */
+.nav-frame {
+    --nav-fade-size: 24px;
     position: relative;
+    display: flex;
     flex: 1 1 auto;
     width: 100%;
-    margin-top: 18px;
-    padding: 0;
+    min-height: 0;
+    /* 保持图标与底部控件的间距，极矮视口下优先给图标留出滚动空间。 */
+    margin: 18px 0 clamp(8px, calc(100vh - 380px), 104px);
+}
+
+.nav-frame::before,
+.nav-frame::after {
+    position: absolute;
+    right: 0;
+    left: 0;
+    z-index: 2;
+    height: var(--nav-fade-size);
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s var(--ease);
+}
+
+.nav-frame::before {
+    top: 0;
+    background: linear-gradient(to bottom, var(--bg-secondary) 3px, transparent);
+}
+
+.nav-frame::after {
+    bottom: 0;
+    background: linear-gradient(to top, var(--bg-secondary) 3px, transparent);
+}
+
+.nav-frame.can-scroll-up::before,
+.nav-frame.can-scroll-down::after {
+    opacity: 1;
+}
+
+.nav-frame .nav-scroll-cue {
+    position: absolute;
+    left: 50%;
+    z-index: 3;
+    width: 36px;
+    height: 12px;
+    margin-left: -18px;
+    fill: none;
+    color: var(--ink-3);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(var(--nav-cue-shift)) rotate(var(--nav-cue-angle));
+    transition: opacity .18s var(--ease), transform .26s var(--ease);
+}
+
+.nav-scroll-cue-up {
+    --nav-cue-angle: 180deg;
+    --nav-cue-shift: 3px;
+    top: 0;
+}
+
+.nav-scroll-cue-down {
+    --nav-cue-angle: 0deg;
+    --nav-cue-shift: -3px;
+    bottom: 0;
+}
+
+.can-scroll-up .nav-scroll-cue-up,
+.can-scroll-down .nav-scroll-cue-down {
+    --nav-cue-shift: 0px;
+    opacity: 1;
+}
+
+.nav-scroll-cue-rule {
+    stroke: var(--rule-2);
+    stroke-width: 1;
+}
+
+/* 激活块与图标同处 .nav-menu 坐标系。 */
+.nav-menu {
+    position: relative;
+    width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding: var(--nav-fade-size) 0;
+    scrollbar-width: none;
+}
+
+.nav-menu::-webkit-scrollbar {
+    display: none;
 }
 
 .nav-item {
@@ -256,26 +430,51 @@ h3 {
     margin-bottom: 0;
 }
 
-.nav-item:hover,
+.nav-item.is-clipped {
+    pointer-events: none;
+}
+
+.nav-item:not(.active):not(.is-clipped):hover,
 .nav-item.active {
     color: var(--ink);
 }
 
-/* 图标：现为 emoji（灰度化），阶段 2 换成 20px 内联 SVG。 */
 .nav-item .icon {
+    position: relative;
     display: block;
     width: 20px;
     height: 20px;
-    margin: 0;
-    font-size: 17px;
-    line-height: 20px;
-    text-align: center;
-    -webkit-filter: grayscale(1);
-    filter: grayscale(1);
+}
+
+.nav-item .icon::before {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    bottom: -6px;
+    left: -6px;
+    content: "";
+    background: var(--paper-2) linear-gradient(var(--signal), var(--signal)) 4px calc(100% - 3px) / 7px 2px no-repeat;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .09);
+    opacity: 0;
+    transform: translateY(2px) scale(.88);
+    transition: opacity .16s, transform .24s var(--ease);
+}
+
+.nav-item:not(.active):not(.is-clipped):hover .icon::before {
+    opacity: 1;
+    transform: translateY(-1px) scale(1);
 }
 
 .nav-item .icon svg {
+    position: relative;
     display: block;
+    transition: transform .25s cubic-bezier(.25, .8, .35, 1.2);
+}
+
+.nav-item:not(.active):not(.is-clipped):hover .icon svg {
+    transform: translateY(-1.5px) scale(1.16);
 }
 
 /* 激活块 52x40：#e6e6e6 底 + 左侧 6px 深色竖条；JS 以 top:0 + translateY(item.offsetTop) 移动。 */
@@ -311,16 +510,15 @@ h3 {
     content: none;
 }
 
-/* 悬停标签：深灰小牌 + 左侧黄色短竖条；兼容现有的无类名文字 span。 */
-.nav-label,
-.nav-item > span:not(.icon) {
-    position: absolute;
-    top: 50%;
-    left: calc(100% - 4px);
+/* 固定定位让悬停标签越过滚动区边缘；纵向静态位置由图标项居中，再补上滚动偏移。 */
+.nav-label {
+    position: fixed;
+    left: calc(var(--side) - 4px);
     z-index: 5;
+    margin-left: -6px;
     padding: 7px 12px 7px 10px;
     white-space: nowrap;
-    color: #eee;
+    color: var(--nav-label-ink, #eee);
     background: var(--btn);
     border-radius: 2px;
     box-shadow: var(--shadow-card);
@@ -328,12 +526,11 @@ h3 {
     letter-spacing: .04em;
     opacity: 0;
     pointer-events: none;
-    transform: translate(-6px, -50%);
-    transition: opacity .18s, transform .25s var(--ease);
+    transform: translateY(var(--nav-label-offset, 0px));
+    transition: opacity .14s, margin-left .22s var(--ease);
 }
 
-.nav-label::before,
-.nav-item > span:not(.icon)::before {
+.nav-label::before {
     position: absolute;
     top: 6px;
     bottom: 6px;
@@ -343,16 +540,22 @@ h3 {
     background: var(--signal);
 }
 
+/* 悬停标签里的页码：浅色下浅灰，与标签深底对比；暗色下 --btn 变浅底，文字要反转。 */
 .nav-label b {
     margin-left: 10px;
-    color: var(--ink-4);
+    color: var(--nav-label-no, #b3b3b3);
     font: 500 10px/1 var(--f-mono);
 }
 
-.nav-item:hover .nav-label,
-.nav-item:hover > span:not(.icon) {
+.nav-item:not(.active):not(.is-clipped):hover .nav-label {
+    margin-left: 0;
     opacity: 1;
-    transform: translate(0, -50%);
+    transition-delay: .035s;
+}
+
+.nav-item.active .nav-label,
+.nav-item.is-clipped .nav-label {
+    transition: none;
 }
 
 /* 工具胶囊：30px 宽、#f2f2f2、15px 圆角，内放系统状态点。 */
@@ -395,7 +598,7 @@ h3 {
     background: var(--danger);
 }
 
-/* 侧栏主操作：#191919 + 细斜纹 + 白色 30% 分隔线 + 4px 圆角。 */
+/* 侧栏主操作：#191919 + 细斜纹 + 白色 30% 分隔线 + 4px 圆角（暗色下反转为浅底深字）。 */
 .side-cta {
     position: relative;
     display: block;
@@ -404,11 +607,11 @@ h3 {
     margin-bottom: 10px;
     padding: 10px 0 9px;
     overflow: hidden;
-    color: #fff;
+    color: var(--cta-ink, #fff);
     text-align: center;
     text-decoration: none;
     border-radius: 4px;
-    background: #191919 url("/static/tex/hatch-dark.svg");
+    background: var(--cta-bg, #191919) url("/static/tex/hatch-dark.svg");
     font: 600 10px/1.3 var(--f-body);
     transition: background-color .2s;
 }
@@ -426,11 +629,11 @@ h3 {
     width: 24px;
     height: 2px;
     margin: 9px auto 8px;
-    background: rgba(255, 255, 255, .3);
+    background: var(--cta-rule, rgba(255, 255, 255, .3));
 }
 
 .side-cta:hover {
-    background-color: #383838;
+    background-color: var(--cta-bg-hover, #383838);
 }
 
 .side-ver {
@@ -472,7 +675,7 @@ h3 {
     height: 36px;
     padding: 0 var(--gutter);
     color: var(--ink-3);
-    background: rgba(250, 250, 250, .94);
+    background: var(--topbar-bg, rgba(250, 250, 250, .94));
     font: 500 11px/1 var(--f-mono);
     letter-spacing: .06em;
 }
@@ -495,6 +698,213 @@ h3 {
 
 .tb-clock {
     color: var(--ink-2);
+}
+
+/* 主题切换灯泡按钮：顶栏右侧的方形小钮，与细条的等宽字号对齐。
+   默认灯泡「熄灭」（描边线性图标），暗色主题下点亮（signal 黄填充）。 */
+.tb-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin-left: 14px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink-3);
+    cursor: pointer;
+}
+
+.tb-theme-toggle svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.tb-theme-toggle:hover {
+    color: var(--ink);
+}
+
+.tb-theme-toggle:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--rule-2);
+}
+
+/* 暗色主题下灯泡点亮：黄色灯丝 + 底部光线。 */
+[data-theme="dark"] .tb-theme-toggle {
+    color: var(--signal);
+}
+
+[data-theme="dark"] .tb-theme-toggle svg {
+    fill: currentColor;
+    fill-opacity: .25;
+}
+
+/* 侧栏分组细分隔线（不占额外文字，保持 60px 图标栏节奏） */
+.nav-divider {
+    display: block;
+    width: 24px;
+    height: 1px;
+    margin: 10px auto;
+    background: var(--paper-3);
+}
+
+/* 顶栏快捷命令触发器（Ctrl+K） */
+.tb-cmd-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    color: var(--ink-2);
+    border: 0;
+    border-radius: var(--r-btn);
+    background: var(--paper-2);
+    box-shadow: inset 0 0 0 1px var(--rule);
+    font: 600 10px/1 var(--f-mono);
+    letter-spacing: .06em;
+    cursor: pointer;
+    transition: color .18s, box-shadow .18s;
+}
+
+.tb-cmd-btn > kbd {
+    margin-left: 8px;
+    padding: 1px 4px;
+    color: var(--ink-3);
+    background: var(--bg-secondary);
+    border-radius: 2px;
+    font: 500 10px/1 var(--f-mono);
+}
+
+.tb-cmd-btn:hover {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+/* 通用页内分段 Tab（01/02/05 共用，对齐 08 .cl-tabs 语言 + 黄色底线指示） */
+.page-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 14px 0 22px;
+    border-bottom: 1px solid var(--paper-3);
+}
+
+.page-tabs > button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin-right: 8px;
+    padding: 10px 16px;
+    color: var(--ink-3);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    font: 600 13px/1.2 var(--f-body);
+    letter-spacing: .03em;
+    cursor: pointer;
+    transition: color .18s, border-color .18s;
+}
+
+.page-tabs > button:hover {
+    color: var(--ink);
+}
+
+.page-tabs > button.is-active {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+    font-weight: 800;
+}
+
+.page-tabs > button.is-active::after {
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 18px;
+    height: 2px;
+    content: "";
+    background: var(--signal);
+}
+
+.page-tabs > button:focus {
+    outline: 2px solid var(--rule-2);
+    outline-offset: -2px;
+}
+
+.page-tabpanel[hidden] {
+    display: none;
+}
+
+.tab-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 9px;
+    color: var(--danger);
+    box-shadow: inset 0 0 0 1px rgba(224, 54, 44, .5);
+    font: 700 10px/1 var(--f-mono);
+}
+
+.tab-count-badge[hidden] {
+    display: none;
+}
+
+/* 通用左右工作台容器（主左 + 边栏右）与紧凑辅助控件 */
+.split-workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-gap: 24px;
+    align-items: start;
+}
+
+.workbench-side {
+    min-width: 0;
+}
+
+.inline-field-row {
+    display: flex;
+    align-items: center;
+}
+
+.inline-field-row > .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-right: 10px;
+}
+
+.inline-field-row > .btn {
+    flex: 0 0 auto;
+    margin-left: 0;
+}
+
+.compact-note {
+    margin-top: 10px;
+}
+
+.compact-note > summary {
+    color: var(--ink-3);
+    font: 500 12px/1.6 var(--f-mono);
+    cursor: pointer;
+}
+
+.is-muted-field {
+    opacity: .55;
+    transition: opacity .2s;
+}
+
+.step-tag {
+    display: inline-block;
+    margin-right: 4px;
+    font: 600 11px/1 var(--f-mono);
+    opacity: .75;
 }
 
 /* ---------------- 页面容器：默认隐藏，激活页显示并逐块上浮入场 ---------------- */
@@ -565,8 +975,8 @@ h3 {
     color: transparent;
     font: 800 132px/1 var(--f-wide);
     letter-spacing: -.06em;
-    -webkit-text-stroke: 1px rgba(25, 25, 25, .08);
-    background: repeating-linear-gradient(-45deg, rgba(25, 25, 25, .10) 0 1px, transparent 1px 5px);
+    -webkit-text-stroke: 1px var(--hollow-stroke, rgba(25, 25, 25, .08));
+    background: repeating-linear-gradient(-45deg, var(--hollow-stripe, rgba(25, 25, 25, .10)) 0 1px, transparent 1px 5px);
     -webkit-background-clip: text;
     background-clip: text;
     pointer-events: none;
@@ -803,11 +1213,11 @@ h3 {
     transform: none;
 }
 
-/* 主按钮 */
+/* 主按钮（暗色下 --btn 为浅底，文字色跟着反转） */
 .btn-primary {
     min-width: 120px;
     padding: 8px 24px 8px 28px;
-    color: #eee;
+    color: var(--btn-primary-ink, #eee);
     background: var(--btn) url("/static/tex/btn-hatch.svg") right center / auto 100% no-repeat;
     box-shadow: none;
 }
@@ -824,8 +1234,8 @@ h3 {
 }
 
 .btn-primary:hover {
-    color: #fff;
-    background-color: #2a2a2a;
+    color: var(--btn-primary-ink-hover, #fff);
+    background-color: var(--btn-hover, #2a2a2a);
     box-shadow: none;
 }
 
@@ -835,14 +1245,14 @@ h3 {
 
 .btn-primary:disabled,
 .btn-primary.is-disabled {
-    color: #b3b3b3;
-    background-color: #5a5a5a;
+    color: var(--ink-3);
+    background-color: var(--paper-3);
 }
 
 .btn-primary:disabled::after,
 .btn-primary.is-disabled::after {
     width: 6px;
-    background: #8a8a8a;
+    background: var(--ink-4);
 }
 
 /* 次按钮：.btn-secondary 与 .btn-line 同一外观；.btn-line 悬停转危险色（用于“清除登录态”这类操作）。 */
@@ -868,19 +1278,20 @@ h3 {
 /* 危险按钮：浅底 + 危险色细框，悬停实底，不做大面积红块。 */
 .btn-danger {
     color: var(--danger);
-    background: #fff;
+    background: var(--bg-secondary);
     box-shadow: inset 0 0 0 1px rgba(224, 54, 44, .45);
 }
 
 .btn-danger:hover {
-    color: #fff;
+    color: var(--danger-contrast-ink, #fff);
     background: var(--danger);
     box-shadow: none;
 }
 
-/* 深色面板上的按钮：主按钮改浅底深字，避免黑上叠黑。 */
+/* 深色面板上的按钮：主按钮改浅底深字，避免黑上叠黑。
+   这些深色面板在暗色主题下仍是深底，浅底按钮保持不变。 */
 .btn-on-dark {
-    color: var(--ink);
+    color: #191919;
     background-color: #fafafa;
     background-image: none;
 }
@@ -899,7 +1310,7 @@ h3 {
 }
 
 .btn-on-dark:hover {
-    color: var(--ink);
+    color: #191919;
     background-color: #fff;
 }
 
@@ -944,8 +1355,8 @@ h3 {
     color: var(--ink-2);
     border: 0;
     border-radius: 50%;
-    background: #fafafa url("/static/tex/grain.svg");
-    box-shadow: var(--shadow-round), inset 0 0 0 2.6px var(--paper-3), inset 0 0 0 4.6px #fff;
+    background: var(--round-btn-bg, #fafafa) url("/static/tex/grain.svg");
+    box-shadow: var(--shadow-round), inset 0 0 0 2.6px var(--paper-3), inset 0 0 0 4.6px var(--round-btn-ring, #fff);
     cursor: pointer;
     transition: color .2s, box-shadow .2s;
 }
@@ -957,7 +1368,7 @@ h3 {
 
 .round-btn:hover {
     color: var(--ink);
-    box-shadow: var(--shadow-round), inset 0 0 0 2.6px var(--ink-4), inset 0 0 0 4.6px #fff;
+    box-shadow: var(--shadow-round), inset 0 0 0 2.6px var(--ink-4), inset 0 0 0 4.6px var(--round-btn-ring, #fff);
 }
 
 .round-btn:disabled {
@@ -997,7 +1408,7 @@ h3 {
     color: var(--ink);
     border: 0;
     border-radius: var(--r-btn);
-    background-color: #fff;
+    background-color: var(--field-bg, #fff);
     box-shadow: inset 0 0 0 1px var(--rule);
     font: 14px var(--f-body);
     outline: none;
@@ -1076,7 +1487,7 @@ input[type="checkbox"] {
     vertical-align: -3px;
     border: 0;
     border-radius: 2px;
-    background: #fff no-repeat center / 10px 10px;
+    background: var(--field-bg, #fff) no-repeat center / 10px 10px;
     box-shadow: inset 0 0 0 1px var(--rule-2);
     cursor: pointer;
     transition: background-color .15s, box-shadow .15s;
@@ -1144,7 +1555,7 @@ input[type="checkbox"]:disabled {
     height: 16px;
     margin-right: 10px;
     border-radius: 2px;
-    background: #fff;
+    background: var(--field-bg, #fff);
     box-shadow: inset 0 0 0 1px var(--rule-2);
     transition: background-color .15s, box-shadow .15s;
 }
@@ -1264,13 +1675,30 @@ code {
     margin-top: 48px;
 }
 
-.stat-cell {
-    position: relative;
-    overflow: hidden;
-    padding: 22px 24px 20px;
-    border-radius: var(--r-card);
-    box-shadow: var(--shadow-card);
-}
+    .stat-cell {
+        position: relative;
+        overflow: hidden;
+        padding: 22px 24px 20px;
+        text-align: left;
+        border: 0;
+        border-radius: var(--r-card);
+        box-shadow: var(--shadow-card);
+    }
+
+    .stat-cell-btn {
+        cursor: pointer;
+        transition: transform .22s var(--ease), box-shadow .22s var(--ease);
+    }
+
+    .stat-cell-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-hover);
+    }
+
+    .stat-cell-btn:focus {
+        outline: 2px solid var(--rule-2);
+        outline-offset: 2px;
+    }
 
 .stat-cell em {
     display: block;
@@ -1456,14 +1884,14 @@ code {
     margin-top: 24px;
 }
 
-/* ---------------- 页脚：#252726 + 左侧 3px 黄竖条 ---------------- */
+/* ---------------- 页脚：#252726 + 左侧 3px 黄竖条（暗色下沿用深底） ---------------- */
 .app-foot {
     position: relative;
     z-index: 1;
     display: flex;
     align-items: center;
     padding: 26px var(--gutter);
-    color: #8a8a8a;
+    color: var(--ink-3);
     background: var(--dark-2);
     font: 500 11px/1 var(--f-mono);
     letter-spacing: .06em;
@@ -1506,7 +1934,7 @@ code {
 .ai-research-card,
 .account-tag-cloud-card {
     --tex-fade: linear-gradient(180deg, rgba(255, 255, 255, .7) 0, rgba(255, 255, 255, .7) 34%, rgba(255, 255, 255, .35) 66%, rgba(255, 255, 255, 0) 92%);
-    background-color: #fff;
+    background-color: var(--bg-secondary);
     background-image: var(--tex-fade), url("/static/tex/card-block.svg"), url("/static/tex/card-field.svg");
     background-size: 100% 100%, 104px 104px, 12px 12px;
     background-repeat: no-repeat, repeat, repeat;
@@ -1539,6 +1967,40 @@ code {
 
 .hotspot-lifecycle-card {
     background-position: left 24px bottom 18px, 0 0, left -1px bottom -1px, left bottom;
+}
+
+/* 暗色主题：白卡底纹整套换成暗色版本 —— 底色用 --bg-secondary，纹理换成
+   低亮度白线版本（card-*-dark.svg），白色渐隐层改为暗色渐隐，条码角标降透明度。 */
+[data-theme="dark"] .card,
+[data-theme="dark"] .section,
+[data-theme="dark"] .sheet,
+[data-theme="dark"] .stat-cell,
+[data-theme="dark"] .metric-item,
+[data-theme="dark"] .hotspot-lifecycle-card,
+[data-theme="dark"] .chart-panel,
+[data-theme="dark"] .voice-item,
+[data-theme="dark"] .logs-area,
+[data-theme="dark"] .hero-side,
+[data-theme="dark"] .diagnosis-detail-card,
+[data-theme="dark"] .ai-research-card,
+[data-theme="dark"] .account-tag-cloud-card {
+    --tex-fade: linear-gradient(180deg, rgba(30, 31, 34, .9) 0, rgba(30, 31, 34, .9) 34%, rgba(30, 31, 34, .5) 66%, rgba(30, 31, 34, 0) 92%);
+    background-color: var(--bg-secondary);
+    background-image: var(--tex-fade), url("/static/tex/card-block-dark.svg"), url("/static/tex/card-field-dark.svg");
+}
+
+[data-theme="dark"] .card,
+[data-theme="dark"] .section,
+[data-theme="dark"] .sheet,
+[data-theme="dark"] .stat-cell,
+[data-theme="dark"] .metric-item,
+[data-theme="dark"] .hotspot-lifecycle-card {
+    background-image: url("/static/tex/card-code-dark.svg"), var(--tex-fade), url("/static/tex/card-block-dark.svg"), url("/static/tex/card-field-dark.svg");
+}
+
+[data-theme="dark"] .stat-cell.is-accent,
+[data-theme="dark"] .card.guide-step {
+    background-image: var(--tex-fade), url("/static/tex/card-block-dark.svg"), url("/static/tex/card-field-dark.svg");
 }
 
 /* 强调指标卡右下已有排线短条；配置页步骤卡正文贴近右下角。这两类不叠条码 */
@@ -1585,7 +2047,8 @@ code {
     }
 
     .cards,
-    .split {
+    .split,
+    .split-workbench {
         grid-template-columns: minmax(0, 1fr);
     }
 

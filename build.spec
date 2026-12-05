@@ -6,12 +6,18 @@ PyInstaller打包配置
 """
 
 import os
+import sys
+
+from PyInstaller.utils.hooks import collect_submodules
 
 block_cipher = None
 
 # 数据文件
 # PyInstaller 执行 spec 时 __file__ 不可用，改用其内置全局变量 SPECPATH（spec 所在目录）
 project_root = os.path.abspath(SPECPATH)
+# collect_submodules 要能 import 到仓库里的 desktop 包；用 `pyinstaller` 命令启动时 sys.path 不含仓库根。
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
 assets_dir = os.path.join(project_root, 'assets')
 datas = [
     (os.path.join(project_root, 'config', '*.yaml'), 'config'),
@@ -41,12 +47,18 @@ hiddenimports = [
     'pdfkit',
     'qrcode',
     'PIL',
+    'PIL.Image',
+    'PIL.ImageDraw',
+    'PIL.ImageFont',
     'numpy',
     'pandas',
     'jieba',
     'wordcloud',
     'matplotlib',
 ]
+# desktop/__init__.py 与 desktop/pet_window/__init__.py 用 __getattr__ + import_module 按需加载子模块，
+# 静态分析看不到这些目标；不显式收集时 exe 启动即报 ModuleNotFoundError: desktop.pet_window.base。
+hiddenimports += collect_submodules('desktop')
 
 a = Analysis(
     ['app.py'],  # 唯一启动入口：默认桌面版；app.py web 提供 Web 服务

@@ -28,6 +28,69 @@ const commentCharts = {};
 let commentDashboardLoaded = false;
 let currentLotteryWinners = [];
 
+// ============ 页内 Tab 控制器（通用，兼容 01/02/05 等页内分段） ============
+function switchPageTab(scope, tabName, options) {
+    if (typeof document === 'undefined') return;
+    var opts = options || {};
+    var tablist = document.querySelector('.page-tabs[data-tab-scope="' + scope + '"]');
+    if (!tablist) return;
+    var buttons = Array.from(tablist.querySelectorAll('[data-page-tab]'));
+    var selected = buttons.find(function (btn) { return btn.getAttribute('data-page-tab') === tabName; });
+    if (!selected) return;
+    buttons.forEach(function (btn) {
+        var on = btn === selected;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        btn.tabIndex = on ? 0 : -1;
+        var panelId = btn.getAttribute('aria-controls');
+        var panel = panelId ? document.getElementById(panelId) : null;
+        if (panel) panel.hidden = !on;
+    });
+    if (opts.focus) selected.focus();
+    if (scope === 'comment' && tabName === 'dashboard' && typeof resizeCommentCharts === 'function') {
+        window.requestAnimationFrame(resizeCommentCharts);
+    }
+    if (scope === 'comment' && tabName === 'alerts' && typeof window.loadAlerts === 'function') {
+        window.loadAlerts();
+    }
+    if (scope === 'hotspot' && tabName === 'watch' && typeof window.loadHotspotWatch === 'function') {
+        window.loadHotspotWatch();
+    }
+    if (scope === 'hotspot' && tabName === 'discovery' && typeof window.loadHotspotDiscovery === 'function') {
+        window.loadHotspotDiscovery();
+    }
+}
+
+(function initPageTabs() {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    document.addEventListener('click', function (event) {
+        var target = event.target && event.target.closest ? event.target.closest('.page-tabs [data-page-tab]') : null;
+        if (!target) return;
+        var tablist = target.closest('.page-tabs[data-tab-scope]');
+        if (!tablist) return;
+        switchPageTab(tablist.getAttribute('data-tab-scope'), target.getAttribute('data-page-tab'), { focus: true });
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        var target = event.target;
+        if (!target || !target.matches || !target.matches('.page-tabs [data-page-tab]')) return;
+        var tablist = target.closest('.page-tabs[data-tab-scope]');
+        if (!tablist) return;
+        var buttons = Array.from(tablist.querySelectorAll('[data-page-tab]'));
+        var idx = buttons.indexOf(target);
+        if (idx === -1) return;
+        var next = -1;
+        if (event.key === 'ArrowLeft') next = (idx + buttons.length - 1) % buttons.length;
+        else if (event.key === 'ArrowRight') next = (idx + 1) % buttons.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = buttons.length - 1;
+        if (next === -1) return;
+        event.preventDefault();
+        buttons.forEach(function (b, i) { b.tabIndex = i === next ? 0 : -1; });
+        buttons[next].focus();
+    });
+})();
+
 // ============ 导航功能 ============
 function navigateTo(pageName) {
     // 离开当前页前收起弹窗与抽屉，避免它们残留在新页面，或回到原页面时自动弹出。
@@ -67,6 +130,7 @@ function refreshPageOnEnter(pageName) {
     // 每次进入配置页都刷新模型列表，确保 Base URL 变更后内容及时更新。
     if (pageName === 'config') {
         loadLLMConfig();
+        if (typeof loadLLMUsage === 'function') loadLLMUsage();
     }
 
     // 日志页进入后启动一次增量轮询，后续请求使用文件游标。
@@ -92,11 +156,12 @@ function updateNavState(pageName) {
 // 面包屑英文名与页码：与 index.html 各页 .page-head 的编号一致。
 const PAGE_EN = {
     welcome: 'OVERVIEW', hotspot: 'SIGNALS', comment: 'MONITOR', config: 'CONFIG', analysis: 'ANALYSIS',
-    'self-diagnosis': 'DIAGNOSIS', lottery: 'LOTTERY', logs: 'LOGS', usage: 'NOTICE'
+    'self-diagnosis': 'DIAGNOSIS', lottery: 'LOTTERY', logs: 'LOGS', usage: 'NOTICE',
+    'video-analysis': 'VIDEO_LAB', 'creator-lab': 'CREATOR_LAB'
 };
 const PAGE_NO = {
     welcome: '00', hotspot: '01', comment: '02', config: '03', analysis: '04',
-    'self-diagnosis': '05', lottery: '06', logs: '07', usage: '08'
+    'self-diagnosis': '05', lottery: '06', 'video-analysis': '07', 'creator-lab': '08', logs: '09', usage: '10'
 };
 
 // 激活块与导航项同处 .nav-menu（定位上下文），CSS 中激活块为 top:0，只需平移到激活项的 offsetTop。
@@ -110,7 +175,7 @@ function moveNavIndicator() {
     bar.style.transform = `translateY(${active.offsetTop}px)`;
 }
 
-// 顶部细条：面包屑写当前页英文名，页码写 00–08；未知页回退为空 / 00。
+// 顶部细条：面包屑写当前页英文名，页码写 00–09；未知页回退为空 / 00。
 function updateTopbarCrumb(pageName) {
     if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
     const crumb = document.getElementById('crumb-current');
@@ -131,6 +196,31 @@ function tickTopbarClock() {
 (function initNavChrome() {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
     window.addEventListener('DOMContentLoaded', () => {
+        const navMenu = document.querySelector('.nav-menu');
+        if (navMenu) {
+            const navFrame = navMenu.parentElement;
+            const navItems = Array.from(navMenu.querySelectorAll('.nav-item'));
+            const syncNavScroll = () => {
+                const { scrollTop, scrollHeight, clientHeight } = navMenu;
+                const canScrollUp = scrollTop > 1;
+                const canScrollDown = scrollHeight - clientHeight - scrollTop > 1;
+                const fadeSize = parseFloat(getComputedStyle(navFrame).getPropertyValue('--nav-fade-size')) || 0;
+                const visibleTop = scrollTop + (canScrollUp ? fadeSize : 0);
+                const visibleBottom = scrollTop + clientHeight - (canScrollDown ? fadeSize : 0);
+                const iconCenters = navItems.map(item => item.offsetTop + item.offsetHeight / 2);
+
+                navMenu.style.setProperty('--nav-label-offset', `${-scrollTop}px`);
+                navFrame.classList.toggle('can-scroll-up', canScrollUp);
+                navFrame.classList.toggle('can-scroll-down', canScrollDown);
+                navItems.forEach((item, index) => {
+                    const center = iconCenters[index];
+                    item.classList.toggle('is-clipped', center < visibleTop || center > visibleBottom);
+                });
+            };
+            syncNavScroll();
+            navMenu.addEventListener('scroll', syncNavScroll, { passive: true });
+            window.addEventListener('resize', syncNavScroll);
+        }
         moveNavIndicator();
         tickTopbarClock();
     });
@@ -154,13 +244,30 @@ document.querySelectorAll('.nav-item').forEach(item => {
 async function apiRequest(url, options = {}, showError = true) {
     let responseStatus = 0;
     try {
-        const response = await fetch(`${API_BASE}${url}`, {
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers
-            },
-            ...options
-        });
+        // 默认带 JSON 头，调用方显式传入的头优先覆盖。
+        // 顺序很关键：合并后的 headers 必须放在 {...options} 之后，否则调用方一传
+        // headers 就会把默认头整体覆盖掉；字符串 body 没有 Content-Type 时浏览器
+        // 会补 text/plain，FastAPI 的 pydantic body 直接 422——「01 正确排名」的
+        // 候选发现 / 发起任务两个写接口就是这么坏的。
+        // 键统一小写后再合并：调用方写 content-type 也能覆盖默认值，不会拼成两个值；
+        // 同时兼容 HeadersInit 的三种形态（Headers 实例 / 二维数组 / 普通对象），
+        // 且不依赖全局 Headers，老环境与测试沙箱里也能跑。
+        // FormData 的 Content-Type（含 boundary）必须由浏览器自己生成，不能预设。
+        const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+        const mergedHeaders = {};
+        const setHeader = (key, value) => { mergedHeaders[String(key).toLowerCase()] = value; };
+        if (!isFormData) setHeader('Content-Type', 'application/json');
+        const extraHeaders = options.headers;
+        if (extraHeaders) {
+            if (Array.isArray(extraHeaders)) {
+                extraHeaders.forEach(pair => setHeader(pair[0], pair[1]));
+            } else if (typeof extraHeaders.forEach === 'function') {
+                extraHeaders.forEach((value, key) => setHeader(key, value));
+            } else {
+                Object.keys(extraHeaders).forEach(key => setHeader(key, extraHeaders[key]));
+            }
+        }
+        const response = await fetch(`${API_BASE}${url}`, Object.assign({}, options, { headers: mergedHeaders }));
         responseStatus = response.status;
         
         if (!response.ok) {
@@ -349,4 +456,8 @@ function asArray(value) {
 function safeUrl(value) {
     const url = String(value ?? '').trim();
     return /^https?:\/\//i.test(url) ? escapeHtml(url) : '';
+}
+
+if (typeof window !== 'undefined') {
+    window.switchPageTab = switchPageTab;
 }

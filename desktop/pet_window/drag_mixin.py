@@ -1,50 +1,82 @@
-"""桌宠拖拽与悬停交互。
+"""基于 dsh_kernel 的桌宠拖拽、弹簧跟手、双击弹弓、点击 Q 弹与右键菜单混入。"""
 
-拆分自原 pet_window.py 的 PetWindow 交互部分：
-支持长按/拖拽移动、悬停缩放与单击菜单触发。
-"""
+from __future__ import annotations
+
+from math import hypot
+
 from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, QTimer, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication
 
 from .assets import logger
+from .dsh_kernel import (
+    DEFAULT_PHYSICS,
+    DRAG_THRESHOLD,
+    MAX_STEP_DT,
+    SQ_SQUASH,
+    DragSample,
+    estimate_release_velocity,
+    pull_angle,
+    slingshot_power,
+    slingshot_press,
+    slingshot_velocity,
+    spring_step,
+    trim_trail,
+)
 from .geometry import clamp_to_desktop, drag_target, drag_target_across_screens
+
+FRAME_MS = 16
 
 
 class DragMixin:
-    """拖拽混入：悬停动画与鼠标事件处理。"""
+    """拖拽与点击混入：过阻尼弹簧跟手、甩抛测速、双击弹弓、悬停缩放与右键菜单。"""
 
-    #: 长按超过该毫秒数即进入拖拽态（即使鼠标还没移动，也给用户确认感）。
+    #: 长按超过该毫秒数即进入拖拽态（提供视觉确认）。
     DRAG_LONG_PRESS_MS = 100
 
-    #: 快速拖动时的位移兜底阈值（像素）。
-    DRAG_START_DISTANCE = 6
+    #: 拖拽判定距离下限（对齐 dsh-pet DRAG_THRESHOLD=5）。
+    DRAG_START_DISTANCE = DRAG_THRESHOLD
+
+    def _init_drag(self) -> None:
+        self.drag_position = QPoint()
+        self._drag_start_position = QPoint()
+        self._drag_offset_physical: tuple[float, float] | None = None
+        self._is_dragging = False
+        self._left_button_pressed = False
+        self._suppress_click_menu = False
+        self._hover_animation = None
+        self._drag_trail: list[DragSample] = []
+        self._drag_target: tuple[float, float] | None = None
+        self._drag_pos: tuple[float, float] | None = None
+        self._drag_vel = [0.0, 0.0]
+        self._drag_follow_last_ms = 0.0
+        self._last_press_ms: float | None = None
+        self._slingshot_armed = False
+        self._slingshot_anchor = (0.0, 0.0)
+        self._drag_follow_timer = QTimer(self)
+        self._drag_follow_timer.setInterval(FRAME_MS)
+        self._drag_follow_timer.setTimerType(Qt.PreciseTimer)
+        self._drag_follow_timer.timeout.connect(self._drag_follow_tick)
+
+    def _ensure_drag_init(self) -> None:
+        if not hasattr(self, "_drag_follow_timer"):
+            self._init_drag()
+
+    def _drag_now_ms(self) -> float:
+        clock = getattr(self, "_inertia_now_ms", None)
+        if clock is not None:
+            return float(clock())
+        from time import monotonic
+
+        return monotonic() * 1000.0
 
     def _drag_threshold(self) -> int:
-        """返回拖拽判定阈值。
-
-        Returns:
-            int: 系统拖拽距离与本地下限的较大值。
-        """
         return max(self.DRAG_START_DISTANCE, QApplication.startDragDistance())
 
-    def _drag_distance(self, global_pos) -> int:
-        """计算当前鼠标位置相对按下起点的曼哈顿距离。
-
-        Args:
-            global_pos: 当前鼠标全局坐标。
-
-        Returns:
-            int: 曼哈顿距离（像素）。
-        """
+    def _drag_distance(self, global_pos: QPoint) -> int:
         return (global_pos - self._drag_start_position).manhattanLength()
 
     def _ensure_drag_press_timer(self) -> QTimer:
-        """懒创建长按计时器。
-
-        Returns:
-            QTimer: 单次触发的长按判定计时器。
-        """
         timer = getattr(self, "_drag_press_timer", None)
         if timer is None:
             timer = QTimer(self)
@@ -53,14 +85,71 @@ class DragMixin:
             self._drag_press_timer = timer
         return timer
 
+    def _enter_dragging_state(self) -> None:
+        if getattr(self, "_is_dragging", False):
+            return
+        self._is_dragging = True
+        behavior = getattr(self, "behavior", None)
+        if behavior is not None:
+            cue = behavior.begin_drag()
+            if cue is not None:
+                applier = getattr(self, "_apply_behavior", None)
+                if applier is not None:
+                    applier(cue)
+                    return
+        refresher = getattr(self, "_refresh_pet_visual", None)
+        if refresher is not None:
+            refresher()
+        elif hasattr(self, "set_state"):
+            self.set_state(self.STATE_DRAGGING)
+
     def _begin_drag_after_long_press(self) -> None:
-        """长按计时到期：鼠标仍按着时切到拖拽态，提供视觉确认。"""
         if not getattr(self, "_left_button_pressed", False):
             return
         if getattr(self, "_is_dragging", False):
             return
-        self._is_dragging = True
-        self.set_state(self.STATE_DRAGGING)
+        self._enter_dragging_state()
+
+    def _stop_drag_follow(self) -> None:
+        timer = getattr(self, "_drag_follow_timer", None)
+        if timer is not None:
+            timer.stop()
+        self._drag_target = None
+        self._drag_pos = None
+        self._drag_vel = [0.0, 0.0]
+
+    def _drag_follow_tick(self, dt: float | None = None) -> None:
+        target = getattr(self, "_drag_target", None)
+        if target is None or not getattr(self, "_left_button_pressed", False):
+            self._stop_drag_follow()
+            return
+        physics = getattr(self, "physics", DEFAULT_PHYSICS)
+        now = self._drag_now_ms()
+        step_dt = min((now - self._drag_follow_last_ms) / 1000.0, 1.0 / 30.0) if dt is None else min(MAX_STEP_DT, max(0.0, dt))
+        self._drag_follow_last_ms = now
+        if self._drag_pos is None:
+            pos = self.pos()
+            self._drag_pos = (float(pos.x()), float(pos.y()))
+        x, y = self._drag_pos
+        if physics.drag_spring:
+            vx = spring_step(self._drag_vel[0], x, target[0], step_dt, physics.throw_power)
+            vy = spring_step(self._drag_vel[1], y, target[1], step_dt, physics.throw_power)
+            self._drag_vel[0] = vx
+            self._drag_vel[1] = vy
+            x += vx * step_dt
+            y += vy * step_dt
+        else:
+            x, y = target
+            self._drag_vel = [0.0, 0.0]
+        self._drag_pos = (x, y)
+        self._apply_drag_position(QPoint(round(x), round(y)))
+
+    def _apply_drag_position(self, point: QPoint) -> None:
+        self.move(point)
+        self._keep_pet_size_after_move()
+        bubble_syncer = getattr(self, "_sync_bubble_position", None)
+        if bubble_syncer is not None:
+            bubble_syncer()
 
     def enterEvent(self, event):
         """鼠标进入桌宠区域时播放轻微放大动画。"""
@@ -83,26 +172,63 @@ class DragMixin:
         super().leaveEvent(event)
 
     def mousePressEvent(self, event):
-        """鼠标按下时记录起点并启动长按计时；超过 100ms 才进入拖拽态。"""
+        """左键按下记录起点、检测双击弹弓并接住飞行；右键接住飞行或准备弹出内核菜单。"""
+        self._ensure_drag_init()
         try:
+            cursor = event.globalPosition().toPoint()
             if event.button() == Qt.LeftButton:
-                cursor = event.globalPosition().toPoint()
-                self.drag_position = cursor - self.frameGeometry().topLeft()
-                # 抓取偏移换算成物理像素保存：跨到 DPR 不同的屏幕后按当前 DPR 折回，
-                # 否则偏移会被放大/缩小，表现为「桌宠不在鼠标下面」。
+                now = self._drag_now_ms()
+                catcher = getattr(self, "_inertia_catch", None)
+                caught = bool(catcher(cursor)) if catcher is not None else False
+                self._suppress_click_menu = caught
+                interrupter = getattr(self, "_interrupt_behavior", None)
+                if interrupter is not None:
+                    interrupter()
+                self._stop_drag_follow()
+
+                frame = self.frameGeometry()
+                frame_top_left = frame.topLeft()
+                self.drag_position = cursor - frame_top_left
                 dpr = self._screen_dpr_at(cursor)
                 self._drag_offset_physical = (self.drag_position.x() * dpr, self.drag_position.y() * dpr)
                 self._drag_start_position = cursor
-                # 关键：按下瞬间不能切 STATE_DRAGGING，否则单击会闪拖拽素材。
                 self._is_dragging = False
                 self._left_button_pressed = True
-                self._menu_hide_timer.stop()
+                # 上一次单击排期的功能模块菜单还没弹出：这一下是双击弹弓 / 拖拽 / 再点一次，取消它。
+                cancel_menu = getattr(self, "cancel_module_menu", None)
+                if cancel_menu is not None:
+                    cancel_menu()
+
+                # dsh-pet 双击弹弓判定（两次左键按下间隔 < 200ms）
+                armed, next_last = slingshot_press(now, self._last_press_ms)
+                self._slingshot_armed = armed and not caught
+                self._last_press_ms = next_last
+                self._slingshot_anchor = (
+                    frame_top_left.x() + frame.width() / 2.0,
+                    frame_top_left.y() + frame.height() / 2.0,
+                )
+
+                self._drag_trail = [DragSample(now, float(cursor.x()), float(cursor.y()))]
+                self._drag_pos = (float(frame_top_left.x()), float(frame_top_left.y()))
+                self._drag_follow_last_ms = now
                 self._ensure_drag_press_timer().start(self.DRAG_LONG_PRESS_MS)
                 event.accept()
+            elif event.button() == Qt.RightButton:
+                cancel_menu = getattr(self, "cancel_module_menu", None)
+                if cancel_menu is not None:
+                    cancel_menu()
+                catcher = getattr(self, "_inertia_catch", None)
+                caught = bool(catcher(cursor)) if catcher is not None else False
+                self._right_caught_flight = caught
+                event.accept()
             else:
+                catcher = getattr(self, "_inertia_catch", None)
+                if catcher is not None:
+                    catcher(cursor)
                 super().mousePressEvent(event)
         except Exception as exc:
             self._left_button_pressed = False
+            self._slingshot_armed = False
             timer = getattr(self, "_drag_press_timer", None)
             if timer is not None:
                 timer.stop()
@@ -110,28 +236,19 @@ class DragMixin:
             event.ignore()
 
     def mouseMoveEvent(self, event):
-        """鼠标移动事件（拖拽）
-
-        长按计时已切拖拽态，或位移超过快速拖拽阈值时移动窗口；
-        阈值内的轻微抖动保持单击语义，不移动、不变形。
-
-        Args:
-            event: 鼠标事件对象
-        """
+        """鼠标拖动：按 dsh-pet 弹簧或刚性模式跟随目标，并记录指针轨迹供甩抛估算。"""
+        self._ensure_drag_init()
         if event.buttons() & Qt.LeftButton:
+            cursor = event.globalPosition().toPoint()
             if not getattr(self, "_is_dragging", False):
-                if self._drag_distance(event.globalPosition().toPoint()) < self._drag_threshold():
-                    # 还没达到拖拽阈值：吞掉事件，防止窗口被 1~2px 抖动带偏。
+                if self._drag_distance(cursor) < self._drag_threshold():
                     event.accept()
                     return
-                # 快速拖动：不等长按计时，直接进入拖拽态。
                 timer = getattr(self, "_drag_press_timer", None)
                 if timer is not None:
                     timer.stop()
-                self._is_dragging = True
-                self.set_state(self.STATE_DRAGGING)
-            # 先移动桌宠窗口，再按新位置同步快捷卡片；后续菜单功能改动不能省略 move。
-            cursor = event.globalPosition().toPoint()
+                self._enter_dragging_state()
+
             offset_phys = getattr(self, "_drag_offset_physical", None)
             if offset_phys is None:
                 target = cursor - self.drag_position
@@ -139,23 +256,39 @@ class DragMixin:
                 target, exact = self._drag_target_at(cursor, offset_phys)
                 if not exact:
                     target = self._fit_target_to_cursor_screen(target, cursor)
-            self.move(target)
-            # 跨 DPI 边界时 Qt 会重算窗口尺寸，这里每帧纠正一次，避免累积漂移。
-            self._keep_pet_size_after_move()
-            self._sync_menu_position()
+
+            now = self._drag_now_ms()
+            self._drag_trail.append(DragSample(now, float(cursor.x()), float(cursor.y())))
+            self._drag_trail = trim_trail(self._drag_trail, now)
+
+            physics = getattr(self, "physics", DEFAULT_PHYSICS)
+            self._drag_target = (float(target.x()), float(target.y()))
+            if physics.drag_spring:
+                dt = max(0.008, min((now - self._drag_follow_last_ms) / 1000.0, 1.0 / 30.0))
+                self._drag_follow_last_ms = now
+                self._drag_follow_tick(dt)
+                if not self._drag_follow_timer.isActive():
+                    self._drag_follow_timer.start()
+            else:
+                self._drag_pos = self._drag_target
+                self._apply_drag_position(target)
             event.accept()
         else:
             super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
-        """鼠标释放事件
+        """左键释放处理弹弓/甩抛/唤醒/点击菜单；右键释放弹出 dsh-pet 内核上下文菜单。"""
+        self._ensure_drag_init()
+        if event.button() == Qt.RightButton:
+            caught = bool(getattr(self, "_right_caught_flight", False))
+            self._right_caught_flight = False
+            if not caught:
+                menu_fn = getattr(self, "show_context_menu", None)
+                if menu_fn is not None:
+                    menu_fn(event.globalPosition().toPoint())
+            event.accept()
+            return
 
-        长按/拖动过的释放按拖拽结束处理，不展开菜单；
-        快速单击未触发长按计时也没有位移时，展开/收起菜单。
-
-        Args:
-            event: 鼠标事件对象
-        """
         if event.button() != Qt.LeftButton:
             super().mouseReleaseEvent(event)
             return
@@ -165,39 +298,113 @@ class DragMixin:
             if timer is not None:
                 timer.stop()
             self._left_button_pressed = False
-            moved_enough = self._drag_distance(event.globalPosition().toPoint()) >= self._drag_threshold()
+            cursor = event.globalPosition().toPoint()
+            moved_enough = self._drag_distance(cursor) >= self._drag_threshold()
             was_dragging = getattr(self, "_is_dragging", False) or moved_enough
+            sling_armed = bool(getattr(self, "_slingshot_armed", False))
+            self._slingshot_armed = False
             self._is_dragging = False
-            self.set_state(self.STATE_IDLE)
-            # 保存位置前先确保窗口落在可见区内，避免坏坐标被持久化。
-            self._save_position_within_desktop()
-            # 拖拽释放后再同步一次，消除最后一帧位置误差。
-            self._sync_menu_position()
+
+            trail = list(self._drag_trail)
+            self._drag_trail = []
+            self._stop_drag_follow()
+
+            behavior = getattr(self, "behavior", None)
+            if was_dragging and behavior is not None:
+                behavior.end_drag()
+
             if not was_dragging:
-                self.toggle_menu()
+                self._handle_click_release(cursor)
+                event.accept()
+                return
+
+            self._save_position_within_desktop()
+            bubble_syncer = getattr(self, "_sync_bubble_position", None)
+            if bubble_syncer is not None:
+                bubble_syncer()
+
+            launched = False
+            physics = getattr(self, "physics", DEFAULT_PHYSICS)
+            starter = getattr(self, "_inertia_start", None)
+            if starter is not None:
+                if sling_armed:
+                    frame = self.frameGeometry()
+                    pos = self.pos()
+                    pull_x = pos.x() + frame.width() / 2.0 - self._slingshot_anchor[0]
+                    pull_y = pos.y() + frame.height() / 2.0 - self._slingshot_anchor[1]
+                    dist = hypot(pull_x, pull_y)
+                    power = slingshot_power(dist, frame.width())
+                    if power > 0:
+                        vel = slingshot_velocity(pull_angle(pull_x, pull_y), power, physics.throw_power)
+                        launched = bool(starter(vel.vx, vel.vy))
+                else:
+                    vel = estimate_release_velocity(trail, self._drag_now_ms(), physics)
+                    if vel is not None:
+                        launched = bool(starter(vel.vx, vel.vy))
+
+            if not launched:
+                refresher = getattr(self, "_refresh_pet_visual", None)
+                if refresher is not None:
+                    refresher()
+                elif hasattr(self, "set_state"):
+                    self.set_state(self.STATE_IDLE)
+                scheduler = getattr(self, "_schedule_behavior", None)
+                if scheduler is not None:
+                    scheduler()
             event.accept()
         except Exception as exc:
-            # Qt 事件回调中的未捕获异常可能直接终止窗口进程。
             self._is_dragging = False
             self._left_button_pressed = False
-            self.set_state(self.STATE_IDLE)
+            self._suppress_click_menu = False
+            self._slingshot_armed = False
+            self._stop_drag_follow()
+            if hasattr(self, "set_state"):
+                self.set_state(self.STATE_IDLE)
             logger.exception("[桌宠] 鼠标释放处理失败: %s", exc)
             event.accept()
 
-    def _drag_target_at(self, cursor, offset_phys):
-        """算出拖动到 ``cursor`` 时窗口应处的逻辑坐标。
+    def _handle_click_release(self, cursor: QPoint | None = None) -> None:
+        """单击松手：Q 弹 + 点击回应；醒着时随后弹出功能模块菜单。
 
-        优先走跨屏物理换算（避免落进异构 DPI 的逻辑空隙），拿不到屏幕信息时
-        退回「鼠标逻辑坐标 - 物理偏移 / 当前 DPR」的近似算法。
-
-        Args:
-            cursor: 鼠标当前全局坐标（``QPoint``）。
-            offset_phys: 按下时记录的物理偏移 ``(x, y)``。
-
-        Returns:
-            tuple[QPoint, bool]: 窗口左上角逻辑坐标，以及是否由跨屏物理换算得出
-            （``True`` 表示结果已落在某块屏的逻辑空间内，无需再做可见性兜底）。
+        接住飞行的那一下、睡着时把它叫醒的那一下都不弹菜单。
         """
+        suppressed = bool(getattr(self, "_suppress_click_menu", False))
+        self._suppress_click_menu = False
+
+        if suppressed:
+            refresher = getattr(self, "_refresh_pet_visual", None)
+            if refresher is not None:
+                refresher()
+            elif hasattr(self, "set_state"):
+                self.set_state(self.STATE_IDLE)
+            return
+
+        squash = getattr(self, "_play_squash", None)
+        if squash is not None:
+            squash(SQ_SQUASH)
+
+        behavior = getattr(self, "behavior", None)
+        if behavior is not None and behavior.sleeping:
+            cue = behavior.click()
+            applier = getattr(self, "_apply_behavior", None)
+            if applier is not None:
+                applier(cue)
+            return
+
+        if behavior is not None:
+            cue = behavior.click()
+            applier = getattr(self, "_apply_behavior", None)
+            if applier is not None and cue is not None:
+                applier(cue)
+        elif hasattr(self, "set_state"):
+            self.set_state(self.STATE_IDLE)
+
+        self._save_position_within_desktop()
+        scheduler = getattr(self, "schedule_module_menu", None)
+        if scheduler is not None:
+            scheduler(cursor)
+
+    def _drag_target_at(self, cursor: QPoint, offset_phys: tuple[float, float]):
         screens = QGuiApplication.screens()
         primary = QGuiApplication.primaryScreen()
         snapshot = [
@@ -214,26 +421,7 @@ class DragMixin:
         approx = drag_target(cursor.x(), cursor.y(), offset_phys[0], offset_phys[1], dpr)
         return QPoint(*approx), False
 
-    def _fit_target_to_cursor_screen(self, target, cursor):
-        """把拖动目标夹进鼠标所在屏幕，避免落进多屏逻辑空隙。
-
-        异构 DPI 下 Qt 的逻辑坐标空间在屏幕之间可能不连续（主屏 100% + 副屏
-        150% 时存在 853px 的空隙）。目标中心一旦落进空隙，``move()`` 的落点就
-        不可预测（实测逻辑 -812 会被送到物理 62、-612 送到物理 362，直接被丢到
-        另一块屏）。这里把目标中心夹进鼠标所在屏幕的可用区：代价是交界处最多
-        贴边一个抓取偏移，但位置始终可预测、始终跟手。
-
-        目标中心仍在某块屏内时原样返回（允许半挂屏幕边缘）。所有屏幕 DPR 相同
-        时逻辑坐标连续、不存在空隙，也原样返回，保持把桌宠拖出桌面外缘的旧行为；
-        真正拖丢的情况由松手时的 :meth:`_save_position_within_desktop` 兜底。
-
-        Args:
-            target: 期望的窗口左上角（``QPoint``）。
-            cursor: 鼠标当前全局坐标（``QPoint``）。
-
-        Returns:
-            QPoint: 夹紧后的窗口左上角。
-        """
+    def _fit_target_to_cursor_screen(self, target: QPoint, cursor: QPoint) -> QPoint:
         if len({float(s.devicePixelRatio()) for s in QGuiApplication.screens()}) <= 1:
             return target
         width, height = self.width(), self.height()
@@ -254,41 +442,18 @@ class DragMixin:
             next_y = min(max(target.y(), area.y()), area.y() + area.height() - height)
         return QPoint(next_x, next_y)
 
-    def _screen_dpr_at(self, point) -> float:
-        """返回指定逻辑坐标所在屏幕的设备像素比。
-
-        跨 DPI 拖动时用「鼠标当前所在屏幕」而不是「窗口当前所在屏幕」：窗口还
-        停在旧屏时，旧屏的 DPR 会把偏移折算错。
-
-        Args:
-            point: 全局逻辑坐标（``QPoint``）。
-
-        Returns:
-            float: 设备像素比；找不到屏幕时按 1.0 处理。
-        """
+    def _screen_dpr_at(self, point: QPoint) -> float:
         screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
         if screen is None:
             return 1.0
         return float(screen.devicePixelRatio()) or 1.0
 
     def _keep_pet_size_after_move(self) -> None:
-        """窗口移动后纠正跨屏尺寸漂移。
-
-        真实窗口由 :meth:`PetWindowBase._keep_pet_size` 实现；测试替身没有窗口
-        尺寸概念，直接跳过，不影响事件流程。
-        """
         keeper = getattr(self, "_keep_pet_size", None)
         if keeper is not None:
             keeper()
 
     def _save_position_within_desktop(self) -> None:
-        """把窗口拉回可见区后保存位置。
-
-        跨不同分辨率的屏幕拖动时，Qt 的逻辑坐标在屏幕之间并不连续，窗口可能落到
-        任何屏幕之外；这里在松手（低频时机）做一次兜底，避免坏坐标被写进 QSettings
-        后重启依然「消失」。拖动过程中不做约束，以免与用户手势对抗。
-        """
-        # 先恢复逻辑尺寸，否则跨屏漂移后的宽高会让夹紧算错目标矩形。
         keeper = getattr(self, "_keep_pet_size", None)
         if keeper is not None:
             keeper()
@@ -297,26 +462,17 @@ class DragMixin:
         fitted = rect
         try:
             fitted = clamp_to_desktop(rect)
-        except Exception as exc:  # noqa: BLE001 - 校正失败不能打断松手流程
+        except Exception as exc:  # noqa: BLE001
             logger.error(f"[桌宠] 可见性校正失败，保留原位置: {exc}", exc_info=True)
         if (fitted[0], fitted[1]) != (rect[0], rect[1]):
             logger.info(f"[桌宠] 位置不在可见区，已拉回: {rect} -> {fitted}")
             self.move(QPoint(fitted[0], fitted[1]))
-        # 保存校正后的坐标：即使窗口因 DPR 换算被 Qt 微调，下次启动也会再校正一次。
-        self.settings.setValue("position", QPoint(fitted[0], fitted[1]))
+        if hasattr(self, "settings"):
+            self.settings.setValue("position", QPoint(fitted[0], fitted[1]))
 
     def mouseDoubleClickEvent(self, event):
-        """鼠标双击事件处理
-
-        双击桌宠不额外改变状态，菜单仍由单击释放逻辑负责。
-
-        Args:
-            event: 鼠标事件对象
-        """
+        """双击不拦截：由 mousePressEvent 的 200ms 弹弓窗口接管，避免吞掉第二下按住拖动。"""
         if event.button() == Qt.LeftButton:
-            logger.info("[桌宠] 双击")
-            timer = getattr(self, "_drag_press_timer", None)
-            if timer is not None:
-                timer.stop()
-            self._left_button_pressed = False
-            self.set_state(self.STATE_IDLE)
+            event.accept()
+            return
+        super().mouseDoubleClickEvent(event)
