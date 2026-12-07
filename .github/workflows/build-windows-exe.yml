@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "FishTool 源码 tag / commit（留空默认 v0.3.6）"
+        description: "FishTool 源码 tag / commit（留空默认 v0.3.7）"
         required: false
         default: "v0.3.7"
   pull_request:
@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           ref="${{ github.event.inputs.ref }}"
-          echo "ref=${ref:-v0.3.6}" >> "$GITHUB_OUTPUT"
+          echo "ref=${ref:-v0.3.7}" >> "$GITHUB_OUTPUT"
 
       - name: Checkout FishTool source (upstream tag)
         uses: actions/checkout@v4
