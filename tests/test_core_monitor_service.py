@@ -536,27 +536,17 @@ def test_monitor_loop_breaks_when_disabled(monkeypatch):
 
 
 def test_monitor_loop_paused_sleeps_interval_then_exits(db, monkeypatch):
-    """暂停态跳过采集，按配置间隔睡眠；用 shim 记录延迟并置位 stop_event 退出。"""
+    """暂停态跳过采集，按配置间隔睡眠；拦截 _sleep_or_stop 记录延迟并置位 stop_event 退出。"""
     monitor = ResidentCommentMonitor(lambda: None, config=_FakeConfig({"monitor.check_interval": 300}))
     sleeps = []
 
-    class _AsyncioShim:
-        """代理真实 asyncio，仅拦截 sleep。"""
+    async def _fake_sleep_or_stop(delay):
+        """记录延迟并置位停止事件，避免死循环。"""
+        sleeps.append(delay)
+        monitor.stop_event.set()
+        return True
 
-        def __init__(self) -> None:
-            """持有真实模块。"""
-            self._real = asyncio
-
-        def __getattr__(self, name):
-            """未拦截属性转发真实 asyncio。"""
-            return getattr(self._real, name)
-
-        async def sleep(self, delay, *args, **kwargs):
-            """记录延迟并置位停止事件，避免死循环。"""
-            sleeps.append(delay)
-            monitor.stop_event.set()
-
-    monkeypatch.setattr(monitor_module, "asyncio", _AsyncioShim())
+    monkeypatch.setattr(monitor, "_sleep_or_stop", _fake_sleep_or_stop)
     monkeypatch.setattr(monitor_module.random, "uniform", lambda low, high: 0.0)
     monkeypatch.setattr(
         monitor,
@@ -580,23 +570,13 @@ def test_monitor_loop_backoff_on_collect_failure(db, monkeypatch):
 
     sleeps = []
 
-    class _AsyncioShim:
-        """代理真实 asyncio，仅拦截 sleep。"""
+    async def _fake_sleep_or_stop(delay):
+        """记录退避延迟并置位停止事件。"""
+        sleeps.append(delay)
+        monitor.stop_event.set()
+        return True
 
-        def __init__(self) -> None:
-            """持有真实模块。"""
-            self._real = asyncio
-
-        def __getattr__(self, name):
-            """未拦截属性转发真实 asyncio。"""
-            return getattr(self._real, name)
-
-        async def sleep(self, delay, *args, **kwargs):
-            """记录退避延迟并置位停止事件。"""
-            sleeps.append(delay)
-            monitor.stop_event.set()
-
-    monkeypatch.setattr(monitor_module, "asyncio", _AsyncioShim())
+    monkeypatch.setattr(monitor, "_sleep_or_stop", _fake_sleep_or_stop)
     monkeypatch.setattr(monitor_module.random, "uniform", lambda low, high: 0.0)
     monkeypatch.setattr(
         monitor,
@@ -620,23 +600,13 @@ def test_monitor_loop_partial_failure_records_last_error(db, monkeypatch):
     updates = []
     sleeps = []
 
-    class _AsyncioShim:
-        """代理真实 asyncio，仅拦截 sleep。"""
+    async def _fake_sleep_or_stop(delay):
+        """记录延迟并置位停止事件。"""
+        sleeps.append(delay)
+        monitor.stop_event.set()
+        return True
 
-        def __init__(self) -> None:
-            """持有真实模块。"""
-            self._real = asyncio
-
-        def __getattr__(self, name):
-            """未拦截属性转发真实 asyncio。"""
-            return getattr(self._real, name)
-
-        async def sleep(self, delay, *args, **kwargs):
-            """记录延迟并置位停止事件。"""
-            sleeps.append(delay)
-            monitor.stop_event.set()
-
-    monkeypatch.setattr(monitor_module, "asyncio", _AsyncioShim())
+    monkeypatch.setattr(monitor, "_sleep_or_stop", _fake_sleep_or_stop)
     monkeypatch.setattr(monitor_module.random, "uniform", lambda low, high: 0.0)
     monkeypatch.setattr(monitor, "_update", lambda **fields: updates.append(fields))
     monkeypatch.setattr(
@@ -650,6 +620,65 @@ def test_monitor_loop_partial_failure_records_last_error(db, monkeypatch):
     assert updates[-1]["consecutive_failures"] == 0
     assert updates[-1]["total_collected"] == 1
     assert updates[-1]["last_error"] == "BV1: -412"
+
+
+def test_stop_interrupts_sleeping_monitor_and_allows_immediate_restart(db, monkeypatch):
+    """stop() 立即打断 300s 睡眠退出旧任务，再 enable() 立即创建新任务按新目标采集，且不误伤全局 stop_event。"""
+
+    async def _scenario():
+        config = _FakeConfig({"monitor.check_interval": 300})
+        monitor = ResidentCommentMonitor(lambda: None, config=config)
+        batches = []
+        entered_round = asyncio.Event()
+
+        async def _fake_collect(bvids):
+            batches.append(list(bvids))
+            entered_round.set()
+            return 0
+
+        monkeypatch.setattr(monitor, "_collect_targets", _fake_collect)
+
+        # 模拟一个仍在存活的全局任务，确保 stop() 不会误置全局 stop_event。
+        cookie_cancelled = False
+
+        async def _alive_cookie():
+            nonlocal cookie_cancelled
+            try:
+                await monitor.stop_event.wait()
+            except asyncio.CancelledError:
+                cookie_cancelled = True
+                raise
+
+        monitor.cookie_task = asyncio.create_task(_alive_cookie())
+
+        await monitor.enable(bvids=["BV1"])
+        first_task = monitor.monitor_task
+        await asyncio.wait_for(entered_round.wait(), timeout=2)
+        # 让 _monitor_loop 进入 300s 的 _sleep_or_stop。
+        await asyncio.sleep(0.02)
+
+        # stop() 应在毫秒级回收旧 task，不能等 300s，且不得触碰全局 stop_event。
+        stopped = await asyncio.wait_for(monitor.stop(), timeout=1)
+        assert stopped["status"] == "stopped"
+        assert stopped["enabled"] is False
+        assert first_task.done() is True
+        assert monitor.stop_event.is_set() is False
+        assert monitor.cookie_task.done() is False and cookie_cancelled is False
+
+        # 立刻以新 BV 列表重新 enable()，必须创建新 task 并马上按新目标开跑。
+        entered_round.clear()
+        restarted = await monitor.enable(bvids=["BV2"])
+        second_task = monitor.monitor_task
+        await asyncio.wait_for(entered_round.wait(), timeout=1)
+        assert second_task is not first_task
+        assert restarted["status"] == "running"
+        assert restarted["target_bvids"] == ["BV2"]
+        assert batches == [["BV1"], ["BV2"]]
+
+        await monitor.shutdown()
+        assert monitor.stop_event.is_set() is True
+
+    asyncio.run(_scenario())
 
 
 def test_cookie_loop_breaks_on_stop_event(db, monkeypatch):

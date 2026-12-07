@@ -210,6 +210,8 @@ class ResidentCommentMonitor:
         # 第四条常驻 task：discovery 发现循环（默认关闭，仅显式配置 monitor.discovery_enable=True 才拉起）。
         self.discovery_task: Optional[asyncio.Task] = None
         self.stop_event = asyncio.Event()
+        self._monitor_stop_event = asyncio.Event()
+        self._monitor_lock = asyncio.Lock()
         self._watch_stop_event = asyncio.Event()
         self._watch_lock = asyncio.Lock()
         # 最近一轮评论采集中失败的目标 (bvid, 错误信息)，部分失败时写入 last_error 供状态卡片展示。
@@ -304,17 +306,19 @@ class ResidentCommentMonitor:
 
     async def enable(self, bvids: Optional[list[str]] = None) -> dict:
         """启用常驻评论监控，可选更新目标 BV 列表。"""
-        # 未传新目标时沿用数据库里已保存的目标，保证重复调用不丢失配置。
-        current = self.snapshot().get("target_bvids", [])
-        # 统一转字符串并去掉首尾空白，过滤空串后落库。
-        targets = [str(item).strip() for item in (bvids if bvids is not None else current) if str(item).strip()]
-        # 清空历史错误信息，让前端卡片从"运行中"干净起步。
-        self._update(enabled=True, paused=False, status="running", target_bvids=targets, last_error=None)
-        # 采集主循环同样只允许单实例；已存活时不重复创建。
-        if self.monitor_task is None or self.monitor_task.done():
-            # 将耗时工作交给后台协程，接口立即返回任务 ID 供前端轮询。
-            self.monitor_task = asyncio.create_task(self._monitor_loop(), name="bili-comment-monitor")
-        return self.snapshot()
+        async with self._monitor_lock:
+            # 未传新目标时沿用数据库里已保存的目标，保证重复调用不丢失配置。
+            current = self.snapshot().get("target_bvids", [])
+            # 统一转字符串并去掉首尾空白，过滤空串后落库。
+            targets = [str(item).strip() for item in (bvids if bvids is not None else current) if str(item).strip()]
+            # 清空历史错误信息，让前端卡片从"运行中"干净起步。
+            self._update(enabled=True, paused=False, status="running", target_bvids=targets, last_error=None)
+            # 采集主循环同样只允许单实例；已存活时不重复创建。
+            if self.monitor_task is None or self.monitor_task.done():
+                self._monitor_stop_event.clear()
+                # 将耗时工作交给后台协程，接口立即返回任务 ID 供前端轮询。
+                self.monitor_task = asyncio.create_task(self._monitor_loop(), name="bili-comment-monitor")
+            return self.snapshot()
 
     async def pause(self) -> dict:
         """暂停采集但保留目标和累计统计。"""
@@ -323,28 +327,47 @@ class ResidentCommentMonitor:
         return self.snapshot()
 
     async def stop(self) -> dict:
-        """停止评论常驻任务并保留历史状态。"""
-        self._update(enabled=False, paused=False, status="stopped")
-        return self.snapshot()
+        """停止评论常驻任务并保留历史状态，不影响 Cookie 巡检等其它常驻任务。"""
+        async with self._monitor_lock:
+            self._monitor_stop_event.set()
+            await self._cancel_monitor_task()
+            self._update(enabled=False, paused=False, status="stopped")
+            return self.snapshot()
+
+    async def _cancel_monitor_task(self) -> None:
+        """取消并回收当前评论监控任务；调用方须持有 ``_monitor_lock``。"""
+        task = self.monitor_task
+        if task is None:
+            return
+        if not task.done():
+            task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+        except Exception:
+            logger.exception("评论常驻监控任务退出异常")
 
     async def shutdown(self) -> None:
         """取消后台任务并等待退出，不改写用户持久化的 watch 开关。"""
         self.stop_event.set()
+        self._monitor_stop_event.set()
         self._watch_stop_event.set()
         async with self._watch_lock:
             await self._cancel_watch_task()
-        for task in (self.monitor_task, self.cookie_task, self.discovery_task):
-            if task and not task.done():
-                task.cancel()
-        for task in (self.monitor_task, self.cookie_task, self.discovery_task):
-            if task:
-                try:
-                    await task
-                except asyncio.CancelledError:
-                    pass
-                except Exception:
-                    logger.exception("后台监控任务退出异常")
-        self._update(status="stopped")
+        async with self._monitor_lock:
+            for task in (self.monitor_task, self.cookie_task, self.discovery_task):
+                if task and not task.done():
+                    task.cancel()
+            for task in (self.monitor_task, self.cookie_task, self.discovery_task):
+                if task:
+                    try:
+                        await task
+                    except asyncio.CancelledError:
+                        pass
+                    except Exception:
+                        logger.exception("后台监控任务退出异常")
+            self._update(status="stopped")
 
     async def enable_watch(self, persist: bool = True) -> dict:
         """启用 watch 采样，装配成功后再持久化开关并返回运行快照。"""
@@ -574,23 +597,37 @@ class ResidentCommentMonitor:
             logger.exception("Cookie常驻任务退出")
 
     async def _sleep_or_stop(self, seconds: float) -> bool:
-        """睡眠等待下一轮，期间 stop_event 置位则立即返回 True 以便尽快退出。
-
-        直接用 asyncio.sleep 的话，停止监控时要等当前 sleep 自然结束才会检查
-        stop_event，最坏要等 300+ 秒（interval 默认 300，退避最长 1800）。
-        改用 wait_for(stop_event.wait(), timeout=...)，置位即醒。
-        """
-        try:
-            await asyncio.wait_for(self.stop_event.wait(), timeout=max(0.0, float(seconds)))
+        """睡眠等待下一轮；任一停止信号（全局停机或评论监控单独停止）置位即立即唤醒。"""
+        delay = max(0.0, float(seconds))
+        if self.stop_event.is_set() or self._monitor_stop_event.is_set():
             return True
-        except asyncio.TimeoutError:
-            return False
+        if delay <= 0:
+            await asyncio.sleep(0)
+            return self.stop_event.is_set() or self._monitor_stop_event.is_set()
+        global_wait = asyncio.create_task(self.stop_event.wait())
+        monitor_wait = asyncio.create_task(self._monitor_stop_event.wait())
+        try:
+            done, pending = await asyncio.wait(
+                (global_wait, monitor_wait),
+                timeout=delay,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            for fut in pending:
+                fut.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+            return bool(done)
+        except BaseException:
+            for fut in (global_wait, monitor_wait):
+                if not fut.done():
+                    fut.cancel()
+            await asyncio.gather(global_wait, monitor_wait, return_exceptions=True)
+            raise
 
     async def _monitor_loop(self) -> None:
         """评论增量监控主循环，包含随机抖动与指数退避。"""
         failures = 0
         try:
-            while not self.stop_event.is_set():
+            while not self.stop_event.is_set() and not self._monitor_stop_event.is_set():
                 # 每轮开头先做配额维护（prune 配额桶 → 清 watch 到期行），再调度采集。
                 self._quota_housekeeping()
                 state = self.snapshot()
