@@ -8,6 +8,13 @@
 > **v0.2.2 之前未逐条记录。** 更早版本只保留 tag：
 > v0.1.0 / v0.2.0 / v0.2.1
 
+## [未发布]
+
+### 评论常驻监控即时停止与版本号同步至 0.3.8
+- `core/monitor_service.py`：为评论监控循环拆出独立的 `_monitor_stop_event` 与 `_monitor_lock`；在 `_monitor_loop()` 中改用 `_sleep_or_stop()` 同时监听全局停机事件 `stop_event` 与评论监控独立事件 `_monitor_stop_event`，并在 `stop()` 中置位并取消回收 `monitor_task`、`enable()` 中重置重建。前端点「停止监控」时不再干等 300s/1800s 睡眠结束，也不会误伤 Cookie 巡检与热点发现任务；停止后立即切换目标重新「开启」也能马上按新目标生效。
+- 测试：`tests/test_frontend_asset_versions.py` 瘦身重构为只校验「不重复引用 / 业务资源带非空 `?v=` / 本地文件真实存在」三条通用不变量，移除写死历史后缀链的耦合断言；`tests/test_desktop_ui_theme.py` 改为校验四处可见版本号彼此同步而非写死固定版本；`tests/test_core_monitor_service.py` 适配 `_sleep_or_stop` 并新增 `stop()` 立即中断长睡眠与立刻重启测试。
+- 补齐并统一侧栏、欢迎页（`BUILD 0.3.8`）与开场动画（`app.intro.js` `?v=...-v038`）版本号至 `0.3.8`，同步更新 `.github/workflows/build-windows-exe.yml` 默认 ref 为 `v0.3.8`。
+
 ## [v0.3.7] - 2026-12-05
 
 ### 版本号升到 v0.3.7
