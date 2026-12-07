@@ -280,10 +280,11 @@
             : '';
         const columns = visibleSources.map(function (snap) {
             const rows = (snap.items || []).slice(0, 30).map(function (item) {
+                const title = escapeHtml(item.title);
                 return `<li><span class="cl-rank">${escapeHtml(String(item.rank).padStart(2, '0'))}</span>
                     <span class="cl-item-title">${extLink(item.url, item.title)}</span>
                     <span class="cl-hot">${escapeHtml(num(item.hot_value))}</span>
-                    <button type="button" class="cl-link-btn" data-cl-brief-radar="${escapeHtml(snap.snapshot_id)}" data-cl-rank="${escapeHtml(String(item.rank))}" data-cl-title="${escapeHtml(item.title)}">出方案</button></li>`;
+                    <button type="button" class="cl-link-btn" title="基于此热点出方案" aria-label="基于此热点出方案：${title}" data-cl-brief-radar="${escapeHtml(snap.snapshot_id)}" data-cl-rank="${escapeHtml(String(item.rank))}" data-cl-title="${title}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2.5H4a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 4 13.5h8a1.5 1.5 0 0 0 1.5-1.5V7"/><path d="M11.6 2.1a1.25 1.25 0 0 1 1.8 1.8L8.1 9.2l-2.1.4.4-2.1z"/></svg></button></li>`;
             }).join('');
             return `<section class="cl-board-col"><h4>${escapeHtml(snap.source_label)}<small>${escapeHtml(formatDate(snap.captured_at))}</small></h4><ol>${rows}</ol></section>`;
         }).join('');
