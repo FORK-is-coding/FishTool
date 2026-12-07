@@ -10,7 +10,14 @@
 
 ## [未发布]
 
-### 评论常驻监控即时停止与版本号同步至 0.3.8
+## [v0.3.8] - 2026-12-07
+
+### 前端视觉与交互体验优化（#170）
+- **移除卡片圆点纹理**：去掉浅/暗色卡片、启动公告弹窗、新手引导弹窗以及图表空态（`.chart-empty`）、词云盒（`.account-tag-cloud`）底纹中的交错圆点纹理（删除 `card-field.svg` / `card-field-dark.svg`），保留 `104×104` 方格对角线、渐隐遮罩、条码角标及欢迎页 `wave-dots` 等非卡片纹理。
+- **08 创作工作台热点雷达优化**：行尾「出方案」蓝色文字链接重绘为 `24×24` C+ 档案微图标按钮（悬停反色并亮出信号黄底条），列表与任务/历史区统一配置 4px 细滚动条。
+- **09 平台日志滚动控制与滚动条美化**：黑色工具卡内原复选框升级为「跟随底部 · 开启 / 已暂停滚动 · 恢复」胶囊开关按钮；在日志区向上滚轮可自动切为暂停，暂停期间保持滚动位置且无新增时不重绘；`.logs-area` 与 `.log-message` 统一 4px 细滚动条。
+
+### 评论常驻监控即时停止与版本号同步至 0.3.8（#169）
 - `core/monitor_service.py`：为评论监控循环拆出独立的 `_monitor_stop_event` 与 `_monitor_lock`；在 `_monitor_loop()` 中改用 `_sleep_or_stop()` 同时监听全局停机事件 `stop_event` 与评论监控独立事件 `_monitor_stop_event`，并在 `stop()` 中置位并取消回收 `monitor_task`、`enable()` 中重置重建。前端点「停止监控」时不再干等 300s/1800s 睡眠结束，也不会误伤 Cookie 巡检与热点发现任务；停止后立即切换目标重新「开启」也能马上按新目标生效。
 - 测试：`tests/test_frontend_asset_versions.py` 瘦身重构为只校验「不重复引用 / 业务资源带非空 `?v=` / 本地文件真实存在」三条通用不变量，移除写死历史后缀链的耦合断言；`tests/test_desktop_ui_theme.py` 改为校验四处可见版本号彼此同步而非写死固定版本；`tests/test_core_monitor_service.py` 适配 `_sleep_or_stop` 并新增 `stop()` 立即中断长睡眠与立刻重启测试。
 - 补齐并统一侧栏、欢迎页（`BUILD 0.3.8`）与开场动画（`app.intro.js` `?v=...-v038`）版本号至 `0.3.8`，同步更新 `.github/workflows/build-windows-exe.yml` 默认 ref 为 `v0.3.8`。

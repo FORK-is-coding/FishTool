@@ -1,14 +1,14 @@
 name: build-windows-exe
 
 # 把 FishTool 指定 tag / commit 的源码打成单文件 Windows exe（build.spec 是 onefile 配置）。
-# 默认构建最新 release v0.3.7 的源码；手动 dispatch 可换任意 tag/commit。
+# 默认构建最新 release v0.3.8 的源码；手动 dispatch 可换任意 tag/commit。
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "FishTool 源码 tag / commit（留空默认 v0.3.7）"
+        description: "FishTool 源码 tag / commit（留空默认 v0.3.8）"
         required: false
-        default: "v0.3.7"
+        default: "v0.3.8"
   pull_request:
     branches: ["main"]
     paths:
@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           ref="${{ github.event.inputs.ref }}"
-          echo "ref=${ref:-v0.3.7}" >> "$GITHUB_OUTPUT"
+          echo "ref=${ref:-v0.3.8}" >> "$GITHUB_OUTPUT"
 
       - name: Checkout FishTool source (upstream tag)
         uses: actions/checkout@v4
