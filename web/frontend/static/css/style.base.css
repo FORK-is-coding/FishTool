@@ -1911,11 +1911,10 @@ code {
 /* =====================================================================
    卡片底纹（白底卡片统一）
    所有白卡只用同一套构成：
-     ① 网点色调场 card-field：12px 交错网点，远看是一层均匀的浅灰；
-     ② 大方格 card-block：104px 方格对角线，给色调场一个结构骨架；
-     ③ 两层同时自上而下由淡到实：一层白色线性渐变压在纹理之上（卡片底色就是白色，效果等同遮罩），
+     ① 大方格 card-block：104px 方格对角线，作为卡片底纹骨架；
+     ② 自上而下由淡到实：一层白色线性渐变压在纹理之上（卡片底色就是白色，效果等同遮罩），
         上部保留约 30% 深度，标题和正文仍然清楚；底边最实，卡片重心落在底部；
-     ④ 一枚条码角标 card-code（#b3b3b3），放在该类卡片没有内容的那个角上。
+     ③ 一枚条码角标 card-code（#b3b3b3），放在该类卡片没有内容的那个角上。
    只写 background-image / size / repeat / position，不占用 ::before / ::after：
    ::before 留给 style.modal.css 的鼠标光晕，::after 留给悬停三色段、强调卡排线。
    各页样式改底色时请只写 background-color；写 background 简写会连纹理一起覆盖（深色面板正是这样关掉纹理）。
@@ -1935,10 +1934,10 @@ code {
 .account-tag-cloud-card {
     --tex-fade: linear-gradient(180deg, rgba(255, 255, 255, .7) 0, rgba(255, 255, 255, .7) 34%, rgba(255, 255, 255, .35) 66%, rgba(255, 255, 255, 0) 92%);
     background-color: var(--bg-secondary);
-    background-image: var(--tex-fade), url("/static/tex/card-block.svg"), url("/static/tex/card-field.svg");
-    background-size: 100% 100%, 104px 104px, 12px 12px;
-    background-repeat: no-repeat, repeat, repeat;
-    background-position: 0 0, left -1px bottom -1px, left bottom;
+    background-image: var(--tex-fade), url("/static/tex/card-block.svg");
+    background-size: 100% 100%, 104px 104px;
+    background-repeat: no-repeat, repeat;
+    background-position: 0 0, left -1px bottom -1px;
 }
 
 /* 矮横条（声量条目，80～100px 高）：正文偏上，渐显起点下移 */
@@ -1959,14 +1958,14 @@ code {
 .stat-cell,
 .metric-item,
 .hotspot-lifecycle-card {
-    background-image: url("/static/tex/card-code.svg"), var(--tex-fade), url("/static/tex/card-block.svg"), url("/static/tex/card-field.svg");
-    background-size: 52px 9px, 100% 100%, 104px 104px, 12px 12px;
-    background-repeat: no-repeat, no-repeat, repeat, repeat;
-    background-position: right 20px bottom 18px, 0 0, left -1px bottom -1px, left bottom;
+    background-image: url("/static/tex/card-code.svg"), var(--tex-fade), url("/static/tex/card-block.svg");
+    background-size: 52px 9px, 100% 100%, 104px 104px;
+    background-repeat: no-repeat, no-repeat, repeat;
+    background-position: right 20px bottom 18px, 0 0, left -1px bottom -1px;
 }
 
 .hotspot-lifecycle-card {
-    background-position: left 24px bottom 18px, 0 0, left -1px bottom -1px, left bottom;
+    background-position: left 24px bottom 18px, 0 0, left -1px bottom -1px;
 }
 
 /* 暗色主题：白卡底纹整套换成暗色版本 —— 底色用 --bg-secondary，纹理换成
@@ -1986,7 +1985,7 @@ code {
 [data-theme="dark"] .account-tag-cloud-card {
     --tex-fade: linear-gradient(180deg, rgba(30, 31, 34, .9) 0, rgba(30, 31, 34, .9) 34%, rgba(30, 31, 34, .5) 66%, rgba(30, 31, 34, 0) 92%);
     background-color: var(--bg-secondary);
-    background-image: var(--tex-fade), url("/static/tex/card-block-dark.svg"), url("/static/tex/card-field-dark.svg");
+    background-image: var(--tex-fade), url("/static/tex/card-block-dark.svg");
 }
 
 [data-theme="dark"] .card,
@@ -1995,21 +1994,21 @@ code {
 [data-theme="dark"] .stat-cell,
 [data-theme="dark"] .metric-item,
 [data-theme="dark"] .hotspot-lifecycle-card {
-    background-image: url("/static/tex/card-code-dark.svg"), var(--tex-fade), url("/static/tex/card-block-dark.svg"), url("/static/tex/card-field-dark.svg");
+    background-image: url("/static/tex/card-code-dark.svg"), var(--tex-fade), url("/static/tex/card-block-dark.svg");
 }
 
 [data-theme="dark"] .stat-cell.is-accent,
 [data-theme="dark"] .card.guide-step {
-    background-image: var(--tex-fade), url("/static/tex/card-block-dark.svg"), url("/static/tex/card-field-dark.svg");
+    background-image: var(--tex-fade), url("/static/tex/card-block-dark.svg");
 }
 
 /* 强调指标卡右下已有排线短条；配置页步骤卡正文贴近右下角。这两类不叠条码 */
 .stat-cell.is-accent,
 .card.guide-step {
-    background-image: var(--tex-fade), url("/static/tex/card-block.svg"), url("/static/tex/card-field.svg");
-    background-size: 100% 100%, 104px 104px, 12px 12px;
-    background-repeat: no-repeat, repeat, repeat;
-    background-position: 0 0, left -1px bottom -1px, left bottom;
+    background-image: var(--tex-fade), url("/static/tex/card-block.svg");
+    background-size: 100% 100%, 104px 104px;
+    background-repeat: no-repeat, repeat;
+    background-position: 0 0, left -1px bottom -1px;
 }
 
 /* 内容压在底纹之上 */

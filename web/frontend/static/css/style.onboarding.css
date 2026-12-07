@@ -11,18 +11,16 @@
     background-color: var(--bg-secondary);
     background-image:
         linear-gradient(180deg, rgba(255, 255, 255, .94) 0, rgba(255, 255, 255, .94) 58%, rgba(255, 255, 255, .8) 100%),
-        url("/static/tex/card-block.svg"),
-        url("/static/tex/card-field.svg");
-    background-size: 100% 100%, 104px 104px, 12px 12px;
-    background-repeat: no-repeat, repeat, repeat;
-    background-position: 0 0, left -1px bottom -1px, left bottom;
+        url("/static/tex/card-block.svg");
+    background-size: 100% 100%, 104px 104px;
+    background-repeat: no-repeat, repeat;
+    background-position: 0 0, left -1px bottom -1px;
 }
 
 [data-theme="dark"] .app-modal.onb-choice {
     background-image:
         linear-gradient(180deg, rgba(30, 31, 34, .95) 0, rgba(30, 31, 34, .95) 58%, rgba(30, 31, 34, .82) 100%),
-        url("/static/tex/card-block-dark.svg"),
-        url("/static/tex/card-field-dark.svg");
+        url("/static/tex/card-block-dark.svg");
 }
 
 .onb-choice > * {
