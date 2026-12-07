@@ -76,13 +76,64 @@
     flex-wrap: wrap;
     gap: 10px;
 }
-.log-level-filters label,
-.log-autoscroll-toggle { display: inline-flex; align-items: center; color: #d9d9d9; cursor: pointer; }
+.log-level-filters label { display: inline-flex; align-items: center; color: #d9d9d9; cursor: pointer; }
 .log-level-filters label > input { margin: 0 6px 0 0; }
-.log-autoscroll-toggle { margin-left: 14px; color: #b3b3b3; font-size: 12px; }
-.log-autoscroll-toggle > input { margin: 0 6px 0 0; }
-.log-level-filters input,
-.log-autoscroll-toggle input { accent-color: #fafafa; }
+.log-level-filters input { accent-color: #fafafa; }
+/* 自动跟随底部开关按钮：黑色工具卡内胶囊式开关，开启态亮青绿点，暂停态暗色线框提示用户正在停驻排查。 */
+.log-autoscroll-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    margin-left: 14px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-btn);
+    color: #b3b3b3;
+    background: rgba(255, 255, 255, .04);
+    box-shadow: inset 0 0 0 1px var(--dark-rule);
+    font: 600 12px/1 var(--f-mono);
+    letter-spacing: .04em;
+    cursor: pointer;
+    transition: color .18s var(--ease), background-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+.log-autoscroll-btn:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, .08);
+    box-shadow: inset 0 0 0 1px #8a8a8a;
+}
+.log-autoscroll-btn:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 1px #8a8a8a, inset 3px 0 0 var(--signal);
+}
+.log-autoscroll-btn.is-active {
+    color: #fafafa;
+    background: rgba(0, 255, 162, .10);
+    box-shadow: inset 0 0 0 1px rgba(0, 255, 162, .42);
+}
+.log-autoscroll-btn.is-active:hover {
+    background: rgba(0, 255, 162, .16);
+    box-shadow: inset 0 0 0 1px rgba(0, 255, 162, .72);
+}
+.log-autoscroll-dot {
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: #6f6f6f;
+    transition: background-color .18s var(--ease);
+}
+.log-autoscroll-btn.is-active .log-autoscroll-dot {
+    background: var(--mint);
+}
+.log-autoscroll-btn.is-paused {
+    color: var(--signal);
+    background: rgba(255, 250, 0, .06);
+    box-shadow: inset 0 0 0 1px rgba(255, 250, 0, .38);
+}
+.log-autoscroll-btn.is-paused .log-autoscroll-dot {
+    background: var(--signal);
+}
 /* 级别标：方角等宽小字，按日志级别着色，帮助快速扫读异常。 */
 .log-level-chip {
     display: inline-flex;
@@ -126,6 +177,31 @@
     padding: 6px 0;
     max-height: 660px;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule) transparent;
+}
+.logs-area::-webkit-scrollbar,
+.log-message::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+.logs-area::-webkit-scrollbar-track,
+.log-message::-webkit-scrollbar-track {
+    background: transparent;
+}
+.logs-area::-webkit-scrollbar-thumb,
+.log-message::-webkit-scrollbar-thumb {
+    background: var(--paper-3);
+    border-radius: 2px;
+    transition: background-color .18s ease;
+}
+.logs-area:hover::-webkit-scrollbar-thumb,
+.log-message:hover::-webkit-scrollbar-thumb {
+    background: var(--rule-2);
+}
+.logs-area::-webkit-scrollbar-thumb:hover,
+.log-message::-webkit-scrollbar-thumb:hover {
+    background: var(--ink-3);
 }
 /* 单条日志行：时间 | 级别 | 来源 | 消息 | 复制按钮 五列布局；行间只留浅灰细线，不再逐行套框。 */
 .log-entry {

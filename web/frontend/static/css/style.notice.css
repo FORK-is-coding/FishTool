@@ -1,6 +1,6 @@
 /* ===== 欢迎页启动公告（app.notice.js） =====
    沿用 .app-modal 的遮罩、圆角、入场动画、顶边三色段和右上角排线，只放大尺寸，
-   并把面板纹理调淡：底纹仍是卡片那套 card-block / card-field，上面压一层更白的渐变。
+   并把面板纹理调淡：底纹保留大方格 card-block，上面压一层更白的渐变。
    桌面端是 Chromium 83：不写 flex gap（按钮行复用已有兜底的 .app-modal-actions），
    不用 inset 简写和 :is() / :where()。 */
 .app-modal.welcome-notice-modal {
@@ -12,11 +12,10 @@
     background-image:
         url("/static/tex/card-code.svg"),
         linear-gradient(180deg, rgba(255, 255, 255, .93) 0, rgba(255, 255, 255, .93) 56%, rgba(255, 255, 255, .76) 100%),
-        url("/static/tex/card-block.svg"),
-        url("/static/tex/card-field.svg");
-    background-size: 52px 9px, 100% 100%, 104px 104px, 12px 12px;
-    background-repeat: no-repeat, no-repeat, repeat, repeat;
-    background-position: left 40px bottom 46px, 0 0, left -1px bottom -1px, left bottom;
+        url("/static/tex/card-block.svg");
+    background-size: 52px 9px, 100% 100%, 104px 104px;
+    background-repeat: no-repeat, no-repeat, repeat;
+    background-position: left 40px bottom 46px, 0 0, left -1px bottom -1px;
 }
 
 /* 暗色主题：面板纹理与压白渐变整体换暗色版本。 */
@@ -24,8 +23,7 @@
     background-image:
         url("/static/tex/card-code-dark.svg"),
         linear-gradient(180deg, rgba(30, 31, 34, .94) 0, rgba(30, 31, 34, .94) 56%, rgba(30, 31, 34, .78) 100%),
-        url("/static/tex/card-block-dark.svg"),
-        url("/static/tex/card-field-dark.svg");
+        url("/static/tex/card-block-dark.svg");
 }
 
 /* 内容压在空心大字之上 */

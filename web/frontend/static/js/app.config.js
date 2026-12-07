@@ -193,6 +193,29 @@ let logCursor = null;
 let logPollTimer = null;
 let logRecords = [];
 let logQueryKey = '';
+let logAutoScrollEnabled = true;
+
+/** 同步更新「跟随底部」开关按钮外观与无障碍状态。 */
+function updateLogAutoScrollButton() {
+    const btn = document.getElementById('log-autoscroll-btn');
+    if (!btn) return;
+    const text = btn.querySelector('.log-autoscroll-text');
+    btn.classList.toggle('is-active', logAutoScrollEnabled);
+    btn.classList.toggle('is-paused', !logAutoScrollEnabled);
+    btn.setAttribute('aria-pressed', logAutoScrollEnabled ? 'true' : 'false');
+    btn.title = logAutoScrollEnabled ? '点击暂停自动跟随底部，便于向上翻看历史日志' : '点击恢复自动跟随底部，并立即回到底部';
+    if (text) text.textContent = logAutoScrollEnabled ? '跟随底部 · 开启' : '已暂停滚动 · 恢复';
+}
+
+/** 切换是否自动跟随到日志底部；恢复开启时立即滚到底部。 */
+function toggleLogAutoScroll(nextEnabled) {
+    logAutoScrollEnabled = typeof nextEnabled === 'boolean' ? nextEnabled : !logAutoScrollEnabled;
+    updateLogAutoScrollButton();
+    if (logAutoScrollEnabled) {
+        const container = document.getElementById('logs-content');
+        if (container) container.scrollTop = container.scrollHeight;
+    }
+}
 
 /** 获取当前日志筛选级别，默认展示四个用户可筛选级别。 */
 function getSelectedLogLevels() {
@@ -211,6 +234,7 @@ function renderLogs() {
     const container = document.getElementById('logs-content');
     const count = document.getElementById('logs-count');
     if (!container) return;
+    const prevScrollTop = container.scrollTop;
     if (!logRecords.length) {
         container.innerHTML = '<div class="logs-empty">暂无匹配日志，等待新记录...</div>';
     } else {
@@ -224,8 +248,23 @@ function renderLogs() {
             </article>`).join('');
     }
     if (count) count.textContent = `${logRecords.length} 条`;
-    const autoScroll = document.getElementById('log-autoscroll');
-    if (!autoScroll || autoScroll.checked) container.scrollTop = container.scrollHeight;
+    if (logAutoScrollEnabled) {
+        container.scrollTop = container.scrollHeight;
+    } else {
+        container.scrollTop = prevScrollTop;
+    }
+}
+
+/** 向上滚轮或回到底部时，仅在用户上翻查看历史时自动切为暂停，避免打断定位。 */
+function bindLogScrollSync() {
+    const container = document.getElementById('logs-content');
+    if (!container || container.dataset.scrollSyncBound === '1') return;
+    container.dataset.scrollSyncBound = '1';
+    container.addEventListener('wheel', event => {
+        if (event.deltaY < 0 && logAutoScrollEnabled) {
+            toggleLogAutoScroll(false);
+        }
+    }, { passive: true });
 }
 
 /** 清空当前日志面板视图（不删除服务器日志文件）。 */
@@ -259,13 +298,23 @@ async function loadLogs(reset = false) {
     if (logCursor) query.set('cursor', logCursor);
     try {
         const data = await apiRequest(`/logs/?${query.toString()}`);
+        const prevLength = logRecords.length;
+        const hadTrim = logRecords.length >= 500;
+        let appendedCount = 0;
         logCursor = data.cursor || logCursor;
         if (data.records?.length) {
             const existing = new Set(logRecords.map(formatLogRecord));
-            logRecords.push(...data.records.filter(record => !existing.has(formatLogRecord(record))));
-            logRecords = logRecords.slice(-500);
+            const nextRecords = data.records.filter(record => !existing.has(formatLogRecord(record)));
+            appendedCount = nextRecords.length;
+            if (nextRecords.length) {
+                logRecords.push(...nextRecords);
+                logRecords = logRecords.slice(-500);
+            }
         }
-        renderLogs();
+        // 已暂停自动滚动且只是轮询无新日志时，避免无意义重绘造成文本选区抖动或滚动跳动。
+        if (reset || appendedCount > 0 || prevLength === 0 || (hadTrim && appendedCount > 0)) {
+            renderLogs();
+        }
         if (status) status.textContent = '实时轮询中 · 每 2 秒更新';
     } catch (error) {
         if (status) status.textContent = `连接异常 · ${error.message}`;
@@ -275,6 +324,8 @@ async function loadLogs(reset = false) {
 
 /** 启动日志增量轮询，避免重复创建定时器。 */
 function startLogPolling() {
+    bindLogScrollSync();
+    updateLogAutoScrollButton();
     if (logPollTimer) return;
     loadLogs(true);
     logPollTimer = window.setInterval(() => loadLogs(false), 2000);
