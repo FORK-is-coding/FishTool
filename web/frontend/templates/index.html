@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="/static/css/style.up.css?v=split-20260824-ui20261101-dark20261115-v037-nodot20261207">
 <link rel="stylesheet" href="/static/css/style.modal.css?v=split-20261026-toast-fix20261030-ui20261101-v029ui20261101-dark20261115-v037">
 <link rel="stylesheet" href="/static/css/style.responsive.css?v=split-20260824-ui20261101">
-<link rel="stylesheet" href="/static/css/style.logviewer.css?v=split-20260824-ui20261101-dark20261115-v037">
+<link rel="stylesheet" href="/static/css/style.logviewer.css?v=split-20260824-ui20261101-dark20261115-v037-logui20261207">
 <link rel="stylesheet" href="/static/css/style.help.css?v=split-20260824-ui20261101">
 <link rel="stylesheet" href="/static/css/style.hotspot.css?v=spacing3-20261026-fix20261030-ui20261101-dark20261115-v037">
 <!-- 07 视频拆解页样式；flex 容器不写 gap，放在 flex gap 兜底之前。 -->
@@ -1253,7 +1253,10 @@
                             <label><input type="checkbox" value="WARNING" checked> <span class="log-level-chip level-warning">WARNING</span></label>
                             <label><input type="checkbox" value="ERROR" checked> <span class="log-level-chip level-error">ERROR</span></label>
                         </div>
-                        <label class="log-autoscroll-toggle"><input type="checkbox" id="log-autoscroll" checked> <span>自动跟随到底部</span></label>
+                        <button id="log-autoscroll-btn" class="log-autoscroll-btn is-active" type="button" aria-pressed="true" title="停止自动跟随底部" onclick="toggleLogAutoScroll()">
+                            <span class="log-autoscroll-dot" aria-hidden="true"></span>
+                            <span class="log-autoscroll-text">跟随底部 · 开启</span>
+                        </button>
                     </div>
                     <div class="logs-status-row"><span id="logs-status">实时连接准备中</span><span id="logs-count">0 条</span></div>
                 </section>
@@ -1581,7 +1584,7 @@
 <!-- 第三批 g：事件工作台 / 机会列表 / 证据回看 / 最小反馈（新增脚本，不改既有结构）。 -->
 <script src="/static/js/app.events.js?v=batch3h-20261003-fix20261027-fix20261107"></script>
 <script src="/static/js/app.comment.js?v=progress-20261026-ui20261101-semantic20261102-budget20261104-dark20261115-v037"></script>
-<script src="/static/js/app.config.js?v=split-20260824-fix20261030-fix20261107-v037"></script>
+<script src="/static/js/app.config.js?v=split-20260824-fix20261030-fix20261107-v037-logui20261207"></script>
 <script src="/static/js/app.up.js?v=report5-20261026-fix20261027-ui20261101-dark20261115-v037"></script>
 <script src="/static/js/app.auth.js?v=split-20260824-fix20261027-fix20261030-ui20261101-v029ui20261101-v037"></script>
 <script src="/static/js/app.lottery.js?v=welcomefix-20261026-fix20261027-fix20261030-v029ui20261101-fix20261107-commentmode20261109-v037"></script>
