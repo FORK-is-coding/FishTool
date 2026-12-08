@@ -13,41 +13,6 @@
     margin-bottom: 16px;
 }
 
-/* Chromium 83 flex gap fallback: direct children keep separation on desktop WebEngine. */
-.no-flex-gap .semantic-panel-head > * + * {
-    margin-left: 16px;
-}
-
-.no-flex-gap .semantic-scope > * + * {
-    margin-left: 16px;
-}
-
-.no-flex-gap .semantic-autofold > * + * {
-    margin-left: 8px;
-}
-
-.no-flex-gap .semantic-actions > * + * {
-    margin-left: 10px;
-}
-
-.no-flex-gap .semantic-group-head > * + * {
-    margin-left: 10px;
-}
-
-.no-flex-gap .semantic-member > * + *,
-.no-flex-gap .semantic-item > * + * {
-    margin-left: 8px;
-}
-
-.no-flex-gap .semantic-group-actions > * + *,
-.no-flex-gap .semantic-member-actions > * + * {
-    margin-left: 8px;
-}
-
-.no-flex-gap .semantic-pagination > * + * {
-    margin-left: 12px;
-}
-
 .semantic-panel-head h2 {
     margin: 0;
     color: var(--ink);

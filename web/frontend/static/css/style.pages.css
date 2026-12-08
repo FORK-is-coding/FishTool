@@ -1,6 +1,6 @@
 /* ===== style.pages.css —— 欢迎页（主视觉 / 登录卡 / 快速开始 / 更多）+ 群二维码 + 普采结果 + 结果区域 =====
    C+ v2：白色档案 / 工业平面。新结构（.hero 等，阶段 2 换入）与现有结构（.welcome-header 等）同时可用。
-   本文件保留的 flex gap：.account-report-header（16），兜底见 style.flexgap.css；新写的 flex 容器只用 margin。 */
+   本文件保留的 flex gap：.account-report-header（16）；新写的 flex 容器只用 margin。 */
 
 /* ---------------- 欢迎页主视觉：测绘环 + 斜纹空心大字 + 网点波形带 ---------------- */
 .hero {

@@ -11,35 +11,33 @@
     <!-- 内嵌空图标，避免浏览器默认请求 /favicon.ico 产生无关 404 console 错误。 -->
     <link rel="icon" href="data:,">
     <!-- 版本参数用于让 8000 端口在修复后主动获取最新前端资源，避免浏览器继续使用旧缓存。 -->
-    <link rel="stylesheet" href="/static/css/style.lottery.css?v=split-20260824-ui20261101-commentmode20261109-dark20261115">
-<link rel="stylesheet" href="/static/css/style.lottery.patrol.css?v=patrol20261110-dark20261115">
-<link rel="stylesheet" href="/static/css/style.resident.css?v=split-20260824-ui20261101-dark20261115">
-<link rel="stylesheet" href="/static/css/style.base.css?v=split-20260824-ui20261101-v029ui20261101-dark20261115-navcue20261202-v037-nodot20261207">
-<link rel="stylesheet" href="/static/css/style.pages.css?v=ui-20261026-ui20261101-dark20261115-v037">
+    <link rel="stylesheet" href="/static/css/style.lottery.css?v=split-20260824-ui20261101-commentmode20261109-dark20261115-noflexgap20261208">
+<link rel="stylesheet" href="/static/css/style.lottery.patrol.css?v=patrol20261110-dark20261115-noflexgap20261208">
+<link rel="stylesheet" href="/static/css/style.resident.css?v=split-20260824-ui20261101-dark20261115-noflexgap20261208">
+<link rel="stylesheet" href="/static/css/style.base.css?v=split-20260824-ui20261101-v029ui20261101-dark20261115-navcue20261202-v037-nodot20261207-noflexgap20261208">
+<link rel="stylesheet" href="/static/css/style.pages.css?v=ui-20261026-ui20261101-dark20261115-v037-noflexgap20261208">
 <link rel="stylesheet" href="/static/css/style.log.css?v=progress-20261026-ui20261101-dark20261115">
 <link rel="stylesheet" href="/static/css/style.config.css?v=split-20260824-ui20261101-dark20261115-v037">
 <link rel="stylesheet" href="/static/css/style.comment.css?v=progress-20261026-ui20261101-dark20261115-nodot20261207">
-<link rel="stylesheet" href="/static/css/style.comment.semantic.css?v=semantic-20261102-budget20261104-dark20261115-v037">
+<link rel="stylesheet" href="/static/css/style.comment.semantic.css?v=semantic-20261102-budget20261104-dark20261115-v037-noflexgap20261208">
 <link rel="stylesheet" href="/static/css/style.comment.search.css?v=commentsearch20261202-v037">
-<link rel="stylesheet" href="/static/css/style.up.css?v=split-20260824-ui20261101-dark20261115-v037-nodot20261207">
-<link rel="stylesheet" href="/static/css/style.modal.css?v=split-20261026-toast-fix20261030-ui20261101-v029ui20261101-dark20261115-v037">
+<link rel="stylesheet" href="/static/css/style.up.css?v=split-20260824-ui20261101-dark20261115-v037-nodot20261207-noflexgap20261208">
+<link rel="stylesheet" href="/static/css/style.modal.css?v=split-20261026-toast-fix20261030-ui20261101-v029ui20261101-dark20261115-v037-noflexgap20261208">
 <link rel="stylesheet" href="/static/css/style.responsive.css?v=split-20260824-ui20261101">
-<link rel="stylesheet" href="/static/css/style.logviewer.css?v=split-20260824-ui20261101-dark20261115-v037-logui20261207">
-<link rel="stylesheet" href="/static/css/style.help.css?v=split-20260824-ui20261101">
+<link rel="stylesheet" href="/static/css/style.logviewer.css?v=split-20260824-ui20261101-dark20261115-v037-logui20261207-noflexgap20261208">
+<link rel="stylesheet" href="/static/css/style.help.css?v=split-20260824-ui20261101-noflexgap20261208">
 <link rel="stylesheet" href="/static/css/style.hotspot.css?v=spacing3-20261026-fix20261030-ui20261101-dark20261115-v037">
-<!-- 07 视频拆解页样式；flex 容器不写 gap，放在 flex gap 兜底之前。 -->
+<!-- 07 视频拆解页样式；flex 容器不写 gap。 -->
 <link rel="stylesheet" href="/static/css/style.video_analysis.css?v=video20261201-navcue20261202-v037">
-<!-- 08 创作工作台页样式；flex 容器不写 gap，放在 flex gap 兜底之前。 -->
+<!-- 08 创作工作台页样式；flex 容器不写 gap。 -->
 <link rel="stylesheet" href="/static/css/style.creator_lab.css?v=creator20261202-navcue20261202-v037-radarui20261207">
-<!-- 欢迎页启动公告弹窗的样式；不写 flex gap，放在 flex gap 兜底之前。 -->
-<link rel="stylesheet" href="/static/css/style.notice.css?v=notice20261101-dark20261115-nodot20261207">
-<!-- 新手引导（选择弹窗 + 全屏对话式快速配置）样式；不写 flex gap，放在 flex gap 兜底之前。 -->
+<!-- 欢迎页启动公告弹窗的样式；不写 flex gap。 -->
+<link rel="stylesheet" href="/static/css/style.notice.css?v=notice20261101-dark20261115-nodot20261207-noflexgap20261208">
+<!-- 新手引导（选择弹窗 + 全屏对话式快速配置）样式；不写 flex gap。 -->
 <link rel="stylesheet" href="/static/css/style.onboarding.css?v=onboarding20261203-nodot20261207">
 <link rel="stylesheet" href="/static/css/style.comment.ops.css?v=commentops20261202-v037">
-<!-- 首次启动开场动画与欢迎页重播按钮的样式；不写 flex gap，放在 flex gap 兜底之前。 -->
+<!-- 首次启动开场动画与欢迎页重播按钮的样式；不写 flex gap。 -->
 <link rel="stylesheet" href="/static/css/style.intro.css?v=ui20261101">
-<!-- 桌面端 Chromium 83 的 flex gap 兜底：只在 <html class="no-flex-gap"> 下生效，必须最后加载。 -->
-<link rel="stylesheet" href="/static/css/style.flexgap.css?v=flexgap-20261030-ui20261101-v029ui20261101-flexgap20261105-v037">
 <!-- 主题首帧恢复：必须在 head 同步执行，从 localStorage 读主题并给 <html> 打 data-theme，
      避免 CSS 加载后先闪一下浅色；读取失败（隐私模式等）时保持默认浅色。
      放在开场首屏判断脚本之前：后者依约必须是 head 的最后一个脚本。 -->
@@ -1581,7 +1579,7 @@
     <!-- ECharts 固定为本地静态资源，断网环境不依赖 CDN。 -->
     <script src="/static/vendor/echarts.min.js"></script>
     <!-- 版本参数用于让 8000 端口加载本次弹窗修复后的脚本，避免旧 JS 缓存导致 onclick 无响应。 -->
-    <script src="/static/js/app.core.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-video20261201-creator20261201-navcue20261202-v037"></script>
+    <script src="/static/js/app.core.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-video20261201-creator20261201-navcue20261202-v037-noflexgap20261208"></script>
 <!-- 开场动画控制器：three.js 与 LOGO 数据只在播放完整版时按需加载。 -->
 <script src="/static/js/app.intro.js?v=ui20261101-v029ui20261101-v030-v031-v035-v038" data-three="/static/vendor/three.min.js?v=r160" data-logo="/static/intro/logo-mark.js?v=ui20261101"></script>
 <script src="/static/js/app.hotspot.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-fix20261107-dark20261115-v037-flow20261207"></script>

@@ -213,3 +213,41 @@ def test_open_web_page_rejects_unknown_page_and_waits_for_first_load():
     assert MainWindow.open_web_page(pending, "config") is True
     assert "show_window" in pending.calls
     assert pending.web_view.page().scripts == []
+
+
+class _HealthHost:
+    """check_web_service 所需的最小宿主替身（仅提供 web_port）。"""
+
+    def __init__(self, web_port: int = 18765) -> None:
+        self.web_port = web_port
+
+
+def test_check_web_service_uses_loopback_httpx_without_env_proxy(monkeypatch):
+    """健康检查直连 127.0.0.1:{web_port}/health，0.5s 超时且不读环境代理。"""
+    import httpx
+
+    seen = {}
+
+    class _Resp:
+        def __init__(self, status_code: int) -> None:
+            self.status_code = status_code
+
+    def fake_get(url, **kwargs):
+        seen["url"] = url
+        seen["kwargs"] = kwargs
+        return _Resp(200)
+
+    monkeypatch.setattr("desktop.main_window.httpx.get", fake_get)
+    assert MainWindow.check_web_service(_HealthHost(18765)) is True
+    assert seen["url"] == "http://127.0.0.1:18765/health"
+    assert seen["kwargs"] == {"timeout": 0.5, "trust_env": False}
+
+    monkeypatch.setattr("desktop.main_window.httpx.get", lambda url, **kwargs: _Resp(503))
+    assert MainWindow.check_web_service(_HealthHost(18765)) is False
+
+    def raise_connect_error(url, **kwargs):
+        raise httpx.ConnectError("connection refused")
+
+    monkeypatch.setattr("desktop.main_window.httpx.get", raise_connect_error)
+    assert MainWindow.check_web_service(_HealthHost(18765)) is False
+

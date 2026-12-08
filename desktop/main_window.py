@@ -59,7 +59,7 @@ import subprocess
 # 导入模块
 import time
 # 导入模块
-import requests
+import httpx
 
 # 从 core.logger 导入符号
 from core.logger import get_logger
@@ -727,7 +727,7 @@ class MainWindow(QMainWindow):
         """检查Web服务是否已启动
         # 验证状态/条件，决定下一步分支
         
-        请求 /health 端点，2秒超时。
+        请求 127.0.0.1:{web_port}/health 端点，0.5秒超时（绕过系统代理与 localhost 解析）。
         
         Returns:
             True表示服务已启动
@@ -735,7 +735,11 @@ class MainWindow(QMainWindow):
         """
         try:
             # 发送健康检查请求
-            response = requests.get(f"{self.web_url}/health", timeout=2)
+            response = httpx.get(
+                f"http://127.0.0.1:{self.web_port}/health",
+                timeout=0.5,
+                trust_env=False,
+            )
             return response.status_code == 200
         except Exception as exc:
             # 连接失败视为未启动；记录原因便于定位端口/服务异常。

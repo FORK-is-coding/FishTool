@@ -3,7 +3,7 @@
    视觉基线：C+ v2「白色档案 / 工业平面」，组件数值按终末地官网实测。
    兼容红线（桌面端 QtWebEngine 5.15.2 = Chromium 83）：四边定位分写 top/right/bottom/left；焦点只用 :focus；
    遮罩只写 -webkit- 前缀；新写的 flex 容器一律用 margin 做间距。
-   本文件保留的 flex gap：.logo（10）、.btn（6），兜底见 style.flexgap.css。 */
+   本文件保留的 flex gap：.logo（10）、.btn（6）。 */
 :root {
     color-scheme: light;
     /* 纸面与墨色：6 级灰 */
@@ -1166,7 +1166,7 @@ h3 {
 }
 /* ---------------- 按钮：2px 圆角，高 36px ----------------
    基础 .btn 即次按钮外观（浅灰底 + 颗粒纹理 + 细边）；.btn-primary 叠三层：#383838 底 + 斜向排线 + 左侧 6px 黄色短竖条。
-   保留原有 flex gap 6（图标与文字之间），兜底见 style.flexgap.css。 */
+   保留原有 flex gap 6（图标与文字之间）。 */
 .btn {
     position: relative;
     display: inline-flex;

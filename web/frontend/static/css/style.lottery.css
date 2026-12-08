@@ -10,9 +10,9 @@
 .lottery-quick-actions { display: flex; align-items: stretch; flex-wrap: wrap; gap: 10px; }
 .lottery-quick-actions .btn { flex: 1 1 190px; margin-top: 0; }
 /* 相邻按钮的间距只由 gap 决定，抵消全局 .btn + .btn 的左外边距。本文件先于 style.pages.css 加载，
-   用 html:not(.no-flex-gap) 提高优先级；不支持 gap 时不命中，由 style.flexgap.css 的兜底接管。 */
-html:not(.no-flex-gap) .lottery-quick-actions > .btn,
-html:not(.no-flex-gap) .lottery-modal-actions > .btn { margin-left: 0; }
+   用 html 前缀提高优先级（0,2,1 高于 .btn + .btn 的 0,2,0）。 */
+html .lottery-quick-actions > .btn,
+html .lottery-modal-actions > .btn { margin-left: 0; }
 #lottery-winner-verification-result:not(:empty) { margin-top: 18px; }
 .lottery-draw-card { grid-column: 1 / -1; }
 .lottery-section-heading,

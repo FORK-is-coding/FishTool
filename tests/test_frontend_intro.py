@@ -47,7 +47,7 @@ _JS_RULES = {
     "structuredClone": re.compile(r"\bstructuredClone\b"),
     "Promise.any": re.compile(r"\bPromise\.any\b"),
 }
-# Chromium 83 不支持的 CSS 写法；flex 容器 gap 由 style.flexgap.css 兜底，开场样式直接不写 gap
+# Chromium 83 不支持的 CSS 写法；开场样式也不写 gap
 _CSS_RULES = {
     "inset 简写": re.compile(r"(?<![-\w])inset\s*:"),
     ":is()": re.compile(r":is\("),
@@ -158,11 +158,11 @@ def test_intro_css_textures_use_static_paths() -> None:
 
 # ---------------- index.html 接入 ----------------
 
-def test_intro_stylesheet_before_flexgap_fallback() -> None:
-    """style.intro.css 紧挨在 style.flexgap.css 之前，flex gap 兜底仍是最后一个样式表。"""
+def test_intro_stylesheet_is_last() -> None:
+    """style.intro.css 是最后一个样式表。"""
     links = re.findall(r'<link rel="stylesheet" href="/static/css/([\w.]+\.css)\?v=([^"]+)"', _html())
     names = [name for name, _ in links]
-    assert names[-2:] == ["style.intro.css", "style.flexgap.css"], names
+    assert names[-1:] == ["style.intro.css"], names
     assert dict(links)["style.intro.css"] == "ui20261101"
 
 

@@ -1,6 +1,6 @@
 /* ===== style.modal.css —— 共享卡片规则（鼠标光晕）+ 应用弹窗 + 群二维码弹窗 + 高优先级错误 Toast =====
    C+ v2：白色档案 / 工业平面。弹窗白底 4px 圆角、顶边三色段；Toast 白底 + 左侧状态短条。
-   本文件保留的 flex gap：.app-toast-stack（纵向 10），兜底见 style.flexgap.css。 */
+   本文件保留的 flex gap：.app-toast-stack（纵向 10）。 */
 
 /* 状态小标签与可用项：统一 2px 圆角。 */
 .availability-item {
@@ -269,7 +269,7 @@
     font: 500 11px/1.3 var(--f-mono);
 }
 
-/* 确认弹窗（showAppConfirm）：按钮行靠右，取消在左、确认在右。flex gap 兜底见 style.flexgap.css。 */
+/* 确认弹窗（showAppConfirm）：按钮行靠右，取消在左、确认在右。 */
 .app-modal-actions {
     display: flex;
     justify-content: flex-end;

@@ -513,7 +513,7 @@
 }
 
 /* 账号标签云：弹性居中排布，按词频映射字号；纯纸面底。
-   内边距 24 与 gap 10px 16px 保持不变（style.flexgap.css 的兜底按这两个值扣减）。 */
+   内边距 24 与 gap 10px 16px 保持不变。 */
 .account-tag-cloud {
     display: flex;
     align-content: center;
@@ -575,7 +575,7 @@
     margin-top: 10px;
 }
 
-/* 候选作者按钮：间距只由 gap 决定（兜底文件后加载，仍可覆盖）。 */
+/* 候选作者按钮：间距只由 gap 决定。 */
 .candidate-list > .btn { margin-left: 0; }
 .candidate-item { font-size: 13px; }
 
