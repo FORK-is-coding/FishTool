@@ -30,6 +30,7 @@
         selectedTasks: [],
         comparisons: [],
         comparison: null,
+        commentVideos: [],
         briefs: [],
         brief: null,
         briefSource: null,
@@ -136,7 +137,7 @@
         if (focus) selected.focus();
         if (tab === 'radar') loadRadar();
         if (tab === 'compare') { loadTasks(); loadComparisons(); }
-        if (tab === 'brief') { loadBriefs(); loadTasks(); loadComparisons(); renderBriefSource(); }
+        if (tab === 'brief') { loadBriefs(); loadTasks(); loadComparisons(); loadCommentVideos(); renderBriefSource(); }
     }
 
     function onTabKeyDown(event) {
@@ -467,6 +468,28 @@
         }
     }
 
+    async function loadCommentVideos() {
+        const sel = byId('cl-brief-comment-bvid');
+        if (!sel) return;
+        const cur = sel.value;
+        try {
+            const data = (await apiRequest('/comment/videos', {}, false)).data || {};
+            state.commentVideos = Array.isArray(data.videos) ? data.videos : [];
+        } catch (error) {
+            state.commentVideos = [];
+        }
+        sel.innerHTML = '<option value="">不附加评论反馈</option>' + state.commentVideos.map(function (v) {
+            return `<option value="${escapeHtml(v.bvid)}">${escapeHtml(v.bvid)} ${escapeHtml(v.title || '')}</option>`;
+        }).join('');
+        const target = (state.briefSource && state.briefSource.pendingCommentBvid) || cur;
+        if (target && state.commentVideos.some(function (v) { return v.bvid === target; })) {
+            sel.value = target;
+        }
+        if (state.briefSource && state.briefSource.pendingCommentBvid) {
+            delete state.briefSource.pendingCommentBvid;
+        }
+    }
+
     function collectBriefRequest() {
         const type = val('cl-brief-type') || 'manual';
         const req = {
@@ -475,7 +498,8 @@
             topic: val('cl-brief-topic').trim(),
             goal: val('cl-brief-goal') || 'growth',
             duration_s: Math.max(30, Math.min(1200, parseInt(val('cl-brief-duration') || '180', 10) || 180)),
-            extra: val('cl-brief-extra').trim()
+            extra: val('cl-brief-extra').trim(),
+            comment_bvid: val('cl-brief-comment-bvid').trim()
         };
         if (type === 'radar') {
             if (!state.briefSource || state.briefSource.type !== 'radar') return { error: '请先在「站外热点雷达」里点某条热点旁的「出方案」' };
@@ -776,5 +800,36 @@
         }
     });
 
-    window.CreatorLabPage = { init: init, renderMarkdown: renderMarkdown, switchTab: switchTab };
+    function addCompareTask(taskKey) {
+        if (!taskKey) return;
+        if (state.selectedTasks.indexOf(taskKey) === -1) {
+            if (state.selectedTasks.length >= 6) {
+                showToast('对比列表已满 6 条，请先取消一条', { level: 'warning' });
+            } else {
+                state.selectedTasks.push(taskKey);
+            }
+        }
+        state.tab = 'compare';
+        init();
+    }
+
+    function useVideoTaskForBrief(taskKey, bvid, title) {
+        if (!taskKey) return;
+        setBriefSource({
+            type: 'video_task',
+            ref: { task_key: taskKey },
+            label: `视频拆解 ${bvid || ''}${title ? '《' + title.slice(0, 30) + '》' : ''}`,
+            pendingCommentBvid: bvid || ''
+        });
+        state.tab = 'brief';
+        init();
+    }
+
+    window.CreatorLabPage = {
+        init: init,
+        renderMarkdown: renderMarkdown,
+        switchTab: switchTab,
+        addCompareTask: addCompareTask,
+        useVideoTaskForBrief: useVideoTaskForBrief
+    };
 })();

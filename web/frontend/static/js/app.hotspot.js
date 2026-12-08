@@ -408,6 +408,7 @@ async function loadHotspotLifecycle() {
                 </div>
                 <div class="hotspot-card-actions">
                     ${item.owner_mid ? `<button class="btn btn-secondary btn-sm" type="button" onclick="openHotspotAccount(${Number(item.owner_mid) || 0}, ${jsArg(item.bvid)})">查看上涨账号</button>` : ''}
+                    ${item.bvid ? `<button class="btn btn-secondary btn-sm" type="button" onclick="jumpToVideoAnalysis(${jsArg(item.bvid)})">拆解视频</button>` : ''}
                 </div>
             </article>`;
         }).join('') : '<p class="text-muted">数据积累中，连续采集几天后解锁阶段判断。</p>';
@@ -615,6 +616,18 @@ function jumpToAnalysis(mid) {
     navigateTo('analysis');
     const input = document.getElementById('analyze-uid') || document.getElementById('analysis-uid-or-url');
     if (input) input.value = String(mid);
+}
+
+// 从 01 热点卡片跳转到 07 视频拆解并预填 BV 号。
+function jumpToVideoAnalysis(bvid) {
+    if (!bvid) return;
+    if (typeof navigateTo === 'function') navigateTo('video-analysis');
+    if (window.VideoAnalysisPage && typeof window.VideoAnalysisPage.prefillBvid === 'function') {
+        window.VideoAnalysisPage.prefillBvid(bvid);
+    } else {
+        const input = document.getElementById('va-input');
+        if (input) input.value = String(bvid);
+    }
 }
 
 // 触发一轮采集，成功后进入高频轮询；已失败状态点击可重试。

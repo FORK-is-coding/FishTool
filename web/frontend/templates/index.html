@@ -1545,6 +1545,10 @@
                                 <div class="form-group"><label for="cl-brief-duration">计划时长（秒）</label>
                                     <input id="cl-brief-duration" class="form-control" type="number" min="30" max="1200" step="10" value="180"></div>
                             </div>
+                            <div class="form-group"><label for="cl-brief-comment-bvid">附加观众评论反馈（可选，读取本地已采评论）</label>
+                                <select id="cl-brief-comment-bvid" class="form-control">
+                                    <option value="">不附加评论反馈</option>
+                                </select></div>
                             <div class="form-group"><label for="cl-brief-extra">补充要求（可选）</label>
                                 <textarea id="cl-brief-extra" class="form-control" rows="2" maxlength="500"></textarea></div>
                             <div class="cl-actions">
@@ -1580,7 +1584,7 @@
     <script src="/static/js/app.core.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-video20261201-creator20261201-navcue20261202-v037"></script>
 <!-- 开场动画控制器：three.js 与 LOGO 数据只在播放完整版时按需加载。 -->
 <script src="/static/js/app.intro.js?v=ui20261101-v029ui20261101-v030-v031-v035-v038" data-three="/static/vendor/three.min.js?v=r160" data-logo="/static/intro/logo-mark.js?v=ui20261101"></script>
-<script src="/static/js/app.hotspot.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-fix20261107-dark20261115-v037"></script>
+<script src="/static/js/app.hotspot.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-fix20261107-dark20261115-v037-flow20261207"></script>
 <!-- 第三批 g：事件工作台 / 机会列表 / 证据回看 / 最小反馈（新增脚本，不改既有结构）。 -->
 <script src="/static/js/app.events.js?v=batch3h-20261003-fix20261027-fix20261107"></script>
 <script src="/static/js/app.comment.js?v=progress-20261026-ui20261101-semantic20261102-budget20261104-dark20261115-v037"></script>
@@ -1596,9 +1600,9 @@
 <!-- AI 伪人巡检：依赖 app.core.js 工具与 app.ui.js 的 mountAppModal/showAppConfirm，须在二者之后加载。 -->
 <script src="/static/js/app.lottery.patrol.js?v=patrol20261110-ui20261110-v037"></script>
 <!-- 07 视频拆解：依赖 app.core.js 工具与 app.ui.js 的 mountAppModal/showAppConfirm，须在二者之后加载。 -->
-<script src="/static/js/app.video_analysis.js?v=video20261201-v037"></script>
+<script src="/static/js/app.video_analysis.js?v=video20261201-v037-flow20261207"></script>
 <!-- 08 创作工作台：依赖 app.core.js 工具（含 PAGE_EN/PAGE_NO）与 app.ui.js 弹窗，须在二者之后加载。 -->
-<script src="/static/js/app.creator_lab.js?v=creator20261202-v037-radarui20261207"></script>
+<script src="/static/js/app.creator_lab.js?v=creator20261202-v037-radarui20261207-flow20261207"></script>
 <!-- 新手引导：依赖 app.ui.js 的 mountAppModal / showAppConfirm 与 app.auth.js 的扫码函数，须在二者之后、启动公告之前加载。 -->
 <script src="/static/js/app.onboarding.js?v=onboarding20261203"></script>
 <!-- 欢迎页启动公告：依赖 app.ui.js 的 mountAppModal，必须在它之后加载。 -->
