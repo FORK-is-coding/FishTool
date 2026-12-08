@@ -1,0 +1,1168 @@
+{
+  "version": "1.0",
+  "source": "bilibili_ranking_and_acg_controversy_2026_12",
+  "description": "129 real desensitized Bilibili comments collected from ranking & controversial ACG game videos, annotated with internet slang/meme lookup verification.",
+  "samples": [
+    {
+      "id": "bili_eval_001",
+      "source_bvid": "BV1eTkxzQEo7",
+      "video_topic": "游戏热榜·原神7.3版本PV",
+      "content": "这时候一发十连出冰之女皇的，且双金不歪的旅行者就要疑惑了？",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "原神PV热评玩梗假设（十连双金不歪），偏调侃中性"
+    },
+    {
+      "id": "bili_eval_002",
+      "source_bvid": "BV1eTkxzQEo7",
+      "video_topic": "游戏热榜·原神7.3版本PV",
+      "content": "想建一座“我们终将重逢”的楼",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "单纯盖楼打卡"
+    },
+    {
+      "id": "bili_eval_003",
+      "source_bvid": "BV1zDkaz2Eyc",
+      "video_topic": "游戏热榜·绝区零挽昼高光展示",
+      "content": "挽昼和其他4个虚狩的气质截然不同。她本属于空洞一方，是对立势力的叛离者，是背离始主的叛徒。她来到人类的世界，所求的不只是拯救世界，也是想在此寻得一处可以安息的地方。所有的重担与秘密，她全都独自扛下，无人分担，是独自背负宿命前行的孤胆英雄。 史上很难找到同时集齐这三点的： ✅ 原本属于敌对势力、背叛原有阵营 ✅ 独自承担救世重任，几乎没有依靠 ✅ 战斗的终极心愿不是胜利或复仇。 ZZZ牛逼",
+      "gold_sentiment": "positive",
+      "challenge_type": "substring_trap",
+      "annotation_note": "正面夸角色塑造与剧情，含‘牛逼’；原词典误匹配单字‘牛’"
+    },
+    {
+      "id": "bili_eval_004",
+      "source_bvid": "BV1zDkaz2Eyc",
+      "video_topic": "游戏热榜·绝区零挽昼高光展示",
+      "content": "绝区零你没有心，不仅让我吃保底，保底还歪了，邦布也是吃保底，这是一个新手该有的爆率吗",
+      "gold_sentiment": "negative",
+      "challenge_type": "substring_trap",
+      "annotation_note": "吐槽抽卡吃保底还歪爆率差，因游戏名‘绝区零’含‘绝’字被误判positive"
+    },
+    {
+      "id": "bili_eval_005",
+      "source_bvid": "BV1Y5CwzXEMk",
+      "video_topic": "游戏热榜·绝区零挽昼65000分/绝境",
+      "content": "01挽昼27词条单人2w，打了5个小时",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "客观陈述通关练度与耗时（01挽昼27词条单人2w）"
+    },
+    {
+      "id": "bili_eval_006",
+      "source_bvid": "BV1Y5CwzXEMk",
+      "video_topic": "游戏热榜·绝区零挽昼65000分/绝境",
+      "content": "大师，这个“凶”是何意呀？",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "向UP主提问视频界面‘凶’字含义"
+    },
+    {
+      "id": "bili_eval_007",
+      "source_bvid": "BV177kpzEEGN",
+      "video_topic": "游戏热榜·少前2追放莉丝贝特PV",
+      "content": "汉斯， 你的咖啡真难喝",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "玩《英雄连》‘汉斯的咖啡真难喝’历史文化名梗（调侃德军士兵煮咖啡难喝），属中性玩梗接龙而非对游戏本身的负面评价"
+    },
+    {
+      "id": "bili_eval_008",
+      "source_bvid": "BV177kpzEEGN",
+      "video_topic": "游戏热榜·少前2追放莉丝贝特PV",
+      "content": "01:11 等一下，德皇就比海伦娜高一点点吗（？）",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "调侃角色身高对比提问"
+    },
+    {
+      "id": "bili_eval_009",
+      "source_bvid": "BV177kpzEEGN",
+      "video_topic": "游戏热榜·少前2追放莉丝贝特PV",
+      "content": "德皇好像不到1米5吧，枪比人高",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "客观描述身高比例（‘好像不到1米5’），含‘好像’的‘好’被误判positive"
+    },
+    {
+      "id": "bili_eval_010",
+      "source_bvid": "BV177kpzEEGN",
+      "video_topic": "游戏热榜·少前2追放莉丝贝特PV",
+      "content": "冷知识，德皇靴子跟很高",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "客观补充角色鞋跟冷知识"
+    },
+    {
+      "id": "bili_eval_011",
+      "source_bvid": "BV15r1kz5Eod",
+      "video_topic": "游戏热榜·异环角色实机战斗",
+      "content": "我已经预测到了，所有柯林斯家族成员必定提前出妮夏",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "玩角色家族玄学抽卡梗"
+    },
+    {
+      "id": "bili_eval_012",
+      "source_bvid": "BV15r1kz5Eod",
+      "video_topic": "游戏热榜·异环角色实机战斗",
+      "content": "这个跑图能力也是越来越强了",
+      "gold_sentiment": "positive",
+      "challenge_type": "plain_positive",
+      "annotation_note": "正面夸赞角色跑图能力越来越强"
+    },
+    {
+      "id": "bili_eval_013",
+      "source_bvid": "BV15r1kz5Eod",
+      "video_topic": "游戏热榜·异环角色实机战斗",
+      "content": "艾斯特砍了喷气飞行和爬墙",
+      "gold_sentiment": "negative",
+      "challenge_type": "substring_trap",
+      "annotation_note": "吐槽角色机制被削弱砍了喷气飞行；原词典误命中‘喷气’的‘喷’"
+    },
+    {
+      "id": "bili_eval_014",
+      "source_bvid": "BV15r1kz5Eod",
+      "video_topic": "游戏热榜·异环角色实机战斗",
+      "content": "幻塔早就有的东西",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "客观指出同类机制在幻塔早就存在"
+    },
+    {
+      "id": "bili_eval_015",
+      "source_bvid": "BV1A1kpzFEUC",
+      "video_topic": "游戏热榜·白银之城公测前瞻",
+      "content": "刚来，这人爆料准吗？",
+      "gold_sentiment": "neutral",
+      "challenge_type": "risk_false_positive",
+      "annotation_note": "中性求证‘这人爆料准吗？’，非舆情危机；原词典命中‘爆料’误报risk"
+    },
+    {
+      "id": "bili_eval_016",
+      "source_bvid": "BV1A1kpzFEUC",
+      "video_topic": "游戏热榜·白银之城公测前瞻",
+      "content": "冲着推理题材来的，主线不强求，支线要是保持一些硬核本格的谜题设计大概率会玩下去。",
+      "gold_sentiment": "positive",
+      "challenge_type": "negation",
+      "annotation_note": "正面期待推理题材与硬核谜题，含‘主线不强求’"
+    },
+    {
+      "id": "bili_eval_017",
+      "source_bvid": "BV1chCTz7EJb",
+      "video_topic": "游戏热榜·明日方舟技力竞速",
+      "content": "因为这次只放了比较快的干员，提前筛选过一次，2技能一套打满都充不满的话就太慢了",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "UP主客观解释视频测试筛选标准"
+    },
+    {
+      "id": "bili_eval_018",
+      "source_bvid": "BV14SynzvEFp",
+      "video_topic": "游戏热榜·重返未来1999爱丝琳PV",
+      "content": "莫名想到割草tv",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "联想到‘割草tv’梗，无明显情感倾向"
+    },
+    {
+      "id": "bili_eval_019",
+      "source_bvid": "BV14SynzvEFp",
+      "video_topic": "游戏热榜·重返未来1999爱丝琳PV",
+      "content": "好接地气的拖拉机（",
+      "gold_sentiment": "positive",
+      "challenge_type": "plain_positive",
+      "annotation_note": "正面夸PV细节好接地气"
+    },
+    {
+      "id": "bili_eval_020",
+      "source_bvid": "BV14SynzvEFp",
+      "video_topic": "游戏热榜·重返未来1999爱丝琳PV",
+      "content": "拖拉机让我想起某个会放神人音乐的割草游戏",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "‘神人音乐’在B站黑话中指抽象/魔性洗脑，并非夸赞‘神作’，含‘神’误判positive"
+    },
+    {
+      "id": "bili_eval_021",
+      "source_bvid": "BV1VEkrz8EtP",
+      "video_topic": "游戏热榜·星铁不可知域3500星琼",
+      "content": "只有没有报错都是正常范围内的～要看暂离后能不能恢复",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "互助回复说明属于正常范围"
+    },
+    {
+      "id": "bili_eval_022",
+      "source_bvid": "BV1VEkrz8EtP",
+      "video_topic": "游戏热榜·星铁不可知域3500星琼",
+      "content": "宝宝截个图看看 是不是差分宇宙没有解锁所以界面不一样导致的",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "玩家互助排查界面差异（‘差分宇宙’），含‘差’字被误判negative"
+    },
+    {
+      "id": "bili_eval_023",
+      "source_bvid": "BV1W8C3zeEXm",
+      "video_topic": "游戏热榜·社畜粥批与裁员",
+      "content": "悲报：视频里提到的舟同事已于今日被裁😭",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "悲报：同好同事被裁员，悲伤情绪"
+    },
+    {
+      "id": "bili_eval_024",
+      "source_bvid": "BV1W8C3zeEXm",
+      "video_topic": "游戏热榜·社畜粥批与裁员",
+      "content": "听得我又难受一点了，往大了说ai这个发展趋势，普通人这个部门又要何去何从因为学医，收到ai的冲击暂时不如别的专业大，但是这个专业本来就是一坨，ai估计都懒得来花太大力气冲击....中间gap一年去考试，结果体检下岸了，同时顺手看了个研，只好读这个双非硕也不知道是好事是坏事。以前什么宏图伟志到现在都只能在被问未来的打算时讪笑着说“这个环境，走一步看一步嘛”",
+      "gold_sentiment": "negative",
+      "challenge_type": "substring_trap",
+      "annotation_note": "倾诉学医与考公受挫、专业是一坨；因‘只好’含‘好’被反判positive"
+    },
+    {
+      "id": "bili_eval_025",
+      "source_bvid": "BV1AMkszAEKS",
+      "video_topic": "游戏热榜·明日方舟文本随机",
+      "content": "什么时候给评论区加个置顶多个的功能😠",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "建议评论区加‘置顶多个’功能，因‘置顶’含‘顶’字被误判positive"
+    },
+    {
+      "id": "bili_eval_026",
+      "source_bvid": "BV1AMkszAEKS",
+      "video_topic": "游戏热榜·明日方舟文本随机",
+      "content": "哇还有文献出处",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "感叹还有文献出处"
+    },
+    {
+      "id": "bili_eval_027",
+      "source_bvid": "BV1gLkWzzETx",
+      "video_topic": "全站热榜·上线就送十连抽",
+      "content": "为什么我家番茄长得这么雷霆",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "玩番茄‘雷霆’调侃梗"
+    },
+    {
+      "id": "bili_eval_028",
+      "source_bvid": "BV1R9GJzcEgZ",
+      "video_topic": "二游节奏·原绝崩作画问题争议",
+      "content": "25号更新，26号就把bug和作画修了，连我没抽橘福福都拿到补偿。",
+      "gold_sentiment": "positive",
+      "challenge_type": "plain_positive",
+      "annotation_note": "肯定官方25号更新26号迅速修完bug并全服补偿"
+    },
+    {
+      "id": "bili_eval_029",
+      "source_bvid": "BV1R9GJzcEgZ",
+      "video_topic": "二游节奏·原绝崩作画问题争议",
+      "content": "如果放在隔壁發生了應該又要節奏不斷了",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "中立假设放在隔壁会起节奏"
+    },
+    {
+      "id": "bili_eval_030",
+      "source_bvid": "BV1R9GJzcEgZ",
+      "video_topic": "二游节奏·原绝崩作画问题争议",
+      "content": "放在隔壁，不多说起码5W楼起步，退坑1/5人",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "顺着假设隔壁节奏规模"
+    },
+    {
+      "id": "bili_eval_031",
+      "source_bvid": "BV1Y6EtzeE9k",
+      "video_topic": "二游节奏·鸣潮限时活动PVP",
+      "content": "主要是，确实有一部分pc党，不想去鼓捣什么 云鸣潮，也只有晚上才有时间上线，一看到这活动限时确实会心态炸裂（特别是加班回来的）",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "批评限时活动让PC党上班族心态炸裂"
+    },
+    {
+      "id": "bili_eval_032",
+      "source_bvid": "BV1Y6EtzeE9k",
+      "video_topic": "二游节奏·鸣潮限时活动PVP",
+      "content": "兄弟都无语了。。。上班忙的要死，下班晚了还压不上，但凡他跟赞妮那个签到活动一样可以网页登录也行啊。手机里面没下游戏也不犯天条哇目前感觉应该是不会改了，差不多已经放弃拿满奖励了",
+      "gold_sentiment": "negative",
+      "challenge_type": "substring_trap",
+      "annotation_note": "吐槽限时活动对上班族极其无语并放弃奖励；原词典误命中角色名‘赞妮’的‘赞’"
+    },
+    {
+      "id": "bili_eval_033",
+      "source_bvid": "BV1Y6EtzeE9k",
+      "video_topic": "二游节奏·鸣潮限时活动PVP",
+      "content": "真的羡慕 还在幻想上班打工每周有双休的学生",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "自嘲/调侃羡慕以为上班有双休的学生"
+    },
+    {
+      "id": "bili_eval_034",
+      "source_bvid": "BV1Y6EtzeE9k",
+      "video_topic": "二游节奏·鸣潮限时活动PVP",
+      "content": "如果有人支持这种 限时活动时间行为，那不如直接把材料本改 成周几开放，更支持商厂日活，人老游戏都知道有问题就给限时开放，越活越回去了",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "反讽支持限时活动的人（‘越活越回去了’），含两个‘支持’被误判positive"
+    },
+    {
+      "id": "bili_eval_035",
+      "source_bvid": "BV1BPWGzrEYT",
+      "video_topic": "二游节奏·归龙潮关服与游戏节奏",
+      "content": "摸摸，委屈就不要发散 无端恶意给别人，好吗？",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "温和劝慰‘委屈就不要发散无端恶意给别人，好吗？’，因‘好吗’误判positive"
+    },
+    {
+      "id": "bili_eval_036",
+      "source_bvid": "BV1ajA6eNEmk",
+      "video_topic": "二游节奏·崩铁活动嘲讽玩家",
+      "content": "这下明白为什么中国 大力禁止黄赌毒了吧？只需要一句愿赌服输，就能打出超击破，让那些 赌徒大破防，可见这东西粘上一点就能让人失去理智。都想赌那五十万，偏偏认不清自己的非酋体质！崩铁这波直接演示碰这东西的后果，也算让人更深刻的了解黄“赌”毒危害了吧？ 这次真应该夸崩铁做了一次典型的例子和宣传",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "借‘愿赌服输’玩梗调侃崩铁五十万星琼活动"
+    },
+    {
+      "id": "bili_eval_037",
+      "source_bvid": "BV1ajA6eNEmk",
+      "video_topic": "二游节奏·崩铁活动嘲讽玩家",
+      "content": "是啊，你可以在这个活动开始之前说他不好，说活动奖励少，但不该是在活动之前说他很好说你想一无所有或者赢下所有，赌输之后再说不好",
+      "gold_sentiment": "neutral",
+      "challenge_type": "negation",
+      "annotation_note": "讨论活动前后心态反差，含‘说他不好’与‘说他很好’"
+    },
+    {
+      "id": "bili_eval_038",
+      "source_bvid": "BV1ajA6eNEmk",
+      "video_topic": "二游节奏·崩铁活动嘲讽玩家",
+      "content": "这也能洗",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "‘这也能洗’明确表达对洗地的不满与负面态度"
+    },
+    {
+      "id": "bili_eval_039",
+      "source_bvid": "BV1ajA6eNEmk",
+      "video_topic": "二游节奏·崩铁活动嘲讽玩家",
+      "content": "但是被很多玩家拿去嘲讽别人，这就是问题，堵住那些带节奏的嘴是不大可能，只能怪官方自己口不择言。",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "批评官方口不择言导致玩家拿去嘲讽他人"
+    },
+    {
+      "id": "bili_eval_040",
+      "source_bvid": "BV1ajA6eNEmk",
+      "video_topic": "二游节奏·崩铁活动嘲讽玩家",
+      "content": "但就是早不出晚不出，恰巧赶到风口浪尖的时候发出来了",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "质疑恰巧在风口浪尖发出来时机失当"
+    },
+    {
+      "id": "bili_eval_041",
+      "source_bvid": "BV1ZtCxB3E3J",
+      "video_topic": "二游节奏·崩铁3.7剧情与流水争议",
+      "content": "好耶开饭！ 各位看完觉得有趣的话，记得点赞分享投币哟~ 让更多人参与进来讨论，发视频最重要的是图个热闹",
+      "gold_sentiment": "positive",
+      "challenge_type": "plain_positive",
+      "annotation_note": "鼓励UP主、求三连支持"
+    },
+    {
+      "id": "bili_eval_042",
+      "source_bvid": "BV1ZtCxB3E3J",
+      "video_topic": "二游节奏·崩铁3.7剧情与流水争议",
+      "content": "up您也提了是一开始就超抖，但是后续不行。有没有一种可能是因为打开游戏直接限定池直接骑脸，导致好多平常要先过完剧情之后闲下来之后才抽卡的玩家有一部分怀着“来都来了”的心理打算先抽完再过剧情，这个原因导致的开局超抖后续不行。实际上可能都超抖不了，只不过是因为打开游戏限定池骑脸让很多不同时间段的流水集中在了开头一起罢了。更不要说在你这个视频里那些认同过完剧情后悔氪金的观众这部分了，毕竟要是打开游戏限定池不骑脸，这部分观众类似的玩家也有不少不会氪了",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "理性拆解开局超抖后续乏力的产品排期原因"
+    },
+    {
+      "id": "bili_eval_043",
+      "source_bvid": "BV1ZtCxB3E3J",
+      "video_topic": "二游节奏·崩铁3.7剧情与流水争议",
+      "content": "我就是老懂说的开服就冲6命的人，甚至充的是6+5昔涟和2+1的风堇给昔涟当主C打，没办法，这个角色我看到的第一眼就直接深深爱上了。说是对爱莉希雅的爱屋及乌也不算错，但我不把她俩当一个人。 这个结局，出于无法违背本心——违背自己的「真我」的理由（对爱莉希雅和昔涟的强烈热切的喜爱），我认为翁法罗斯整个大篇章或许是个好故事，但这个结局我实在无法喜欢。 这个结局对昔涟实在太残忍。这位刚刚获得自由、领悟了“爱”为何物的存在，为了稳固这个胜利的果实，一胜利就主动选择自我牺牲和解构，步入了一个永恒的、孤独的循环。她拯救了所有，唯独没有拯救她自己。连我都对此无能为力。昔涟甚至连半刻留给自己的时间都没有。她轮回了33550337次，结果胜利了还要继续轮回，还要被剥夺未来——倘若对我而言比起这个世界你更重要呢？都说要为这个世界上一切美好而战但你就是那个最美好的一切呢？昔涟选择的明明是一个以她的自我为祭品的囚笼，一个永恒的监牢。 这其中的孤独与残酷，远非“浪漫”可以形容。我是绝对绝对不会接受的。 直说了：社区说过完这个结局的感受是怅然若失，我觉得是说得太轻了。 于我，是凌迟。 就这一周，巨大的虚无、惆怅和绝望压倒了一切，让我再没心思去感受什么“浪漫”……就别说“浪漫”了，这个结局甚至是一种“致郁”，搞得我心情极度消极和低落，甚至极大影响我的日常生活和工作，比那些能在过剧情时或过剧情后能够哭出来的人都要坏得多。我当时的感受是仿佛所有的情绪和感觉都在瞬间被冻结，大脑超载到无法说服自己接受就这么完了。而最后当我彻底反应过来，只剩下一种无声的、庞大的钝痛——这不是悲伤，这简直是一种创伤性的休克。我不敢去细想，越想越破防，每回忆一次都像是把心里缺的那块口子撕大的过程。 还好自己会创作，早早开始筹备自拟结局，直觉告诉我米哈游不会在11月12号兑现那些假药，而结果的确如我所言。这天彻底盖棺定论后，我才鼓起勇气去直面结局自己写了一个IF，这才让我稍微好受一些。 看社区这么久，我已经变成一个绝对主观的人，我第一时间过完剧情，不受任何外部讨论影响扪心自问时，我对这个结局就是绝对谈不上喜欢。于我而言就是一本情节精彩、文笔极好的《亡妻回忆录》。 摁自己头强行逼自己去认同喜欢接受这个结局，只会让我感到无比别扭，无疑是一件绝对违背自己本心、或者说，违背自己的「真我」的事情。 不喜欢就是不喜欢。",
+      "gold_sentiment": "negative",
+      "challenge_type": "mixed_contrast",
+      "annotation_note": "深度长评：肯定角色与前半篇章，但强烈痛批结局是‘凌迟/致郁/绝不接受/不喜欢’；原词典因正词多反判高置信positive"
+    },
+    {
+      "id": "bili_eval_044",
+      "source_bvid": "BV1ZtCxB3E3J",
+      "video_topic": "二游节奏·崩铁3.7剧情与流水争议",
+      "content": "和我的感受太像了，我也从来没将崩3爱莉希雅和昔涟当成过同一个人， 我和很多人讲过，黄泉在匹诺康尼尾声说过： “爷： 我可能也见过....和你相似的人。 黄泉： 这样啊...你也有类似的经历吗? 那你应当知道，我和你记忆中的她并非同一人 ” 快1年的时间，从迷迷到小昔涟再到大昔涟，经历了这么多，我不可能不喜欢、不会爱上昔涟。 什么怅然若失呀，爷是实打实的失去了宝贝迷迷宝贝昔涟呀。。。。 这次的剧情真的，我觉得还行的，但这个结局真的就让人很恶心，很折磨，很糟糕。 真的折腾人一个多星期，到现在也无法彻底释怀。",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "附议楼上，痛批结局让人‘很恶心，很折磨，很糟糕’"
+    },
+    {
+      "id": "bili_eval_045",
+      "source_bvid": "BV1YFSZBGEm7",
+      "video_topic": "二游节奏·为什么二游一定要出男角色",
+      "content": "那个散兵销冠的图有人来发一个嘛，这个就证明了为啥要出男角色。 还有就是二创，不说别的，菲林斯和琪亚娜，出场时间差的远了，但是现在在老福特参与度也都2.3万。",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "用周边数据论证出男角色必要性，因‘时间差的远了’含‘差’被误判negative"
+    },
+    {
+      "id": "bili_eval_046",
+      "source_bvid": "BV1YFSZBGEm7",
+      "video_topic": "二游节奏·为什么二游一定要出男角色",
+      "content": "笑死了，之前看评论区男玩家都不承认周边氪金的说又不是在游戏内氪金，出男角色就是没热度，抽男角色的人支撑不起流水，所以不爱出男角色每次散卡池都被乳了又乳",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "‘笑死了’吐槽社区对男角色销量的双标与嘲讽"
+    },
+    {
+      "id": "bili_eval_047",
+      "source_bvid": "BV1YFSZBGEm7",
+      "video_topic": "二游节奏·为什么二游一定要出男角色",
+      "content": "男女都抽，但是没有男角色的游戏我是不会入坑的，男角色少我也会退坑的（纳塔抽完基尼奇就退坑了，小杜林up回坑的）",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "表达个人抽卡与入坑偏好（没男角色不玩）"
+    },
+    {
+      "id": "bili_eval_048",
+      "source_bvid": "BV1RugDzyEZi",
+      "video_topic": "二游节奏·异环借鉴鸣潮争议",
+      "content": "能别乱起哄造谣了吗，至少目前我还没看到明和异环吵过🤣",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "劝阻不要造谣引战"
+    },
+    {
+      "id": "bili_eval_049",
+      "source_bvid": "BV1Y7NJz3EGZ",
+      "video_topic": "二游节奏·崩铁剧情跳过争议",
+      "content": "剧情跳过这玩意本身就应该是很正常的，不知怎的就变成有争议的东西了",
+      "gold_sentiment": "neutral",
+      "challenge_type": "risk_false_positive",
+      "annotation_note": "中性讨论‘剧情跳过怎么变成有争议的东西’，非舆情预警事件；原词典命中‘争议’误报risk"
+    },
+    {
+      "id": "bili_eval_050",
+      "source_bvid": "BV1Y7NJz3EGZ",
+      "video_topic": "二游节奏·崩铁剧情跳过争议",
+      "content": "反正我的评价是，游戏又不是玩家做的，游戏公司做成啥就玩啥呗，反正我没听过哪个游戏压着玩家玩的",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "佛系看法：爱玩就玩不爱玩就不玩"
+    },
+    {
+      "id": "bili_eval_051",
+      "source_bvid": "BV1mKte65Epq",
+      "video_topic": "二游节奏·崩铁膨胀节奏结局",
+      "content": "原汤化原食这一块",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "‘原汤化原食’玩梗调侃"
+    },
+    {
+      "id": "bili_eval_052",
+      "source_bvid": "BV1mKte65Epq",
+      "video_topic": "二游节奏·崩铁膨胀节奏结局",
+      "content": "5/6了已经，再走1/6崩铁就可以关服了",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "调侃节奏进度5/6，再走1/6就可以关服了"
+    },
+    {
+      "id": "bili_eval_053",
+      "source_bvid": "BV14pA5zyEji",
+      "video_topic": "二游节奏·对崩铁官号评论区失望",
+      "content": "种姓制游戏？种姓制社区！星铁社区生物多样性大赏 来支持下谢谢喵",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "反讽‘种姓制游戏/种姓制社区’，结尾‘来支持下谢谢喵’是反话；原词典命中‘支持’误判positive"
+    },
+    {
+      "id": "bili_eval_054",
+      "source_bvid": "BV14pA5zyEji",
+      "video_topic": "二游节奏·对崩铁官号评论区失望",
+      "content": "我对3.7就是 货币战争爽局来刷视频然后吃到一堆节奏，爽了又没有完全爽",
+      "gold_sentiment": "neutral",
+      "challenge_type": "mixed_contrast",
+      "annotation_note": "自述既觉得玩法爽局不错又被节奏恶心到，爽了又没有完全爽"
+    },
+    {
+      "id": "bili_eval_055",
+      "source_bvid": "BV1EEXBBuEit",
+      "video_topic": "二游评价·主观评价头部二游",
+      "content": "行吧，看了一下简介，对于你的主观看法我只认同部分",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "理性表达只认同部分观点"
+    },
+    {
+      "id": "bili_eval_056",
+      "source_bvid": "BV18inR6fEmS",
+      "video_topic": "二游评价·鸣潮与二游对比",
+      "content": "你这“鸣潮”是念“huawei”吗",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "玩‘huawei’对标调侃梗"
+    },
+    {
+      "id": "bili_eval_057",
+      "source_bvid": "BV18inR6fEmS",
+      "video_topic": "二游评价·鸣潮与二游对比",
+      "content": "可以看出来鸣潮最近没整新活，不然up就有新素材了",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "调侃最近没整新活"
+    },
+    {
+      "id": "bili_eval_058",
+      "source_bvid": "BV1bZzTBNEGb",
+      "video_topic": "二游评价·崩铁舆论环境正常吗",
+      "content": "崩铁能黑的其实基本只有数值控制了吧。至于长草对很多人来说也都是优点，其他的剧情音乐什么的主观性太强，我个人也是觉得是挺优秀的。我唯一不满意的就是数值控制了，角色与角色之间待遇差距太大，我3.0最喜欢的就是遐蝶和大黑塔，遐蝶是怎么加金都有提升，提升越来越大，售后出到抽不完。大黑塔则是越加金提升越小，二命后面四个命座，缇宝除一命后面的命座，还有夏老师单纯看成塔售后也是挺幽默的。尤其是昔涟刚出来的那段时间吧，那期混沌我把21塔踢了换成00风专昔涟打的居然更快。虽然打满依然压力不大，但是心里真的是很不舒服的，看着自己喜欢的主c被慢慢淘汰，金数越来越高，但是打的却越来越慢",
+      "gold_sentiment": "positive",
+      "challenge_type": "mixed_contrast",
+      "annotation_note": "整体认可剧情、音乐和长草节奏，仅对个别角色命座/数值控制不满（总体偏肯定）"
+    },
+    {
+      "id": "bili_eval_059",
+      "source_bvid": "BV1bZzTBNEGb",
+      "video_topic": "二游评价·崩铁舆论环境正常吗",
+      "content": "崩铁是少有的能让我xp+强度双满足的游戏，剧情方面我个人觉得翁法罗斯大版本总体也不错。反正玩爽了就给他氪一些，玩的不舒服就淡游",
+      "gold_sentiment": "positive",
+      "challenge_type": "plain_positive",
+      "annotation_note": "明确正面：‘xp+强度双满足，剧情总体不错’"
+    },
+    {
+      "id": "bili_eval_060",
+      "source_bvid": "BV1XHtz6BEsj",
+      "video_topic": "二游吐槽·抑制膨胀被斩杀",
+      "content": "铁凹一把真得是身心俱疲，压线的队伍去打基本都是10min往上了",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "吐槽打高难凹一把‘身心俱疲’"
+    },
+    {
+      "id": "bili_eval_061",
+      "source_bvid": "BV1XHtz6BEsj",
+      "video_topic": "二游吐槽·抑制膨胀被斩杀",
+      "content": "包的，运气不好一被打死就得重开，真力竭了",
+      "gold_sentiment": "negative",
+      "challenge_type": "substring_trap",
+      "annotation_note": "吐槽‘真力竭了，一被打死就得重开’，因口癖‘包的’或‘不好’含‘好’被原词典判为positive"
+    },
+    {
+      "id": "bili_eval_062",
+      "source_bvid": "BV1XHtz6BEsj",
+      "video_topic": "二游吐槽·抑制膨胀被斩杀",
+      "content": "末日节点2队伍换dot队，不带生存，能提800分至少。",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "纯攻略配队提分建议"
+    },
+    {
+      "id": "bili_eval_063",
+      "source_bvid": "BV1XHtz6BEsj",
+      "video_topic": "二游吐槽·抑制膨胀被斩杀",
+      "content": "没阮梅二阶段很难不死这大飞蓄力下来之后韧性条要打半天，除非我那个狼全程a。感谢你的建议，但是我认为这玩意提个这么几百分，也改变不了这个末日我打的简直是赤石的事实。还有就是我的观点和说的一致，其他游戏我凹是在提升我的操作，这游戏我纯粹感觉是在赌我的脆皮角色不要被一套肘死，所以我认为这末日凹的越久我越觉得没意义。最后还是感谢你的建议吧",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "明确批评打末日幻影简直是‘赤石’（吃屎谐音黑话），认为越凹越没意义；原词典漏判为neutral"
+    },
+    {
+      "id": "bili_eval_064",
+      "source_bvid": "BV1S2X9BNE5n",
+      "video_topic": "二游吐槽·崩铁金数要求变高",
+      "content": "因为送的多啊，0氪不算通票一个月将近100抽了，我原神少女卡池结束到现在两个多月是110抽",
+      "gold_sentiment": "positive",
+      "challenge_type": "substring_trap",
+      "annotation_note": "肯定福利送得多，含‘原神’的‘神’误匹配"
+    },
+    {
+      "id": "bili_eval_065",
+      "source_bvid": "BV1S2X9BNE5n",
+      "video_topic": "二游吐槽·崩铁金数要求变高",
+      "content": "策划有点像小日子为了解决经济问题，每个月多发钱",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "调侃策划发福利像发钱通胀"
+    },
+    {
+      "id": "bili_eval_066",
+      "source_bvid": "BV1S2X9BNE5n",
+      "video_topic": "二游吐槽·崩铁金数要求变高",
+      "content": "额。。。不能0T的就是区是吧？回合制游戏最怕的是喜欢的角色没有上场的机会，而不是0T满分",
+      "gold_sentiment": "negative",
+      "challenge_type": "substring_trap",
+      "annotation_note": "吐槽‘不能0T的就是区（蛆）是吧？’反感强度党唯0T论；原词典命中‘喜欢’误判positive"
+    },
+    {
+      "id": "bili_eval_067",
+      "source_bvid": "BV1S2X9BNE5n",
+      "video_topic": "二游吐槽·崩铁金数要求变高",
+      "content": "事实情况是客观的，不是说你打满现象就不存在了",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "冷静回应问题客观存在"
+    },
+    {
+      "id": "bili_eval_068",
+      "source_bvid": "BV1S2X9BNE5n",
+      "video_topic": "二游吐槽·崩铁金数要求变高",
+      "content": "这只是有环境的错觉罢了，环境一撤很快原形毕露",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "批评只是靠环境抬，环境一撤原形毕露"
+    },
+    {
+      "id": "bili_eval_069",
+      "source_bvid": "BV14pbj6YEdQ",
+      "video_topic": "二游吐槽·十年米游玩家碎碎念",
+      "content": "我擦，终于有人说货币战争了，先叠甲所有二游只玩过原铁，我也没啥时间且暂时对其他游戏不感兴趣。铁不是自称轻量化吗，我的进度大概在A833，自从欢愉队出来之后时长暴涨啊，40分钟起步，开自动看着队伍一点点刮，这……",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "长文吐槽货币战争玩法拖沓40分钟起步刮痧失望"
+    },
+    {
+      "id": "bili_eval_070",
+      "source_bvid": "BV14pbj6YEdQ",
+      "video_topic": "二游吐槽·十年米游玩家碎碎念",
+      "content": "其实膨胀在我这里倒是无所谓，更重点的是剧情！！！我也很摆，原和铁都抽了很多花瓶角色我现在只给原氪金的原因就是它剧情塑造好，我有想抽的角色。原本至冬前瞻我只对潘富贵感兴趣，过完7.0直接对沃雅妮莎和米提亚路转粉了，虽然这两个不是一个队伍，但我抽的花瓶还少吗？直接无脑抽好吧。",
+      "gold_sentiment": "positive",
+      "challenge_type": "mixed_contrast",
+      "annotation_note": "对原神剧情塑造好评（直接无脑抽），表示膨胀无所谓"
+    },
+    {
+      "id": "bili_eval_071",
+      "source_bvid": "BV14pbj6YEdQ",
+      "video_topic": "二游吐槽·十年米游玩家碎碎念",
+      "content": "铁现在剧情实在乏力：①剧情服务于当期up的感觉太严重了，影响到主线流畅度，而且如果是角色厨应该希望喜欢角色的戏份能匀到更多版本吧？？我不得不提桑多涅了，6.7首次up，在6.0就登场且后面几个版本一直有戏份，这种长线塑造的角色被广为喜欢才是人之常情吧我不求铁提前这么多版本，至少……稍微有点规划吧，翁法罗斯还能看出规划，现在二相乐园好多角色跟空降似的！②主线时长明显不够，现在一个版本的主线（去掉小游戏）能有5h吗？请问这么短的时间，怎么把玩家不甚了解的角色塑造成功同时推进主线？③翁法罗斯的死亡让人脱敏了，已知自机角色不会真的死亡，对于已经锚定的结局，这段剧情当然会无趣，且强行煽情还略显尴尬。④烂梗太多。⑤为什么把剧情藏在千纪里？不是所有玩家都会看的，回坑玩家更加不会，明明有的千纪挺好的，为什么不实装？百思不得其解",
+      "gold_sentiment": "negative",
+      "challenge_type": "mixed_contrast",
+      "annotation_note": "五条系统性差评崩铁主线乏力、强行煽情尴尬、烂梗太多；原词典命中‘好/强/喜欢’反而判positive"
+    },
+    {
+      "id": "bili_eval_072",
+      "source_bvid": "BV1NGK36xEAH",
+      "video_topic": "二游对比·异鸣终绝铁原哪个更想赚钱",
+      "content": "其他五个游戏可以歇息了，今天前瞻过后，某游戏已经不只是想赚钱了那么简单了。",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "反讽某游戏前瞻已经不只是想赚钱那么简单（吃相难看）"
+    },
+    {
+      "id": "bili_eval_073",
+      "source_bvid": "BV1NGK36xEAH",
+      "video_topic": "二游对比·异鸣终绝铁原哪个更想赚钱",
+      "content": "看哪个游戏的礼包最多，还必须要手动点一下才能把礼包的红点取消，不就知道了么",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "吐槽礼包多还要手动点消红点，吃相明显"
+    },
+    {
+      "id": "bili_eval_074",
+      "source_bvid": "BV1d9866pEmw",
+      "video_topic": "二游吐槽·该骂骂鸣潮了",
+      "content": "异环有两点就判死刑了，美术和剧情太差了，这两点是二游比较核心的两点。虽然 鸣潮美术也一般，但异环美术实在是太拉了",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "直言异环美术和剧情太差判死刑，同时说鸣潮美术也一般"
+    },
+    {
+      "id": "bili_eval_075",
+      "source_bvid": "BV1d9866pEmw",
+      "video_topic": "二游吐槽·该骂骂鸣潮了",
+      "content": "你主页全是 夸米，现在骂鸣潮我还以为会刷怪，结果没有，看来还是太凉了",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "嘲讽UP主夸米骂鸣潮但没人理、太凉了"
+    },
+    {
+      "id": "bili_eval_076",
+      "source_bvid": "BV1DvKz6VEKJ",
+      "video_topic": "二游评测·中氪玩家钝评异鸣终铁绝",
+      "content": "铁道鸣潮中氪 绝区零首充大小月卡 zmd大小月卡 异环0氪",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "客观报出各二游氪度，因‘绝区零’含‘绝’误判positive"
+    },
+    {
+      "id": "bili_eval_077",
+      "source_bvid": "BV1DvKz6VEKJ",
+      "video_topic": "二游评测·中氪玩家钝评异鸣终铁绝",
+      "content": "啥都玩我觉得终末地是质量最高的，谷地其实也没那么劝退只是没玩过这类的有点难理解理解了发现还好其实",
+      "gold_sentiment": "positive",
+      "challenge_type": "negation",
+      "annotation_note": "明确肯定终末地质量最高，谷地并没有那么劝退"
+    },
+    {
+      "id": "bili_eval_078",
+      "source_bvid": "BV15kXiYvEdR",
+      "video_topic": "二游争议·崩铁膨胀鸣潮良心",
+      "content": "本视频随时可以下架删除，用 限流红点提示一下我就行",
+      "gold_sentiment": "neutral",
+      "challenge_type": "risk_false_positive",
+      "annotation_note": "UP主自己调侃‘用限流红点提示我就行’，非风险；原词典命中‘下架’误报risk"
+    },
+    {
+      "id": "bili_eval_079",
+      "source_bvid": "BV15kXiYvEdR",
+      "video_topic": "二游争议·崩铁膨胀鸣潮良心",
+      "content": "喜欢我 ac站的推流吗",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "玩‘喜欢我ac站的推流吗’反问梗，非真实喜欢；原词典命中‘喜欢’误判positive"
+    },
+    {
+      "id": "bili_eval_080",
+      "source_bvid": "BV1waCuzsEhy",
+      "video_topic": "二游对比·鸣潮安娜VS崩铁遐蝶",
+      "content": "一样在哪？？我一米游玩家都觉得荒诞",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "吐槽强行对比太荒诞"
+    },
+    {
+      "id": "bili_eval_081",
+      "source_bvid": "BV1sBFWeNEvJ",
+      "video_topic": "二游锐评·外网博主锐评崩铁3.0",
+      "content": "光是池子就已经不想玩了",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "明确差评‘光是池子就已经不想玩了’"
+    },
+    {
+      "id": "bili_eval_082",
+      "source_bvid": "BV1sBFWeNEvJ",
+      "video_topic": "二游锐评·外网博主锐评崩铁3.0",
+      "content": "牢玩家回归天谴之矛都打不过我承认我真的气笑了",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "‘牢玩家回归打不过我承认我真的气笑了’，明显负面吐槽"
+    },
+    {
+      "id": "bili_eval_083",
+      "source_bvid": "BV1VjPve9EnH",
+      "video_topic": "二游节奏·鬼叔怒喷鸣潮数值膨胀",
+      "content": "膨胀倒是还没有，就是菲比死绑光主赞妮让我看到了崩铁恶心人的地方，穷哥们没有31菲比纯花瓶，只希望后面少点绑定，单角色01体系完整别当残疾人",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "批评机制死绑恶心人，呼吁单角色体系完整"
+    },
+    {
+      "id": "bili_eval_084",
+      "source_bvid": "BV1VjPve9EnH",
+      "video_topic": "二游节奏·鬼叔怒喷鸣潮数值膨胀",
+      "content": "你不会被他钓鱼了吧？他明显在钓鱼啊，你再想想他现在说的数字是什么？真的是人物强度吗？坎特雷拉连面板数值，伤害倍率都没公布呢，那他说的肯定不是游戏数值，而且没有一定要光躁属性才能打穿的地方吧，所以你说那个不成立啊。",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "提醒对方被钓鱼了，因‘强度’含‘强’误判positive"
+    },
+    {
+      "id": "bili_eval_085",
+      "source_bvid": "BV1VjPve9EnH",
+      "video_topic": "二游节奏·鬼叔怒喷鸣潮数值膨胀",
+      "content": "我感觉鸣潮应该降低手机党的难度",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "建议降低手机党操作难度"
+    },
+    {
+      "id": "bili_eval_086",
+      "source_bvid": "BV1EYji65E8a",
+      "video_topic": "二游锐评·国产二游角色保值度",
+      "content": "史上最保值的王者出现了开服到现在 谁能敢称神！最强的海妈！毋庸置疑！",
+      "gold_sentiment": "positive",
+      "challenge_type": "plain_positive",
+      "annotation_note": "强烈赞美海妈从开服到现在的保值度"
+    },
+    {
+      "id": "bili_eval_087",
+      "source_bvid": "BV1u1ZEBmEu8",
+      "video_topic": "二游锐评·鸣绝铁终四修拉踩锐评",
+      "content": "尬吹鸣潮尬黑翁法罗斯，我一个男玩家，翁法罗斯剧情让我抽了那刻夏和白厄，这还不成功吗？",
+      "gold_sentiment": "positive",
+      "challenge_type": "substring_trap",
+      "annotation_note": "反驳UP主‘尬黑’，认为翁法罗斯剧情成功让自己抽卡；因‘黑’被误判negative"
+    },
+    {
+      "id": "bili_eval_088",
+      "source_bvid": "BV1u1ZEBmEu8",
+      "video_topic": "二游锐评·鸣绝铁终四修拉踩锐评",
+      "content": "救世主白厄变白给，不过崩铁这剧情是模仿崩坏3乐土的，里面白厄同位体凯文也是莫名其妙白给",
+      "gold_sentiment": "negative",
+      "challenge_type": "substring_trap",
+      "annotation_note": "吐槽角色剧情‘莫名其妙白给’；因‘莫名其妙’含‘妙’字反判positive"
+    },
+    {
+      "id": "bili_eval_089",
+      "source_bvid": "BV1u1ZEBmEu8",
+      "video_topic": "二游锐评·鸣绝铁终四修拉踩锐评",
+      "content": "玩完3.1我才意识到二游的剧情以及演出水准是否就应该跟3.1一样的标准",
+      "gold_sentiment": "positive",
+      "challenge_type": "plain_positive",
+      "annotation_note": "高度认可3.1剧情与演出水准"
+    },
+    {
+      "id": "bili_eval_090",
+      "source_bvid": "BV1ZYLuz1EWm",
+      "video_topic": "二游节奏·绝区零飞榜与鸣潮对比",
+      "content": "和谐的社区环境需要大家一起携手维护，如有遭遇网络暴力相关不良信息，请积极举报！",
+      "gold_sentiment": "neutral",
+      "challenge_type": "risk_false_positive",
+      "annotation_note": "B站评论区系统/UP主置顶的‘和谐社区反对网暴积极举报’模板公告，并非风险言论"
+    },
+    {
+      "id": "bili_eval_091",
+      "source_bvid": "BV1ZYLuz1EWm",
+      "video_topic": "二游节奏·绝区零飞榜与鸣潮对比",
+      "content": "话说你怎么似了，还有怎么哪都有你",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "对着系统账号调侃‘你怎么似了，怎么哪都有你’"
+    },
+    {
+      "id": "bili_eval_092",
+      "source_bvid": "BV1ZYLuz1EWm",
+      "video_topic": "二游节奏·绝区零飞榜与鸣潮对比",
+      "content": "不得不说鸣潮的宣发力度真大，到处买广告，我用提瓦特小助手查一下自己抽卡记录， 鸣潮广告跳脸好几次，还有崩铁和 zzz小助手也是，开屏就是鸣潮广告",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "吐槽鸣潮广告到处跳脸；因‘好几次’含‘好’误判positive"
+    },
+    {
+      "id": "bili_eval_093",
+      "source_bvid": "BV1smsi6VEXA",
+      "video_topic": "二游社区·崩铁和绝区零社区对比",
+      "content": "原铁都是摸个队就能过，绝是真没辙",
+      "gold_sentiment": "negative",
+      "challenge_type": "substring_trap",
+      "annotation_note": "吐槽绝区零门槛高‘真没辙’；因‘绝’误判positive"
+    },
+    {
+      "id": "bili_eval_094",
+      "source_bvid": "BV1smsi6VEXA",
+      "video_topic": "二游社区·崩铁和绝区零社区对比",
+      "content": "zzz除了个别几个角色底层逻辑就是失衡灌伤，中间那队没玩过不评价，但是上下两路稍微学一点角色机制和怪的交互你这个配置肯定就行了（因为我也是区，轴都是随心合完全合不对，但我配置低一些分也高处不少，危局主要是把操作分拿了剩下打满星还是很简单的，弹弹刀啥的，操作需求也不高，主要是佬们凹上限太难了）",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "攻略讨论失衡灌伤与危局打满机制"
+    },
+    {
+      "id": "bili_eval_095",
+      "source_bvid": "BV1smsi6VEXA",
+      "video_topic": "二游社区·崩铁和绝区零社区对比",
+      "content": "绝区零没打满，我知道问题出在哪了，这是官方的问题，到现在雅小姐都没复刻，只要复刻，我再抽到六命就能打满了",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "反讽‘我知道问题出在哪了，这是官方的问题，没复刻抽六命’；因‘绝区零’的‘绝’误判positive"
+    },
+    {
+      "id": "bili_eval_096",
+      "source_bvid": "BV1smsi6VEXA",
+      "video_topic": "二游社区·崩铁和绝区零社区对比",
+      "content": "不是哥们你是真的区啊这玩意我和你同样的队伍也是佳音，雅和南宫，但我能打2w，我雅是01，假音1命，南宫1+1",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "吐槽‘你是真的区（菜/蛆）啊’"
+    },
+    {
+      "id": "bili_eval_097",
+      "source_bvid": "BV1xjkHzFE4M",
+      "video_topic": "二游梗百科·米哈游抛弃三游弃子论",
+      "content": "知道肯定有人想拿崩三说事，我提前给大家说一句，很多人口中自家的主推游戏真的很可能没有已经养老的三崩子活得时间长 毕竟崩二还活着呢",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "理性比较崩三与新二游生命周期"
+    },
+    {
+      "id": "bili_eval_098",
+      "source_bvid": "BV1xjkHzFE4M",
+      "video_topic": "二游梗百科·米哈游抛弃三游弃子论",
+      "content": "崩三第二部角色建模水平也不比现在的游戏差",
+      "gold_sentiment": "positive",
+      "challenge_type": "negation",
+      "annotation_note": "‘崩三第二部角色建模水平也不比现在的游戏差’——双重否定表肯定；原词典命中‘差’判negative"
+    },
+    {
+      "id": "bili_eval_099",
+      "source_bvid": "BV1xjkHzFE4M",
+      "video_topic": "二游梗百科·米哈游抛弃三游弃子论",
+      "content": "崩三现在玩的很舒服，不强求上红莲的话，几乎不用氪金",
+      "gold_sentiment": "positive",
+      "challenge_type": "plain_positive",
+      "annotation_note": "明确正面评价‘玩得很舒服，几乎不用氪金’"
+    },
+    {
+      "id": "bili_eval_100",
+      "source_bvid": "BV1r7SMB2EjH",
+      "video_topic": "二游鉴抄·星铁玩家鉴抄鸣潮",
+      "content": "就我一个人觉得千咲像 斩服少女的主角吗？",
+      "gold_sentiment": "neutral",
+      "challenge_type": "plain_neutral",
+      "annotation_note": "讨论角色人设灵感像斩服少女"
+    },
+    {
+      "id": "bili_eval_101",
+      "source_bvid": "BV1GryoBoEmb",
+      "video_topic": "二游锐评·二重螺旋流水不行节奏大",
+      "content": "懂了，现在就放一个视频同款在这里 立即购买｜Hobby·sakura 鸣潮 维里奈 1/7 比例手办 立即购买｜库洛游戏 鸣潮薪火系列 长离 伞下回眸Ver. 1/7 比例手办 立即购买｜闪魂阴阳师九周年限定礼盒 收藏卡牌游戏周边卡片创意纪念礼物谷子 立即购买｜照霆图书《原神插画集 Vol.1》收录精美人物立绘38幅 原神项目组编 平装 插画集 立即购买｜库洛游戏 鸣潮 弗洛洛 昨日留声集 礼盒",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "评论区商业带货橱窗卡片文本，并非玩家评价；原词典误命中‘神/美’"
+    },
+    {
+      "id": "bili_eval_102",
+      "source_bvid": "BV1GryoBoEmb",
+      "video_topic": "二游锐评·二重螺旋流水不行节奏大",
+      "content": "这个游戏最搞笑的一点是卖的皮肤是限定角色的，限定角色只能打深渊获取，也就意味着打不过深渊就根本拿不到角色，那皮肤就更没人买了",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "吐槽限定皮肤绑定深渊获取设计极不合理（‘最搞笑的一点’）"
+    },
+    {
+      "id": "bili_eval_103",
+      "source_bvid": "BV1cM9XYoEA6",
+      "video_topic": "二游杂谈·原神vs鸣潮21个优化建议",
+      "content": "关于很多人质疑我的问题，我就总结起来整一个QA环节吧！详情可见下方图片。 另外，如果觉得以下哪一点有道理欢迎复制填到工单或问卷中 原神可向鸣潮学习的优点： 1、无缝切换队伍：取消大世界队伍读条限制，减少大世界探索与解谜的割裂感； 2、便捷功能整合：添加随身合成台与圣遗物弃置键、预设切换功能，可大幅提升养成效率； 3、其他探索体验升级：风之翼功能强化，提升免费玩家的大世界基础探索体验； 4、其他系统优化：圣遗物合成同步版本更新、体力上限扩容/增加后备体力； 5、角色交互细节：角色菜单独立动作设计、性别切换功能； 6、玩法创新：开发以元素反应为核心的肉鸽模式； 7、人性化改进：怪物掉落自动拾取、剧情跳过键(无配音支线、重复每日)。 鸣潮可向原神学习的优点： 1、日常减负：参考原神历练点系统，允许玩家通过探索替代固定委托，降低重复感； 2、剧情体验优化：实时对话回顾功能、对话点击逻辑防误触； 3、养成效率提升：BOSS快速刷新机制、声骇自动锁定/定轨功能，可适当降低随机性与挫败感； 4、角色交互沉浸感：开发角色邀约互动模式； 5、界面交互优化：自定义地图标记名称、试玩关卡无缝切换； 6、视觉体验升级：统一选人界面风格、沉浸模式开关快捷键与UI简化。 共性建议： 抽卡系统：原神可参考鸣潮武器池不歪机制，鸣潮可学习原神保底补偿。",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "长文整理原神/鸣潮双向优化建议清单；因含‘原神’‘加强’被误判positive"
+    },
+    {
+      "id": "bili_eval_104",
+      "source_bvid": "BV1cM9XYoEA6",
+      "video_topic": "二游杂谈·原神vs鸣潮21个优化建议",
+      "content": "我倒是觉得鸣潮的日常比原神做的好，因为原神的历练点你要么存任务，这样剧情体验就不好，要么做完了后清120体力去激活，但是120体力要合3个浓缩，打三次副本，我本身的体感而言是比鸣潮两次双倍声骸清完240体力要慢的",
+      "gold_sentiment": "positive",
+      "challenge_type": "substring_trap",
+      "annotation_note": "对比更喜欢鸣潮的日常减负体验（比原神慢），含‘不好’与‘好’"
+    },
+    {
+      "id": "bili_eval_105",
+      "source_bvid": "BV1cM9XYoEA6",
+      "video_topic": "二游杂谈·原神vs鸣潮21个优化建议",
+      "content": "鸣潮这个限三太抽象了，这玩意做出来除了硬耗我的时间还有什么用吗",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "吐槽‘限三太抽象了，除了硬耗时间还有什么用’"
+    },
+    {
+      "id": "bili_eval_106",
+      "source_bvid": "BV1cM9XYoEA6",
+      "video_topic": "二游杂谈·原神vs鸣潮21个优化建议",
+      "content": "原神更抽象，每个周本boss每周只能打一次，可以打三个不同的boss，两个游戏都应该取消",
+      "gold_sentiment": "negative",
+      "challenge_type": "substring_trap",
+      "annotation_note": "批评‘原神更抽象，周本限制都应该取消’，因‘原神’含‘神’反判positive"
+    },
+    {
+      "id": "bili_eval_107",
+      "source_bvid": "BV1cM9XYoEA6",
+      "video_topic": "二游杂谈·原神vs鸣潮21个优化建议",
+      "content": "一周三次周本，鸣潮萌新玩家根本不够用，我开的小号就抽了三个限定，天赋到现在还没点满，就是因为周本材料不够",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "抱怨萌新每周三次周本材料根本不够用"
+    },
+    {
+      "id": "bili_eval_108",
+      "source_bvid": "BV1TTeceoEvc",
+      "video_topic": "二游争议·鸣潮抄与原神抄双标",
+      "content": "目前为止任何说 守岸人抄的某某角色的视频我看到现在没一个像的，这帮人是看mc越来越好已经急疯了是吗",
+      "gold_sentiment": "positive",
+      "challenge_type": "negation",
+      "annotation_note": "替角色辟谣‘没一个像的，看鸣潮越来越好’"
+    },
+    {
+      "id": "bili_eval_109",
+      "source_bvid": "BV1TTeceoEvc",
+      "video_topic": "二游争议·鸣潮抄与原神抄双标",
+      "content": "战双开服角色，白毛开始之后的一代机，二代机体，一步步迭代，角色建模有主观色彩不好说，战斗可以说迭代质变。看今汐长离折枝相里要的不同风格战斗对比开服角色提升明显，角色战斗动作设计这块对库洛充满信心，这才刚开始今后还会迭代进化的",
+      "gold_sentiment": "positive",
+      "challenge_type": "substring_trap",
+      "annotation_note": "肯定战斗动作迭代质变，对库洛充满信心；含‘不好说’的‘好’"
+    },
+    {
+      "id": "bili_eval_110",
+      "source_bvid": "BV1TTeceoEvc",
+      "video_topic": "二游争议·鸣潮抄与原神抄双标",
+      "content": "懂了，偷的米家游戏，跟 kl爆了",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "反串玩梗‘懂了，偷的米家游戏，跟kl爆了’"
+    },
+    {
+      "id": "bili_eval_111",
+      "source_bvid": "BV1evnmz4EHx",
+      "video_topic": "二游节奏·绝区零官图AI动图争议",
+      "content": "这麦上水友就属于是对小米有偏见的类型， 游戏主播的直播还是只聊游戏相关话题就好 在麦上因自己的喜好对其他领域大放厥词很容易被原本兴趣相投自己人冲",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "建议主播只聊游戏话题就好，因‘就好’含‘好’误判positive"
+    },
+    {
+      "id": "bili_eval_112",
+      "source_bvid": "BV1evnmz4EHx",
+      "video_topic": "二游节奏·绝区零官图AI动图争议",
+      "content": "老米:都把我当 软柿子捏",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "替老米鸣不平‘都把我当软柿子捏’"
+    },
+    {
+      "id": "bili_eval_113",
+      "source_bvid": "BV1xRfBBKEQ3",
+      "video_topic": "二游节奏·膨胀节奏拐崩铁",
+      "content": "我实在不能理解，小鸣社区怎么老是跟崩铁比较，这是一个游戏类型的吗？这就好比拿乒乓球运动员和足球运动员比强度，这不扯淡嘛，崩铁再怎么膨胀跟小鸣有啥关系",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "批评社区跨品类对比‘扯淡嘛’，因‘这就好比/强度’误判positive"
+    },
+    {
+      "id": "bili_eval_114",
+      "source_bvid": "BV1xRfBBKEQ3",
+      "video_topic": "二游节奏·膨胀节奏拐崩铁",
+      "content": "和原神比特效和画面，和崩铁比动作和数值膨胀，和绝比流水，这不是很正常吗",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "调侃四家互相对比维度，因‘原神/绝’误判positive"
+    },
+    {
+      "id": "bili_eval_115",
+      "source_bvid": "BV16Txi6eEFM",
+      "video_topic": "二游节奏·星铁4.7前瞻双标回旋镖",
+      "content": "抖音正常，人多，神人也多，不是人的也不少",
+      "gold_sentiment": "negative",
+      "challenge_type": "substring_trap",
+      "annotation_note": "吐槽抖音‘神人也多，不是人的也不少’，因‘神’误判positive"
+    },
+    {
+      "id": "bili_eval_116",
+      "source_bvid": "BV16Txi6eEFM",
+      "video_topic": "二游节奏·星铁4.7前瞻双标回旋镖",
+      "content": "那帮byd刷都不会刷，周边你刷⭕我能理解，tm公益也刷⭕就离谱",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "怒喷黑子‘公益也刷⭕就离谱’"
+    },
+    {
+      "id": "bili_eval_117",
+      "source_bvid": "BV16Txi6eEFM",
+      "video_topic": "二游节奏·星铁4.7前瞻双标回旋镖",
+      "content": "我认为崩铁就是一个从质量上来说优秀 ，从氪金方式来说正常的商业游戏，像什么累抽 ，累充都是再正常不过的商业手段",
+      "gold_sentiment": "positive",
+      "challenge_type": "plain_positive",
+      "annotation_note": "正面肯定崩铁质量优秀、商业手段正常"
+    },
+    {
+      "id": "bili_eval_118",
+      "source_bvid": "BV16Txi6eEFM",
+      "video_topic": "二游节奏·星铁4.7前瞻双标回旋镖",
+      "content": "腾讯都把这招用烂了 ，怎么没见有人喷",
+      "gold_sentiment": "negative",
+      "challenge_type": "plain_negative",
+      "annotation_note": "批评腾讯把这招用烂了没人喷"
+    },
+    {
+      "id": "bili_eval_119",
+      "source_bvid": "BV16Txi6eEFM",
+      "video_topic": "二游节奏·星铁4.7前瞻双标回旋镖",
+      "content": "还有人喷皮肤抽卡，我一看这不三角洲皮肤抽取方式吗崩三还更早，腾讯也有更更早",
+      "gold_sentiment": "neutral",
+      "challenge_type": "substring_trap",
+      "annotation_note": "指出皮肤抽卡早就存在，因‘有人喷’误判negative"
+    },
+    {
+      "id": "bili_eval_120",
+      "source_bvid": "BV1Qh4y1W7Da",
+      "video_topic": "风险·战双帕弥什发文道歉抄袭",
+      "content": "球球顺手点个赞吧，这期建议缓存 我怕被公关了，没了我不补了",
+      "gold_sentiment": "risk",
+      "challenge_type": "real_risk",
+      "annotation_note": "担心被公关删视频，建议缓存，反映真实公关舆情敏感"
+    },
+    {
+      "id": "bili_eval_121",
+      "source_bvid": "BV1Qh4y1W7Da",
+      "video_topic": "风险·战双帕弥什发文道歉抄袭",
+      "content": "应该不会吧，只要KK老师那篇声明还在那，他这个公关毫无意义，只会引人发笑，但如果突然不见了的话，那就不好说了",
+      "gold_sentiment": "risk",
+      "challenge_type": "real_risk",
+      "annotation_note": "讨论KK老师抄袭声明与公关有效性（若声明消失就实锤）"
+    },
+    {
+      "id": "bili_eval_122",
+      "source_bvid": "BV1Qh4y1W7Da",
+      "video_topic": "风险·战双帕弥什发文道歉抄袭",
+      "content": "太对味了，承认别的都可以，就是死活不能承认抄米，我们库洛怎么能炒米？ 抛开事实不论，确实没抄， 另外，0.5册也没见几个人承认啊，和自己和解是吧？",
+      "gold_sentiment": "risk",
+      "challenge_type": "real_risk",
+      "annotation_note": "讽刺‘死活不能承认抄米’及0.5册抄袭争议"
+    },
+    {
+      "id": "bili_eval_123",
+      "source_bvid": "BV1ph411875L",
+      "video_topic": "风险·海报抄袭原神道歉",
+      "content": "所谓的道歉，不过是单向引流，王者玩家看到“素材原作者”不会想到原神，但是原神玩家更看到这个事情才更可能关注到王者新ip，这个时间点，也恰好是最好把原神玩家的目光引过来的时候，这就是摆明了黑红套路，我只能说两个字，恶心。",
+      "gold_sentiment": "risk",
+      "challenge_type": "real_risk",
+      "annotation_note": "痛批《代号-零叁》海报抄袭原神道歉只是单向引流黑红套路、恶心"
+    },
+    {
+      "id": "bili_eval_124",
+      "source_bvid": "BV1ph411875L",
+      "video_topic": "风险·海报抄袭原神道歉",
+      "content": "反正我管不了 别人 但是我个人不会玩 因为这个事 我连lol手游都卸载了",
+      "gold_sentiment": "risk",
+      "challenge_type": "real_risk",
+      "annotation_note": "因海报抄袭争议抵制并卸载关联游戏"
+    },
+    {
+      "id": "bili_eval_125",
+      "source_bvid": "BV1ph411875L",
+      "video_topic": "风险·海报抄袭原神道歉",
+      "content": "我是小王照搬须弥音乐事件翻到这里的",
+      "gold_sentiment": "risk",
+      "challenge_type": "real_risk",
+      "annotation_note": "提起另一桩‘照搬须弥音乐’抄袭风波"
+    },
+    {
+      "id": "bili_eval_126",
+      "source_bvid": "BV1gDdRYXEg6",
+      "video_topic": "风险·抄袭未定发布道歉信",
+      "content": "开玩笑呢，未定本就是跟律政题材的游戏，再加上 蔷薇姐的战力，这效率一点不意外。",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "乙游玩家自嘲过去维权难、收到一次道歉信不容易，偏向客观感慨"
+    },
+    {
+      "id": "bili_eval_127",
+      "source_bvid": "BV19g4y1x7pc",
+      "video_topic": "风险·库洛用户协议抄袭道歉",
+      "content": "（开玩笑，别当真）你们说会不会在这三个公司出事的是一个人，这个人现在鹰角不小心用了鬼泣的音乐，然后被开了，然后被mhy收走，结果刷图过程中不小心把鹰角的音乐露了出来，又被开了，然后被库洛录取，心想反正协议都差不多，查找修改就行，然后又出乱子了",
+      "gold_sentiment": "neutral",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "‘开玩笑别当真’编段子调侃三家公司接连用错素材/协议"
+    },
+    {
+      "id": "bili_eval_128",
+      "source_bvid": "BV1QFhPzoE8b",
+      "video_topic": "风险·宝可梦新卡抄袭画师撤图道歉",
+      "content": "赔偿是不可能，就算人家强用也告不赢的，作者是没有商业权利的",
+      "gold_sentiment": "risk",
+      "challenge_type": "real_risk",
+      "annotation_note": "讨论商用抄袭维权与赔偿难点，涉真实版权争议"
+    },
+    {
+      "id": "bili_eval_129",
+      "source_bvid": "BV1cnSYBQEBw",
+      "video_topic": "风险玩梗·原神玩家正式道歉",
+      "content": "这真的是人类吗",
+      "gold_sentiment": "negative",
+      "challenge_type": "sarcasm_meme",
+      "annotation_note": "反问吐槽‘这真的是人类吗’，批评荒诞引战行为"
+    }
+  ]
+}
