@@ -123,8 +123,8 @@
 }
 
 /* 按钮间距只由 .app-modal-actions 的 12px gap 决定，抵消全局 .btn + .btn 的 10px 左外边距
-   （与 style.lottery.css 同一写法）；不支持 gap 时不命中，由 style.flexgap.css 的兜底接管。 */
-html:not(.no-flex-gap) .welcome-notice-modal .app-modal-actions > .btn {
+   （与 style.lottery.css 同一写法）。 */
+html .welcome-notice-modal .app-modal-actions > .btn {
     margin-left: 0;
 }
 

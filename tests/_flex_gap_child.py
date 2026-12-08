@@ -3,7 +3,7 @@
 不作为 pytest 用例：文件名不以 test_ 开头。
 与 _qtwebengine_compat_child.py 同一做法：offscreen 下构造 QWebEngineView 会访问违规，
 因此显式使用系统原生平台 + WA_DontShowOnScreen；本地静态服务器托管 web/frontend，/api、/ws 一律 503。
-输出一行 JSON：是否加了 no-flex-gap，以及抽样容器的相邻子项实测间距与期望值。
+输出一行 JSON：UA、页面脚本报错，以及抽样容器的相邻子项实测间距与期望值。
 """
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ window.__probeErrors = [];
 window.addEventListener('error', e => window.__probeErrors.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
 """
 
-# 抽样覆盖三种兜底写法：单行相邻 margin、可换行四周 margin + 负外边距、纵向 margin-top。
+# 抽样覆盖三类 flex 容器：单行横向、可换行、纵向。
 # 期望值取各容器原 gap 声明；同一行的相邻子项测水平间距，换行/纵向测垂直间距。
 _PROBE = r"""
 (async () => {
@@ -68,7 +68,7 @@ _PROBE = r"""
     ['usage', '.usage-card-stack', 20, 'column'],                   // 纵向容器
     ['welcome', '.logo', 10, 'row'],
   ];
-  const out = { ua: navigator.userAgent, noFlexGapClass: document.documentElement.classList.contains('no-flex-gap'), samples: {} };
+  const out = { ua: navigator.userAgent, samples: {} };
   for (const [page, selector, expected, axis] of samples) {
     navigateTo(page); await wait(80);
     const el = selector.endsWith('!parent')

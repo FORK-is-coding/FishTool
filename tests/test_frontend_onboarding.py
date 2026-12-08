@@ -1,6 +1,6 @@
 """新手引导（app.onboarding.js / style.onboarding.css）前端契约。
 
-1. 静态断言：脚本在 app.ui.js / app.auth.js 之后、启动公告之前加载；样式表在开场样式与 flex gap 兜底之前；
+1. 静态断言：脚本在 app.ui.js / app.auth.js 之后、启动公告之前加载；样式表在开场样式之前；
    选择弹窗经 mountAppModal 挂载；「不再弹出」只写本设备 localStorage；启动公告「我已知晓」接续引导；
    用户输入与模型名只走 textContent；样式不写 flex gap；扫码复用 app.auth.js 的同一套轮询（镜像展示）。
 2. 有 node 时，用 vm 加载真实 app.core.js + app.auth.js，验证镜像展示位与欢迎页同步更新，
@@ -44,10 +44,10 @@ def test_onboarding_script_order() -> None:
 
 
 def test_onboarding_stylesheet_order() -> None:
-    """引导样式表只引用一次，带 onboarding 版本号，排在开场样式与 flex gap 兜底之前。"""
+    """引导样式表只引用一次，带 onboarding 版本号，排在开场样式之前。"""
     names = re.findall(r'<link rel="stylesheet" href="/static/css/([\w.]+\.css)\?', _html())
     assert names.count("style.onboarding.css") == 1
-    assert names.index("style.onboarding.css") < names.index("style.intro.css") < names.index("style.flexgap.css")
+    assert names.index("style.onboarding.css") < names.index("style.intro.css")
     assert re.search(r"/static/css/style\.onboarding\.css\?v=onboarding[\w-]+", _html())
 
 

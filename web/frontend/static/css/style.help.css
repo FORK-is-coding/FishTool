@@ -1,7 +1,7 @@
 /* ===== style.help.css —— 使用说明页 =====
    C+ v2：白卡 + 编号 / 英文小标 + 粗标题；正文区域独立滚动，聚焦时左侧黄色短条。
    项目说明按内容收缩，免责声明填满剩余高度。
-   本文件保留的 flex gap：.usage-card-stack（纵向 20，真实内核用例抽样）、.usage-card-heading（14），兜底见 style.flexgap.css。 */
+   本文件保留的 flex gap：.usage-card-stack（纵向 20，真实内核用例抽样）、.usage-card-heading（14）。 */
 .usage-page {
     display: none;
     min-height: calc(100vh - 36px);

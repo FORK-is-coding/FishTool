@@ -1,7 +1,7 @@
 """欢迎页启动公告契约。
 
 1. 静态断言：公告脚本在 app.ui.js 之后加载、经 mountAppModal 挂载；关键提醒加粗；
-   样式表在开场样式与 flex gap 兜底之前；不写 flex gap（Chromium 83 不支持，兼容约束暂时保留）。
+   样式表在开场样式之前；不写 flex gap（Chromium 83 不支持，兼容约束暂时保留）。
 2. 有 PySide6 WebEngine 时，在子进程里用真实桌面内核加载 index.html，覆盖：普通进入弹出、同一会话刷新不重弹、
    截图模式不弹、开场播放及推出期间不弹、开场结束后弹出且焦点在「我已知晓」、
    「阅读使用说明」切到使用说明页并收起弹窗。
@@ -46,11 +46,11 @@ def test_notice_script_loads_once_after_ui_js() -> None:
     assert scripts.index("app.notice.js") > scripts.index("app.ui.js")
 
 
-def test_notice_stylesheet_before_intro_and_flexgap() -> None:
-    """公告样式表只引用一次，排在开场样式与 flex gap 兜底之前。"""
+def test_notice_stylesheet_before_intro() -> None:
+    """公告样式表只引用一次，排在开场样式之前。"""
     names = re.findall(r'<link rel="stylesheet" href="/static/css/([\w.]+\.css)\?', _html())
     assert names.count("style.notice.css") == 1
-    assert names.index("style.notice.css") < names.index("style.intro.css") < names.index("style.flexgap.css")
+    assert names.index("style.notice.css") < names.index("style.intro.css")
 
 
 def test_notice_mounts_through_app_modal_and_session_flag() -> None:
@@ -72,7 +72,7 @@ def test_key_phrases_are_bold() -> None:
 
 
 def test_notice_css_has_no_flex_gap() -> None:
-    """公告样式不声明 gap：按钮行复用已有兜底的 .app-modal-actions。"""
+    """公告样式不声明 gap：按钮行复用 .app-modal-actions 的间距。"""
     css = re.sub(r"/\*.*?\*/", "", _CSS.read_text(encoding="utf-8"), flags=re.S)
     assert re.search(r"(?<![-\w])(row-|column-)?gap\s*:", css) is None
 

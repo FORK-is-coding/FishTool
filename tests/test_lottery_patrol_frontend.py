@@ -33,8 +33,9 @@ def test_patrol_js_loaded_after_ui():
     assert HTML.index("app.lottery.patrol.js") > HTML.index("app.ui.js")
 
 
-def test_patrol_css_loaded_before_flexgap():
-    assert HTML.index("style.lottery.patrol.css") < HTML.index("style.flexgap.css")
+def test_patrol_css_loaded_in_head():
+    head = HTML[:HTML.index("</head>")]
+    assert '<link rel="stylesheet" href="/static/css/style.lottery.patrol.css?v=' in head
 
 
 def test_api_paths_exist_in_router():

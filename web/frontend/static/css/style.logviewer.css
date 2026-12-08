@@ -33,7 +33,7 @@
 .logs-toolbar-row .form-group { flex: 0 1 210px; margin: 0; }
 .logs-toolbar-row .form-group label { color: #8a8a8a; }
 .logs-toolbar-row .btn { min-height: 36px; }
-/* 相邻按钮只留 gap 的 14px，抵消全局 .btn + .btn 的左外边距；不支持 gap 时由后加载的兜底文件覆盖。 */
+/* 相邻按钮只留 gap 的 14px，抵消全局 .btn + .btn 的左外边距。 */
 .logs-toolbar-row > .btn { margin-left: 0; }
 .logs-keyword-field { flex: 1 1 260px !important; }
 /* 深色面板上的输入框：近黑底 + 暗色细框，聚焦时左侧黄色短条。 */

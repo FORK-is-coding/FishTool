@@ -1,6 +1,6 @@
 /* 抽奖工具 · AI 伪人巡检
  * 只复用 style.base.css :root 已有变量，样式对齐 style.lottery.css / style.up.css；
- * 新 flex 容器一律用 margin 做间距，不写 gap（无需 style.flexgap.css 回退）；
+ * 新 flex 容器一律用 margin 做间距，不写 gap；
  * 不用 inset 简写、:is()、:where()（QtWebEngine / Chromium 83 兼容）。
  */
 

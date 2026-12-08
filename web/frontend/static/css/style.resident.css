@@ -46,8 +46,8 @@
 .resident-monitor-controls { max-width: 820px; }
 .resident-monitor-controls .form-control { flex: 1; min-width: 180px; max-width: none; }
 /* 相邻按钮只留 gap 的 12px，抵消全局 .btn + .btn 的左外边距。本文件先于 style.pages.css 加载，
-   用 html:not(.no-flex-gap) 提高优先级；不支持 gap 时不命中，由 style.flexgap.css 的兜底接管。 */
-html:not(.no-flex-gap) .resident-monitor-controls > .btn { margin-left: 0; }
+   用 html 前缀提高优先级（0,2,1 高于 .btn + .btn 的 0,2,0）。 */
+html .resident-monitor-controls > .btn { margin-left: 0; }
 
 /* 卡片内容保持在波形之上，避免动态装饰影响文字和控件的可读性。 */
 .resident-monitor-card > :not(.resident-monitor-waveform) {
