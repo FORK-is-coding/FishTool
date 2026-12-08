@@ -227,13 +227,43 @@ class BriefService:
                     for r in rows if str(r.content or "").strip()
                 ]
 
+            pain_points = _top(("negative", "risk"), 5)
+            highlights = _top(("positive",), 3)
+            hot_voices = _top(("neutral",), 2)
+            # 若评论只入库尚未落回情感分析标签（sentiment_score 为空且全为 neutral），
+            # 用 SentimentAnalyzer 对高赞样本做一次只读补标，避免痛点/亮点漏选。
+            if not pain_points and not highlights:
+                from modules.comment.sentiment import SentimentAnalyzer
+
+                sample_rows = (
+                    db.query(Comment)
+                    .filter(Comment.video_id == video.id, Comment.content.isnot(None))
+                    .order_by(Comment.like.desc(), Comment.duplicate_count.desc(), Comment.id.desc())
+                    .limit(120)
+                    .all()
+                )
+                analyzer = SentimentAnalyzer()
+                hot_voices = []
+                for r in sample_rows:
+                    text = clip_text(r.content, 120)
+                    if not text:
+                        continue
+                    item = {"content": text, "like": int(r.like or 0), "voice": int(r.duplicate_count or 1)}
+                    label = analyzer.analyze_comment({"content": text}).get("sentiment") or "neutral"
+                    if label in ("negative", "risk") and len(pain_points) < 5:
+                        pain_points.append(item)
+                    elif label == "positive" and len(highlights) < 3:
+                        highlights.append(item)
+                    elif label == "neutral" and len(hot_voices) < 2:
+                        hot_voices.append(item)
+
             return {
                 "bvid": video.bvid,
                 "video_title": clip_text(video.title or video.bvid, 100),
                 "total_comments": total,
-                "pain_points": _top(("negative", "risk"), 5),
-                "highlights": _top(("positive",), 3),
-                "hot_voices": _top(("neutral",), 2),
+                "pain_points": pain_points,
+                "highlights": highlights,
+                "hot_voices": hot_voices,
             }
         finally:
             db.close()

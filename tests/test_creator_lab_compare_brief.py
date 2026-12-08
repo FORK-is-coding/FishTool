@@ -270,6 +270,23 @@ def test_brief_attaches_desensitized_local_comment_feedback(db) -> None:
         _run(_brief_service(db).generate(source_type="manual", topic="主题C", comment_bvid="BV1dddddddddd"))
     assert missing.value.code == "BRIEF_COMMENT_NOT_FOUND"
 
+    # 仅采集入库、尚未写回情感标签的评论（全为默认 neutral），也能靠本地词典识别出痛点/亮点
+    session = db.get_session()
+    try:
+        v2 = Video(bvid="BV1eeeeeeeee", title="未标情感视频")
+        session.add(v2)
+        session.flush()
+        session.add_all([
+            Comment(rpid="11", video_id=v2.id, content="真的好垃圾太差了", sentiment="neutral", like=50),
+            Comment(rpid="12", video_id=v2.id, content="讲解太棒很喜欢", sentiment="neutral", like=60),
+        ])
+        session.commit()
+    finally:
+        session.close()
+    tpl = _run(_brief_service(db).generate(source_type="manual", topic="主题D", comment_bvid="BV1eeeeeeeee"))
+    assert any("垃圾" in r for r in tpl["brief"]["risks"])
+    assert any("太棒" in i for i in tpl["brief"]["interaction_design"])
+
 
 def test_render_brief_markdown_sections() -> None:
     md = render_brief_markdown("标题", sanitize_brief({
