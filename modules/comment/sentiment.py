@@ -5,6 +5,7 @@
 """
 
 from collections import Counter
+from datetime import datetime
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -403,13 +404,14 @@ class SentimentAnalyzer:
         risk_ratio = counts['risk'] / total if total > 0 else 0
 
         result = {
-            'total_comments': total,
-            'counts': counts,
+            'total_count': total,
+            'sentiment_distribution': counts,
             'positive_ratio': positive_ratio,
             'negative_ratio': negative_ratio,
             'neutral_ratio': neutral_ratio,
             'risk_ratio': risk_ratio,
-            'analyzed_comments': analyzed
+            'analyzed_comments': analyzed,
+            'analyzed_at': datetime.now().isoformat(),
         }
 
         logger.info(
@@ -421,7 +423,7 @@ class SentimentAnalyzer:
 
         return result
 
-    async def analyze_with_llm_summary(self, comments: List[Dict[str, Any]], batch_size: int = 50) -> Dict[str, Any]:
+    async def analyze_with_llm_summary(self, comments: List[Dict[str, Any]], batch_size: int = 100) -> Dict[str, Any]:
         """使用 LLM 做增强分析（批量总结）
 
         先用词典规则做全量分析，再将评论分批发送给 LLM 生成结构化总结
@@ -434,11 +436,10 @@ class SentimentAnalyzer:
         Returns:
             包含基础分析和 LLM 总结的结果字典
         """
-        if not self.use_llm_summary:
-            logger.info("LLM 总结未启用，使用纯词典分析")
-            return self.analyze_batch(comments)
+        if not self.llm_client:
+            raise LLMNotConfiguredError("LLM未配置")
 
-        logger.info(f"开始 LLM 增强情感分析，共 {len(comments)} 条评论")
+        logger.info(f"开始 LLM 增强情感分析，共 {len(comments)} 条评论，批次大小 {batch_size}")
 
         base_result = self.analyze_batch(comments)
 
