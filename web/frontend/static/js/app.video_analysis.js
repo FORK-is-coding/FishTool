@@ -422,6 +422,8 @@
             <div class="va-report-actions">
                 <button type="button" class="btn btn-secondary btn-sm" data-va-action="copy">复制报告</button>
                 <a class="btn btn-secondary btn-sm" href="${API_BASE}${API_PREFIX}/history/${encodeURIComponent(task.task_key)}/export">导出 .md</a>
+                <button type="button" class="btn btn-secondary btn-sm" data-va-action="to-brief">拿去出方案</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-va-action="to-compare">加入对比</button>
                 <span class="va-muted">约 ${escapeHtml(num(task.token_used))} tokens</span>
             </div>
             ${repBlock}
@@ -625,6 +627,28 @@
             showToast('报告已复制', { level: 'info' });
         }
     }
+    function sendToCreatorLab(target) {
+        const task = state.currentTask;
+        if (!task || !task.task_key) return;
+        if (typeof navigateTo === 'function') navigateTo('creator-lab');
+        const lab = window.CreatorLabPage;
+        if (!lab) return;
+        if (target === 'compare' && typeof lab.addCompareTask === 'function') {
+            lab.addCompareTask(task.task_key);
+        } else if (typeof lab.useVideoTaskForBrief === 'function') {
+            lab.useVideoTaskForBrief(task.task_key, task.bvid || '', task.title || '');
+        }
+    }
+
+    function prefillBvid(bvid) {
+        init();
+        const input = byId('va-input');
+        if (input) {
+            input.value = String(bvid || '').trim();
+            if (typeof input.focus === 'function') input.focus();
+        }
+    }
+
     // ---- 事件委托与初始化 ----
     function onPageClick(event) {
         let node = event.target;
@@ -642,6 +666,8 @@
                 const action = node.getAttribute('data-va-action');
                 if (action === 'cancel') { cancelCurrent(); return; }
                 if (action === 'copy') { copyReport(); return; }
+                if (action === 'to-brief') { sendToCreatorLab('brief'); return; }
+                if (action === 'to-compare') { sendToCreatorLab('compare'); return; }
                 if (action === 'start') { startAnalysis(); return; }
                 if (action === 'rules') { openRuleModal(); return; }
                 if (action === 'history') { loadHistory(); return; }
@@ -687,6 +713,7 @@
     // 供测试与其他模块使用的最小出口（不暴露内部状态）。
     window.VideoAnalysisPage = {
         init: init,
+        prefillBvid: prefillBvid,
         renderMarkdown: renderMarkdown,
         showTask: showTask,
         stopPolling: stopPolling

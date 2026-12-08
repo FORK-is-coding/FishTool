@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from core.database import CreatorPlan, DatabaseManager, Topic, VideoAnalysisTask
+from core.database import Comment, CreatorPlan, DatabaseManager, Topic, Video, VideoAnalysisTask
 from core.exceptions import BiliOpsException, LLMNotConfiguredError
 from modules.creator_lab.brief import BriefConflict, BriefService, render_brief_markdown, sanitize_brief
 from modules.creator_lab.comparison import ComparisonService, build_matrix
@@ -240,6 +240,35 @@ def test_update_optimistic_lock_and_topic_library(db, monkeypatch) -> None:
     assert svc.save_to_topic_library("missing") is None
     assert [b["brief_key"] for b in svc.list(status="adopted")] == [key]
     assert svc.delete(key) and not svc.delete(key)
+
+
+def test_brief_attaches_desensitized_local_comment_feedback(db) -> None:
+    session = db.get_session()
+    try:
+        video = Video(bvid="BV1ccccccccc", title="测试样本视频")
+        session.add(video)
+        session.flush()
+        session.add_all([
+            Comment(rpid="1", video_id=video.id, uid=999001, uname="隐私昵称A", content="节奏太拖了", sentiment="negative", like=88, duplicate_count=3),
+            Comment(rpid="2", video_id=video.id, uid=999002, uname="隐私昵称B", content="干货很足", sentiment="positive", like=120, duplicate_count=1),
+        ])
+        session.commit()
+    finally:
+        session.close()
+
+    llm = _FakeLLM(json.dumps({"angle": "切入", "titles": ["T1"]}, ensure_ascii=False))
+    out = _run(_brief_service(db, llm=llm).generate(
+        source_type="manual", topic="主题C", comment_bvid="https://www.bilibili.com/video/BV1ccccccccc",
+    ))
+    assert out["source_ref"]["comment_bvid"] == "BV1ccccccccc"
+    assert "附评论反馈 BV1ccccccccc" in out["source_note"]
+    prompt = llm.calls[0][0][1]["content"]
+    assert "节奏太拖了" in prompt and "干货很足" in prompt
+    assert "隐私昵称" not in prompt and "999001" not in prompt
+
+    with pytest.raises(BiliOpsException) as missing:
+        _run(_brief_service(db).generate(source_type="manual", topic="主题C", comment_bvid="BV1dddddddddd"))
+    assert missing.value.code == "BRIEF_COMMENT_NOT_FOUND"
 
 
 def test_render_brief_markdown_sections() -> None:

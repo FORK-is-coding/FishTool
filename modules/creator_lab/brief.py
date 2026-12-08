@@ -11,10 +11,13 @@ import uuid
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
 
+from bilibili.link import VideoInputError, coerce_bvid
 from core.database import (
+    Comment,
     CreatorPlan,
     CreatorComparison,
     Topic,
+    Video,
     VideoAnalysisTask,
     get_session,
 )
@@ -193,6 +196,48 @@ class BriefService:
         finally:
             db.close()
 
+    # ---------------------------------------------------------------- 本地评论反馈摘要（不发网、不含用户身份）
+    def _load_comment_feedback(self, comment_bvid: str) -> Optional[Dict[str, Any]]:
+        raw = (comment_bvid or "").strip()
+        if not raw:
+            return None
+        try:
+            bvid = coerce_bvid(raw)
+        except VideoInputError as exc:
+            raise BiliOpsException(str(exc), "BRIEF_COMMENT_BVID_INVALID") from exc
+        db = self._session_factory()
+        try:
+            video = db.query(Video).filter(Video.bvid == bvid).first()
+            if video is None:
+                raise BiliOpsException("未找到该视频的本地评论数据，请先在「02 评论监控」采集", "BRIEF_COMMENT_NOT_FOUND")
+            total = db.query(Comment).filter(Comment.video_id == video.id).count()
+            if total == 0:
+                raise BiliOpsException("该视频还没有已落库的本地评论，请先在「02 评论监控」采集", "BRIEF_COMMENT_NOT_FOUND")
+
+            def _top(sentiments: tuple[str, ...], limit: int) -> List[Dict[str, Any]]:
+                rows = (
+                    db.query(Comment)
+                    .filter(Comment.video_id == video.id, Comment.sentiment.in_(sentiments), Comment.content.isnot(None))
+                    .order_by(Comment.like.desc(), Comment.duplicate_count.desc(), Comment.id.desc())
+                    .limit(limit)
+                    .all()
+                )
+                return [
+                    {"content": clip_text(r.content, 120), "like": int(r.like or 0), "voice": int(r.duplicate_count or 1)}
+                    for r in rows if str(r.content or "").strip()
+                ]
+
+            return {
+                "bvid": video.bvid,
+                "video_title": clip_text(video.title or video.bvid, 100),
+                "total_comments": total,
+                "pain_points": _top(("negative", "risk"), 5),
+                "highlights": _top(("positive",), 3),
+                "hot_voices": _top(("neutral",), 2),
+            }
+        finally:
+            db.close()
+
     # ---------------------------------------------------------------- 生成
     async def generate(
         self,
@@ -203,14 +248,24 @@ class BriefService:
         goal: str = "growth",
         duration_s: int = 180,
         extra: str = "",
+        comment_bvid: str = "",
     ) -> Dict[str, Any]:
         if source_type not in SOURCE_TYPES:
             raise BiliOpsException("未知的来源类型", "BRIEF_SOURCE_TYPE")
         goal = goal if goal in GOALS else "growth"
         duration_s = max(30, min(1200, int(duration_s)))
         source = self._resolve_source(source_type, source_ref or {}, topic)
+        feedback = self._load_comment_feedback(comment_bvid)
         profile = self._prefs.load()["profile"]
         inputs = {"goal": goal, "duration_s": duration_s, "extra": clip_text(extra, 500), "profile": profile}
+        if feedback:
+            source = dict(
+                source,
+                note=f"{source['note']}；附评论反馈 {feedback['bvid']}（{feedback['total_comments']} 条）",
+                context=dict(source["context"], audience_comment_feedback=feedback),
+                ref=dict(source["ref"], comment_bvid=feedback["bvid"]),
+            )
+            inputs["comment_bvid"] = feedback["bvid"]
 
         brief: Dict[str, Any] = {}
         generated_by = "template"
@@ -289,6 +344,7 @@ class BriefService:
         duration = inputs["duration_s"]
         rep = ((source["context"].get("reference_video") or {}).get("replication") or {})
         skeleton = rep.get("script_skeleton") if isinstance(rep.get("script_skeleton"), list) else []
+        feedback = source["context"].get("audience_comment_feedback") or {}
         body_end = max(30, duration - 15)
         outline = [
             {"start_s": 0, "end_s": 15, "beat": "钩子", "content": f"开场直接抛出「{title}」最反常识 / 最有用的一点"},
@@ -310,6 +366,11 @@ class BriefService:
         }
         if skeleton:
             brief["materials"].append("参考原视频脚本骨架：" + "；".join(str(x) for x in skeleton[:5]))
+        if feedback:
+            for p in (feedback.get("pain_points") or [])[:2]:
+                brief["risks"].append(f"回应观众槽点：{p['content'][:60]}")
+            for h in (feedback.get("highlights") or [])[:2]:
+                brief["interaction_design"].append(f"延续评论区好评点：{h['content'][:60]}")
         return sanitize_brief(brief)
 
     # ---------------------------------------------------------------- 读写

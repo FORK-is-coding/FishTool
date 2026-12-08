@@ -92,7 +92,7 @@ def _translate(exc: BiliOpsException) -> HTTPException:
         return _err(429, "token_limit", getattr(exc, "user_message", "") or "今日大模型额度已用完")
     if isinstance(exc, LLMError):
         return _err(502, "llm_error", "大模型调用失败，请稍后重试")
-    status = 404 if exc.code in ("TASK_NOT_FOUND", "BRIEF_SOURCE_NOT_FOUND") else 400
+    status = 404 if exc.code in ("TASK_NOT_FOUND", "BRIEF_SOURCE_NOT_FOUND", "BRIEF_COMMENT_NOT_FOUND") else 400
     if exc.code == "LLM_NOT_CONFIGURED":
         status = 503
     return _err(status, str(exc.code).lower(), exc.message)
@@ -137,6 +137,7 @@ class BriefRequest(BaseModel):
     goal: Literal["growth", "engagement", "conversion", "reputation"] = "growth"
     duration_s: StrictInt = Field(default=180, ge=30, le=1200)
     extra: str = Field(default="", max_length=500)
+    comment_bvid: str = Field(default="", max_length=32)
 
 
 class BriefUpdateRequest(BaseModel):
@@ -230,7 +231,8 @@ async def list_briefs(status: str = Query(default="", max_length=16),
 async def create_brief(req: BriefRequest) -> Dict[str, Any]:
     try:
         data = await _svc("brief").generate(source_type=req.source_type, source_ref=req.source_ref, topic=req.topic,
-                                            goal=req.goal, duration_s=req.duration_s, extra=req.extra)
+                                            goal=req.goal, duration_s=req.duration_s, extra=req.extra,
+                                            comment_bvid=req.comment_bvid)
     except BiliOpsException as exc:
         raise _translate(exc) from exc
     return {"success": True, "data": data}

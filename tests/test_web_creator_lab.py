@@ -175,9 +175,11 @@ def test_comparison_routes(env) -> None:
 def test_brief_routes(env) -> None:
     resp = env.client.post("/api/creator-lab/briefs", headers=env.headers, json={
         "source_type": "radar", "source_ref": {"snapshot_id": KEY, "rank": 3}, "goal": "engagement",
+        "comment_bvid": "BV1xx411c7mD",
     })
     assert resp.status_code == 200
     assert env.brief.calls[0]["source_ref"] == {"snapshot_id": KEY, "rank": 3}
+    assert env.brief.calls[0]["comment_bvid"] == "BV1xx411c7mD"
     assert env.client.post("/api/creator-lab/briefs", headers=env.headers,
                            json={"source_type": "manual", "duration_s": 5}).status_code == 422
     assert env.client.put(f"/api/creator-lab/briefs/{KEY}", headers=env.headers,
