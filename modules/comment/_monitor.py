@@ -78,7 +78,13 @@ class MonitorActionsMixin:
         # 3. 情感分析（在去重前进行，以便时间窗热点检测能获取sentiment）
         sentiment_result = None
         if enable_sentiment:
-            sentiment_result = self.analyzer.analyze_batch(comments)
+            # 真实标题作话题语境：规则层据此识别争议话题下的反讽，AI 复核时一并送审。
+            video_title = self._video_title(bvid)
+            sentiment_result = self._analyze_with_title(comments, video_title)
+            # 已落库 AI 精标优先；开关开启时再把疑难评论送 LLM 复核，并重算分布与占比。
+            sentiment_result = await self._refine_sentiment_with_llm(
+                bvid, comments, sentiment_result, video_title=video_title,
+            )
             # 分析器返回独立结果列表，需要显式回写到原评论，后续去重和图表才能读取真实标签。
             self._apply_sentiment_results(comments, sentiment_result)
         
@@ -118,6 +124,9 @@ class MonitorActionsMixin:
             'noise_filtered_count': noise_filtered_count,
             'dedup_result': dedup_result,
             'sentiment_result': sentiment_result,
+            # 本次 AI 复核条数与改判条数（未开启或未复核时为 0）
+            'llm_refined_count': (sentiment_result or {}).get('llm_refined_count', 0),
+            'llm_changed_count': (sentiment_result or {}).get('llm_changed_count', 0),
             'visualization': visualization,
             'warning': warning,
             'alerts': alerts,

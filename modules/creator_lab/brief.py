@@ -214,48 +214,33 @@ class BriefService:
             if total == 0:
                 raise BiliOpsException("该视频还没有已落库的本地评论，请先在「02 评论监控」采集", "BRIEF_COMMENT_NOT_FOUND")
 
-            def _top(sentiments: tuple[str, ...], limit: int) -> List[Dict[str, Any]]:
-                rows = (
-                    db.query(Comment)
-                    .filter(Comment.video_id == video.id, Comment.sentiment.in_(sentiments), Comment.content.isnot(None))
-                    .order_by(Comment.like.desc(), Comment.duplicate_count.desc(), Comment.id.desc())
-                    .limit(limit)
-                    .all()
-                )
-                return [
-                    {"content": clip_text(r.content, 120), "like": int(r.like or 0), "voice": int(r.duplicate_count or 1)}
-                    for r in rows if str(r.content or "").strip()
-                ]
+            from modules.comment.sentiment import SentimentAnalyzer, resolve_stored_sentiment
 
-            pain_points = _top(("negative", "risk"), 5)
-            highlights = _top(("positive",), 3)
-            hot_voices = _top(("neutral",), 2)
-            # 若评论只入库尚未落回情感分析标签（sentiment_score 为空且全为 neutral），
-            # 用 SentimentAnalyzer 对高赞样本做一次只读补标，避免痛点/亮点漏选。
-            if not pain_points and not highlights:
-                from modules.comment.sentiment import SentimentAnalyzer
-
-                sample_rows = (
-                    db.query(Comment)
-                    .filter(Comment.video_id == video.id, Comment.content.isnot(None))
-                    .order_by(Comment.like.desc(), Comment.duplicate_count.desc(), Comment.id.desc())
-                    .limit(120)
-                    .all()
-                )
-                analyzer = SentimentAnalyzer()
-                hot_voices = []
-                for r in sample_rows:
-                    text = clip_text(r.content, 120)
-                    if not text:
-                        continue
-                    item = {"content": text, "like": int(r.like or 0), "voice": int(r.duplicate_count or 1)}
-                    label = analyzer.analyze_comment({"content": text}).get("sentiment") or "neutral"
-                    if label in ("negative", "risk") and len(pain_points) < 5:
-                        pain_points.append(item)
-                    elif label == "positive" and len(highlights) < 3:
-                        highlights.append(item)
-                    elif label == "neutral" and len(hot_voices) < 2:
-                        hot_voices.append(item)
+            # 按点赞和声量分批扫描（每次 120 条），直到 3 个桶都满或数据耗尽，避免第 121 条低赞高危风险评论被截断漏掉。
+            analyzer = SentimentAnalyzer()
+            pain_points: List[Dict[str, Any]] = []
+            highlights: List[Dict[str, Any]] = []
+            hot_voices: List[Dict[str, Any]] = []
+            base_q = (
+                db.query(Comment)
+                .filter(Comment.video_id == video.id, Comment.content.isnot(None))
+                .order_by(Comment.like.desc(), Comment.duplicate_count.desc(), Comment.id.desc())
+            )
+            for r in base_q.yield_per(120):
+                raw_text = str(r.content or "").strip()
+                if not raw_text:
+                    continue
+                item = {"content": clip_text(raw_text, 120), "like": int(r.like or 0), "voice": int(r.duplicate_count or 1)}
+                # 已持久化 AI 标签（sentiment_score 非空）直接信任；其余用完整未截断正文按最新规则判定。
+                label = resolve_stored_sentiment(r.sentiment, r.sentiment_score, raw_text, analyzer)
+                if label in ("negative", "risk") and len(pain_points) < 5:
+                    pain_points.append(item)
+                elif label == "positive" and len(highlights) < 3:
+                    highlights.append(item)
+                elif label == "neutral" and len(hot_voices) < 2:
+                    hot_voices.append(item)
+                if len(pain_points) >= 5 and len(highlights) >= 3 and len(hot_voices) >= 2:
+                    break
 
             return {
                 "bvid": video.bvid,

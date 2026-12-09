@@ -546,6 +546,7 @@ class ConfigManager:
             "monitor": {
                 "enable": False,           # 是否启用常驻监控功能
                 "check_interval": 300,     # 监控检查间隔（秒）
+                "llm_refine_enabled": False,  # 是否开启疑难评论按需 AI 复核（默认关闭，复核成功落库后不重复送审）
                 
                 # 预警阈值配置
                 "alert_thresholds": {

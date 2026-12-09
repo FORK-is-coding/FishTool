@@ -92,6 +92,8 @@ def _valid_daily_limit(value: Any) -> bool:
 
 # 单次输出上限的配置键：没有显式传 max_tokens 的 AI 功能都按它限制输出长度。
 _MAX_TOKENS_KEY = "llm.max_tokens"
+# 监控 AI 复核开关：只允许严格的 JSON 布尔值，且保存时需写回实际生效层。
+_LLM_REFINE_KEY = "monitor.llm_refine_enabled"
 
 
 def _valid_max_tokens(value: Any) -> bool:
@@ -840,6 +842,11 @@ async def update_config(request: ConfigUpdateRequest):
             status_code=422,
             detail=f"单次输出上限必须是 1 到 {LLM_MAX_TOKENS_MAX} 之间的整数",
         )
+    if key == _LLM_REFINE_KEY and not isinstance(request.value, bool):
+        raise HTTPException(
+            status_code=422,
+            detail="monitor.llm_refine_enabled 必须是布尔值",
+        )
     try:
         # 赋值并准备后续使用
         config = ConfigManager()
@@ -849,11 +856,14 @@ async def update_config(request: ConfigUpdateRequest):
             config.set(key, request.value)
             # 用户主动设置过：写迁移标记，防止下次启动把主动保存的 100000 当旧默认值迁移掉
             config.set(_DAILY_LIMIT_MIGRATED_KEY, 1)
+            config.save_config()
+        elif key == _LLM_REFINE_KEY:
+            # user_config.yaml 可能已覆盖该键，走定点保存保证写到实际生效层
+            config.set_and_save_override_aware(key, request.value)
         else:
             # 一律写规范化后的键：旧实现用未 strip 的原始键，" llm" 会生成顶层垃圾键
             config.set(key, request.value)
-        # 落盘持久化
-        config.save_config()
+            config.save_config()
         # 同 update_llm_config：上面用新建实例写盘，运行中的模块级单例需 reload 才能读到新值
         from core.config import config as runtime_config
         runtime_config.reload()
@@ -862,9 +872,15 @@ async def update_config(request: ConfigUpdateRequest):
             from llm.client import reset_llm_client
             await reset_llm_client()
         
+        effective_value = (
+            runtime_config.get(key, request.value)
+            if callable(getattr(runtime_config, "get", None))
+            else request.value
+        )
         return {
             "success": True,
-            "message": f"配置 {key} 已更新"
+            "message": f"配置 {key} 已更新",
+            "value": effective_value,
         }
         
     except Exception as e:

@@ -34,6 +34,11 @@ class CommentSourceMixin:
             
             # 多条件判断
             if data and 'aid' in data:
+                title = str(data.get('title') or '').strip()
+                if title:
+                    titles = getattr(self, '_video_titles', None)
+                    if isinstance(titles, dict):
+                        titles[bvid] = title
                 return data['aid']
             
             return None

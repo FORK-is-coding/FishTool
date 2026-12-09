@@ -123,6 +123,7 @@ monitor:
     negative_ratio: 0.3
   check_interval: 300
   enable: false
+  llm_refine_enabled: false        # 评论监控疑难样本 AI 复核（默认关闭；复核成功落库后不再重复送审）
 server:
   host: 127.0.0.1
   port: 8080

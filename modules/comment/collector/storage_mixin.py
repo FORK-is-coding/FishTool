@@ -56,14 +56,17 @@ class CommentStorageMixin:
             from core.database import Video, Task
             # 根据 bvid 查询视频是否已存在
             video = session.query(Video).filter_by(bvid=bvid).first()
+            real_title = (getattr(self, '_video_titles', {}) or {}).get(bvid, '').strip()
             # 空值/异常保护：不满足条件时跳过
             if not video:
-                # 视频记录不存在，创建占位符记录
-                video = Video(bvid=bvid, title=f"视频_{bvid}")
+                # 优先使用已采到的真实标题；无标题时维持旧占位符契约。
+                video = Video(bvid=bvid, title=real_title or f"视频_{bvid}")
                 # 加入集合/数据库会话
                 session.add(video)
                 # 刷新数据库会话
                 session.flush()  # 立即刷新获取自增的 video.id
+            elif real_title and (not video.title or video.title == f"视频_{bvid}"):
+                video.title = real_title
             
             saved_count = 0
             batch_rpids: Set[Any] = set()

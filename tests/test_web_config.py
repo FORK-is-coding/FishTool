@@ -1325,6 +1325,23 @@ def test_web_main_config_manager_follows_put(runtime_env, monkeypatch):
         assert monitor.args[1] is web_main.config_manager
 
 
+def test_put_llm_refine_switch_rejects_non_bool_and_respects_user_override(runtime_env):
+    """monitor.llm_refine_enabled 拒绝字符串假布尔，并能正确更新 user_config.yaml 覆盖层返回真实生效值。"""
+    bad = runtime_env["client"].put("/api/config/", json={"key": "monitor.llm_refine_enabled", "value": "false"})
+    assert bad.status_code == 422
+
+    from pathlib import Path
+
+    user_cfg = Path(runtime_env["cfg_dir"]) / "user_config.yaml"
+    user_cfg.write_text("monitor:\n  llm_refine_enabled: true\n", encoding="utf-8")
+    runtime_env["runtime"].reload()
+
+    off = runtime_env["client"].put("/api/config/", json={"key": "monitor.llm_refine_enabled", "value": False})
+    assert off.status_code == 200
+    assert off.json()["value"] is False
+    assert runtime_env["runtime"].get("monitor.llm_refine_enabled") is False
+
+
 # ---------------------------------------------------------------------------
 # POST /reload
 # ---------------------------------------------------------------------------

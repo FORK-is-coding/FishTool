@@ -51,10 +51,11 @@ class Comment(Base):
     # 赋值并准备后续使用
     reply_count = Column(Integer, default=0, comment='回复数')
     
-    # 分析结果
-    sentiment = Column(String(20), comment='情感倾向: positive/negative/neutral')
+    # 分析结果：sentiment_score 为 NULL 表示尚未落库 AI 精标（读路径按最新规则实时算）；
+    # 非 NULL 表示已持久化的 AI 复核结果，不随重复采集覆盖。
+    sentiment = Column(String(20), comment='情感倾向: positive/negative/neutral/risk')
     # 赋值并准备后续使用
-    sentiment_score = Column(Float, comment='情感得分')
+    sentiment_score = Column(Float, comment='AI复核置信度；NULL 表示未写入 AI 精标（读时走规则）')
     # 赋值并准备后续使用
     is_spam = Column(Boolean, default=False, comment='是否抽奖号')
     # 赋值并准备后续使用

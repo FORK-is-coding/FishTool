@@ -37,7 +37,7 @@ from contextlib import closing
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, field_validator
 from pydantic_core import PydanticCustomError
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from bilibili.api import BilibiliAPI
 from bilibili.cookie_pool import get_cookie_pool
@@ -541,7 +541,7 @@ async def get_comment_dashboard(bvid: Optional[str] = None):
                     "content": row.content,
                     "ctime": row.ctime,
                     "like": row.like or 0,
-                    "sentiment": row.sentiment or "neutral",
+                    "sentiment": row.sentiment,
                     "sentiment_score": row.sentiment_score,
                     "is_duplicate": bool(row.is_duplicate),
                     "duplicate_count": row.duplicate_count or 1,
@@ -551,10 +551,22 @@ async def get_comment_dashboard(bvid: Optional[str] = None):
 
             video_data = {"bvid": video.bvid, "title": video.title or video.bvid}
 
-        # 历史数据也走同一去重器与统计构造器，避免实时/历史接口字段漂移。
+        # 历史数据也走同一去重器、情感读路径与统计构造器，避免实时/历史接口字段漂移。
         monitor = get_monitor()
-        # 只把已脱离数据库的评论快照交给线程；CPU 去重不占用事件循环或业务事务。
-        dedup_result = await asyncio.to_thread(monitor.deduplicator.deduplicate, comments) if comments else None
+
+        def _prepare_dashboard_comments(items: list[dict[str, Any]]):
+            from modules.comment.sentiment import SentimentAnalyzer, resolve_stored_sentiment
+
+            analyzer = SentimentAnalyzer()
+            for item in items:
+                item["sentiment"] = resolve_stored_sentiment(
+                    item.get("sentiment"), item.get("sentiment_score"), item.get("content"), analyzer,
+                )
+            dedup = monitor.deduplicator.deduplicate(items) if items else None
+            return items, dedup
+
+        # 只把已脱离数据库的评论快照交给线程；规则补标与 CPU 去重均不占用事件循环或业务事务。
+        comments, dedup_result = await asyncio.to_thread(_prepare_dashboard_comments, comments)
         processed = dedup_result.get("deduplicated_comments", comments) if dedup_result else comments
         visualization = monitor._build_visualization_data(comments, processed, dedup_result)
         return {
