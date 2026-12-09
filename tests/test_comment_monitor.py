@@ -8,16 +8,19 @@
 
 测试策略：
 - 监控器/采集器/去重器/情感分析器全部使用真实实现，只有 B站客户端与限频器是契约级假对象；
-- SQLite 走 tmp_path 下真实库（打桩 storage_mixin / _alerts 的 get_session）；
+- SQLite 走 tmp_path 下真实库（打桩 storage_mixin / _alerts / _base 的 get_session）；
 - 采集协程由假客户端在首轮返回 is_end，配合 asyncio.wait_for 双保险，不会挂死。
 """
 import asyncio
+import json
 from datetime import datetime, timedelta
 
 import pytest
 
-from core.database import Comment, CommentAlert, CommentAlert as _CommentAlert, DatabaseManager
+from core.database import Comment, CommentAlert, CommentAlert as _CommentAlert, DatabaseManager, Video
+from core.exceptions import TokenLimitExceededError
 from modules.comment import _alerts as alerts_module
+from modules.comment import _base as base_module
 from modules.comment.collector import CommentCollector
 from modules.comment.collector import storage_mixin as storage_module
 from modules.comment.monitor import CommentMonitor
@@ -111,10 +114,11 @@ def make_reply(rpid: int, content: str, hours_ago: int = 1, aid: int = 101) -> d
 
 @pytest.fixture()
 def db(tmp_path, monkeypatch):
-    """把监控链路涉及的两个模块级 get_session 都指向 tmp_path 下的真实库。"""
+    """把监控链路涉及的三个模块级 get_session 都指向 tmp_path 下的真实库。"""
     manager = DatabaseManager(str(tmp_path / "comment_monitor.db"))
     monkeypatch.setattr(alerts_module, "get_session", manager.get_session)
     monkeypatch.setattr(storage_module, "get_session", manager.get_session)
+    monkeypatch.setattr(base_module, "get_session", manager.get_session)
     return manager
 
 
@@ -143,6 +147,47 @@ def count_rows(manager, model) -> int:
     session = manager.get_session()
     try:
         return session.query(model).count()
+    finally:
+        session.close()
+
+
+class FakeRefineLLM:
+    """契约级假 LLM：记录每次 chat_completion 的消息，按 c0..cN 回同一标签，或抛出预置异常。"""
+
+    def __init__(self, label="risk", error=None):
+        self.label = label
+        self.error = error
+        self.calls = []
+
+    async def chat_completion(self, messages, **kwargs):
+        """记录请求；有预置异常时抛出，否则返回 finish_reason=stop 的合法 JSON。"""
+        self.calls.append({"messages": messages, **kwargs})
+        if self.error is not None:
+            raise self.error
+        payload = json.loads(messages[-1]["content"].split("DATA_JSON:\n", 1)[1])
+        labels = [{"id": item["id"], "sentiment": self.label} for item in payload["comments"]]
+        return {"choices": [{"message": {"content": json.dumps({"labels": labels})}, "finish_reason": "stop"}]}
+
+
+def seed_ai_label(manager, rpid, content, label, title="视频_" + BVID):
+    """预置一条已落库 AI 精标（sentiment_score=1.0）的评论及其视频。"""
+    session = manager.get_session()
+    try:
+        video = Video(bvid=BVID, title=title)
+        session.add(video)
+        session.flush()
+        session.add(Comment(rpid=str(rpid), video_id=video.id, uid=9, uname="老用户", content=content,
+                            sentiment=label, sentiment_score=1.0))
+        session.commit()
+    finally:
+        session.close()
+
+
+def stored_labels(manager):
+    """读取临时库全部评论的 {rpid: (sentiment, sentiment_score)}。"""
+    session = manager.get_session()
+    try:
+        return {row.rpid: (row.sentiment, row.sentiment_score) for row in session.query(Comment).all()}
     finally:
         session.close()
 
@@ -273,6 +318,108 @@ def test_monitor_video_keeps_warning_when_persist_fails(tmp_path, monkeypatch, d
     assert result["collected_count"] == 1
     assert "落库失败" in result["warning"]
     assert count_rows(db, Comment) == 0
+
+
+REFINE_TITLE = "某游新版本剧情翻车争议汇总"
+COPY_TEXT = "这段剧情和三年前那部老番的分镜几乎一帧一帧对得上，连配乐节奏都没变过"
+
+
+def test_monitor_video_refine_disabled_keeps_existing_ai_labels_and_null_rules(monkeypatch, db):
+    """开关未开启：不调 LLM；已有 AI 精标的评论重采后不被规则覆盖、大屏用精标，新评论 sentiment_score 保持 NULL。"""
+    seed_ai_label(db, 1, "这个视频真棒", "risk")
+    monkeypatch.setattr(base_module, "config", {})
+    monitor, _, _ = build_monitor(hot_replies=[make_reply(1, "这个视频真棒"), make_reply(2, COPY_TEXT)])
+    llm = FakeRefineLLM()
+    monitor.llm_client = llm
+
+    result = run(monitor.monitor_video(BVID))
+
+    assert llm.calls == []
+    assert result["llm_refined_count"] == 0
+    # 规则会把“这个视频真棒”判为 positive，大屏必须沿用库里的 AI 精标 risk。
+    assert result["visualization"]["sentiment_distribution"] == {"risk": 1, "neutral": 1}
+    assert stored_labels(db) == {"1": ("risk", 1.0), "2": ("neutral", None)}
+
+
+def test_monitor_video_refine_routes_dedups_and_recomputes_alerts(monkeypatch, db):
+    """开关开启：仅空白不同的两条长评只送 1 条代表，载荷带标题且不含身份字段，结果回填两条并落库；
+    短水词与已有精标的评论不送审；重算后的 risk 进入情感分布和风险预警。"""
+    seed_ai_label(db, 4, "我已经把这个视频转给身边所有在玩这个游戏的朋友了", "positive")
+    monkeypatch.setattr(base_module, "config", {"monitor.llm_refine_enabled": True})
+    hot = [
+        make_reply(1, COPY_TEXT.replace("，", "， ")),
+        make_reply(2, COPY_TEXT),
+        make_reply(3, "哈哈哈"),
+        make_reply(4, "我已经把这个视频转给身边所有在玩这个游戏的朋友了"),
+    ]
+    api = FakeCommentAPI(aid_replies={101: hot}, view_map={BVID: {"aid": 101, "title": REFINE_TITLE}})
+    monitor, _, _ = build_monitor(api=api)
+    llm = FakeRefineLLM(label="risk")
+    monitor.llm_client = llm
+    monitor.RISK_COUNT_THRESHOLD = 2
+
+    result = run(monitor.monitor_video(BVID))
+
+    assert len(llm.calls) == 1
+    user_content = llm.calls[0]["messages"][-1]["content"]
+    payload = json.loads(user_content.split("DATA_JSON:\n", 1)[1])
+    assert payload == {"video_title": REFINE_TITLE, "comments": [{"id": "c0", "content": COPY_TEXT}]}
+    assert not any(word in user_content for word in ("rpid", "uid", "uname", "用户1", "用户2"))
+    assert stored_labels(db) == {
+        "1": ("risk", 1.0), "2": ("risk", 1.0), "3": ("neutral", None), "4": ("positive", 1.0),
+    }
+    assert (result["llm_refined_count"], result["llm_changed_count"]) == (2, 2)
+    assert result["sentiment_result"]["sentiment_distribution"] == {"positive": 1, "negative": 0, "neutral": 1, "risk": 2}
+    assert result["sentiment_result"]["risk_ratio"] == 0.5
+    assert [alert["type"] for alert in result["alerts"]] == ["risk_keywords"]
+    assert result["alerts"][0]["data"]["risk_count"] == 2
+
+
+def test_monitor_video_refine_degrades_gracefully_on_llm_error(monkeypatch, db):
+    """LLM 超出每日额度：监控照常成功、预警照常落库，待审评论保留规则标签且 sentiment_score 仍为 NULL。"""
+    monkeypatch.setattr(base_module, "config", {"monitor.llm_refine_enabled": True})
+    monitor, _, _ = build_monitor(hot_replies=[make_reply(1, COPY_TEXT), make_reply(2, "我要投诉这个活动")])
+    llm = FakeRefineLLM(error=TokenLimitExceededError(100, 100))
+    monitor.llm_client = llm
+    monitor.add_custom_keywords(["投诉"])
+
+    result = run(monitor.monitor_video(BVID))
+
+    assert result["success"] is True
+    assert len(llm.calls) == 1
+    assert result["llm_refined_count"] == 0
+    assert [alert["type"] for alert in result["alerts"]] == ["custom_keywords"]
+    assert count_rows(db, CommentAlert) == 1
+    assert stored_labels(db) == {"1": ("neutral", None), "2": ("neutral", None)}
+
+
+def test_persist_refined_labels_does_not_overwrite_and_winner_syncs(monkeypatch, db):
+    """并发抢先落库后：条件 UPDATE 不覆盖已有精标，且内存、改判计数与预警同步采用库内胜出标签。"""
+    monkeypatch.setattr(base_module, "config", {"monitor.llm_refine_enabled": True})
+    monitor, _, _ = build_monitor(hot_replies=[make_reply(1, COPY_TEXT)])
+
+    class _RaceLLM(FakeRefineLLM):
+        async def chat_completion(self, messages, **kwargs):
+            # 模拟另一并发任务在 LLM 请求期间抢先落库 neutral=1.0
+            s = db.get_session()
+            try:
+                row = s.query(Comment).filter(Comment.rpid == "1").first()
+                row.sentiment = "neutral"
+                row.sentiment_score = 1.0
+                s.commit()
+            finally:
+                s.close()
+            return await super().chat_completion(messages, **kwargs)
+
+    monitor.llm_client = _RaceLLM(label="risk")
+    monitor.RISK_COUNT_THRESHOLD = 1
+
+    result = run(monitor.monitor_video(BVID))
+    assert stored_labels(db) == {"1": ("neutral", 1.0)}
+    assert result["sentiment_result"]["sentiment_distribution"] == {"positive": 0, "negative": 0, "neutral": 1, "risk": 0}
+    assert result["llm_changed_count"] == 0
+    assert result["alerts"] == []
+
 
 
 # ---------------------------------------------------------------------------

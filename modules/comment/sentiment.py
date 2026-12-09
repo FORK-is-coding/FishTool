@@ -6,14 +6,143 @@
 
 from collections import Counter
 from datetime import datetime
+import json
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from core.exceptions import LLMNotConfiguredError, LLMOutputTruncatedError
 from core.logger import get_logger
-from llm.client import LLMClient, configured_max_tokens, raise_if_truncated
+from llm.client import LLMClient, configured_max_tokens, extract_reply, raise_if_truncated
 
 logger = get_logger("comment.sentiment")
+
+
+SENTIMENT_LABELS = ('positive', 'negative', 'neutral', 'risk')
+
+
+def resolve_stored_sentiment(
+    sentiment: Any,
+    sentiment_score: Any,
+    content: Any,
+    analyzer: Optional['SentimentAnalyzer'] = None,
+) -> str:
+    """统一读路径情感判定：sentiment_score 非空且标签合法时直接信任（AI 精标持久化结果），
+    否则按最新 SentimentAnalyzer 实时计算（避免旧规则冻结历史数据）。
+    """
+    if sentiment_score is not None and sentiment in SENTIMENT_LABELS:
+        return str(sentiment)
+    engine = analyzer or SentimentAnalyzer()
+    return str(engine.analyze_comment({'content': content or ''}).get('sentiment') or 'neutral')
+
+
+# 单条规则已判为高置信 risk（0.9）时不再送复核；其余规则疑似不准的样本再按需送审。
+# 19 字以上空白中性：129 条真实 B 站基准里 <19 字中性错判为 0；0.55 与争议话题降置信阈值保持一致。
+_SUSPECT_IRONY_CONFIDENCE = 0.55
+
+
+def is_llm_refine_candidate(comment: Dict[str, Any], analysis: Dict[str, Any]) -> bool:
+    """判断规则结果是否值得送 AI 复核：长中性、正负词冲突或低置信非中性；已高置信 risk 与模板跳过。"""
+    content = str(comment.get('content') or '').strip()
+    if any(pat.search(content) for pat in SentimentAnalyzer._BOILERPLATE_PATTERNS):
+        return False
+    sentiment = analysis.get('sentiment')
+    if sentiment == 'risk':
+        return False
+    if sentiment == 'neutral' and len(content) >= 19:
+        return True
+    if int(analysis.get('positive_score') or 0) > 0 and int(analysis.get('negative_score') or 0) > 0:
+        return True
+    return sentiment != 'neutral' and float(analysis.get('confidence') or 1.0) <= _SUSPECT_IRONY_CONFIDENCE
+
+
+_WHITESPACE_RE = re.compile(r'\s+')
+
+
+def clip_comment_for_llm(content: str, head: int = 120, tail: int = 150) -> str:
+    """压缩空白后保留头尾送审，长评末尾的转折（先扬后抑）不会被截掉。"""
+    text = _WHITESPACE_RE.sub(' ', str(content or '')).strip()
+    if len(text) <= head + tail:
+        return text
+    return text[:head] + ' ... ' + text[-tail:]
+
+
+_REFINE_INSTRUCTION = (
+    "任务：结合视频标题，判断每条 B 站评论对视频/作品/官方的真实情感倾向。\n"
+    "严格区分以下四类，宁可归为 neutral 也不要把正常讨论过度判负：\n"
+    "1. positive：明确夸奖、认可、喜欢、觉得值/好玩/感动。\n"
+    "2. negative：明确吐槽、不满、批评、阴阳怪气/反讽嘲讽、表达失望。\n"
+    "3. neutral：客观对比分析、单纯提问、科普/解释现状、劝架/反驳造谣、玩不站队纯梗、评价第三方/不相干话题、或正反参半未明显倒向不满。\n"
+    "4. risk：指控抄袭/侵权/洗稿、威胁卸载/退坑/维权/投诉/赔偿、担忧被公关删帖、集体抵制等高危舆情信号。\n"
+    '只输出一个 JSON 对象：{"labels": [{"id": "c0", "sentiment": "positive|negative|neutral|risk"}]}，'
+    "每条评论一项，不要输出解释或 Markdown，不调用任何工具。"
+)
+
+_JSON_FENCE_RE = re.compile(r'```(?:json)?\s*(\{[\s\S]*?\})\s*```', re.IGNORECASE)
+_JSON_OBJECT_RE = re.compile(r'\{[\s\S]*\}')
+
+
+def _parse_refine_labels(reply: str, ids: List[str]) -> Dict[str, str]:
+    """严格解析复核 JSON，支持 Markdown 围栏/前置说明，只收本批短 ID 白名单内的四态标签；冲突重复项弃权。"""
+    text = str(reply or '').strip()
+    fenced = _JSON_FENCE_RE.search(text)
+    if fenced:
+        candidate = fenced.group(1)
+    else:
+        matched = _JSON_OBJECT_RE.search(text)
+        candidate = matched.group(0) if matched else text
+    data = json.loads(candidate)
+    if not isinstance(data, dict) or not isinstance(data.get('labels'), list):
+        raise ValueError('AI 复核结果缺少 labels 列表')
+    allowed = set(ids)
+    labels: Dict[str, str] = {}
+    conflicted = set()
+    for item in data['labels']:
+        if not isinstance(item, dict):
+            continue
+        item_id = item.get('id')
+        sentiment = item.get('sentiment')
+        if not isinstance(item_id, str) or item_id not in allowed or not isinstance(sentiment, str):
+            continue
+        norm = sentiment.strip().lower()
+        if norm not in SENTIMENT_LABELS:
+            continue
+        if item_id in labels and labels[item_id] != norm:
+            conflicted.add(item_id)
+        else:
+            labels[item_id] = norm
+    for item_id in conflicted:
+        labels.pop(item_id, None)
+    return labels
+
+
+async def llm_label_batch(client: LLMClient, contents: List[str], video_title: str = '') -> List[Optional[str]]:
+    """把一批评论送 LLM 复核：载荷只含批内短 ID、头尾截断正文和视频标题，不含 rpid/uid/uname。
+
+    Returns:
+        与 contents 同序的四态标签；模型漏答的条目为 None。
+
+    Raises:
+        LLMError: 未配置、超出每日额度、输出截断或接口失败。
+        ValueError: 回复不是约定的 JSON 对象（json.JSONDecodeError 也属于 ValueError）。
+    """
+    from .search import INJECTION_GUARD  # 延迟导入：search 依赖本模块，顶层导入会循环
+
+    ids = [f'c{index}' for index in range(len(contents))]
+    payload: Dict[str, Any] = {'video_title': video_title} if video_title else {}
+    payload['comments'] = [{'id': item_id, 'content': clip_comment_for_llm(text)} for item_id, text in zip(ids, contents)]
+    # 思考模型需要足够大的思考空间，遵照全仓其余模块约定取 max(下限, llm.max_tokens)
+    max_tokens = max(2000, int(configured_max_tokens() or 2000))
+    response = await client.chat_completion(
+        [
+            {'role': 'system', 'content': INJECTION_GUARD + _REFINE_INSTRUCTION},
+            {'role': 'user', 'content': '请按约定复核以下评论。\nDATA_JSON:\n' + json.dumps(payload, ensure_ascii=False)},
+        ],
+        temperature=0.1,
+        max_tokens=max_tokens,
+        module='comment_sentiment_refine',
+    )
+    labels = _parse_refine_labels(extract_reply(response, max_tokens=max_tokens), ids)
+    return [labels.get(item_id) for item_id in ids]
 
 
 class SentimentAnalyzer:
@@ -348,7 +477,7 @@ class SentimentAnalyzer:
             confidence = min(0.5 + positive_score * 0.1, 0.95)
             # 参考 ToSarcasm：负向/争议话题下的短句表面夸奖+问号/语气尾缀，降低置信度提示复核
             if topic and self._CONTROVERSY_TOPIC_RE.search(topic) and self._IRONIC_SURFACE_TAIL_RE.search(content):
-                confidence = min(confidence, 0.55)
+                confidence = min(confidence, _SUSPECT_IRONY_CONFIDENCE)
         elif neg_weight > pos_weight + 1e-6:
             sentiment = 'negative'
             confidence = min(0.5 + negative_score * 0.1, 0.95)

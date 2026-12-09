@@ -434,8 +434,22 @@ class _FakeMonitor:
         self.analyzer = _Analyzer()
         self.deduplicator = _Deduplicator()
         self.sentiment_applied = []
+        self.refine_calls = []
         self.alert_calls = []
         self.saved_records = []
+
+    def _video_title(self, bvid):
+        """返回固定的视频标题。"""
+        return "标题-" + bvid
+
+    def _analyze_with_title(self, comments, video_title):
+        """忽略标题，转交舆情分析替身。"""
+        return self.analyzer.analyze_batch(comments)
+
+    async def _refine_sentiment_with_llm(self, bvid, comments, sentiment, *, video_title, llm_refine_enabled):
+        """记录复核入参，返回带复核统计的新结果，验证下游使用的是复核后的结果。"""
+        self.refine_calls.append((bvid, comments, sentiment, video_title, llm_refine_enabled))
+        return {**sentiment, "llm_refined_count": 1}
 
     def _apply_sentiment_results(self, comments, result):
         """记录舆情结果回写。"""
@@ -444,7 +458,7 @@ class _FakeMonitor:
     async def _detect_alerts(self, bvid, comments, processed, sentiment, *, check_memory_surge):
         """记录预警检测入参并返回告警。"""
         assert not check_memory_surge
-        self.alert_calls.append((bvid, processed))
+        self.alert_calls.append((bvid, processed, sentiment))
         return ["alert-1"]
 
     async def _save_monitoring_record(self, bvid, comments, alerts):
@@ -453,18 +467,20 @@ class _FakeMonitor:
 
 
 def test_collect_targets_runs_full_pipeline(db):
-    """单个目标走完采集→分析→去重→预警→落库全链路。"""
+    """单个目标走完采集→分析→AI 复核→去重→预警→落库全链路，复核开关取自常驻配置。"""
     comments = [{"rpid": 1}, {"rpid": 2}]
     fake = _FakeMonitor(comments)
-    monitor = ResidentCommentMonitor(lambda: fake, config=_FakeConfig())
+    monitor = ResidentCommentMonitor(lambda: fake, config=_FakeConfig({"monitor.llm_refine_enabled": True}))
 
     total = asyncio.run(monitor._collect_targets(["BV1"]))
+    refined = {"positive": 1, "llm_refined_count": 1}
     assert total == 2
     assert fake.collector.calls == ["BV1"]
     assert fake.analyzer.batches == [comments]
-    assert fake.sentiment_applied == [(comments, {"positive": 1})]
+    assert fake.refine_calls == [("BV1", comments, {"positive": 1}, "标题-BV1", True)]
+    assert fake.sentiment_applied == [(comments, refined)]
     assert fake.deduplicator.calls == [comments]
-    assert fake.alert_calls == [("BV1", comments)]
+    assert fake.alert_calls == [("BV1", comments, refined)]
     assert fake.saved_records == [("BV1", 2, ["alert-1"])]
 
 

@@ -249,8 +249,8 @@ def test_brief_attaches_desensitized_local_comment_feedback(db) -> None:
         session.add(video)
         session.flush()
         session.add_all([
-            Comment(rpid="1", video_id=video.id, uid=999001, uname="隐私昵称A", content="节奏太拖了", sentiment="negative", like=88, duplicate_count=3),
-            Comment(rpid="2", video_id=video.id, uid=999002, uname="隐私昵称B", content="干货很足", sentiment="positive", like=120, duplicate_count=1),
+            Comment(rpid="1", video_id=video.id, uid=999001, uname="隐私昵称A", content="节奏太拖了", sentiment="negative", sentiment_score=1.0, like=88, duplicate_count=3),
+            Comment(rpid="2", video_id=video.id, uid=999002, uname="隐私昵称B", content="干货很足", sentiment="positive", sentiment_score=1.0, like=120, duplicate_count=1),
         ])
         session.commit()
     finally:
@@ -270,7 +270,8 @@ def test_brief_attaches_desensitized_local_comment_feedback(db) -> None:
         _run(_brief_service(db).generate(source_type="manual", topic="主题C", comment_bvid="BV1dddddddddd"))
     assert missing.value.code == "BRIEF_COMMENT_NOT_FOUND"
 
-    # 仅采集入库、尚未写回情感标签的评论（全为默认 neutral），也能靠本地词典识别出痛点/亮点
+    # 仅采集入库、尚未写回情感标签的评论（全为默认 neutral），也能靠本地词典识别出痛点/亮点；
+    # 超过第 120 条的低赞已精标 risk 评论也能被分页扫描捞到，不被前 120 条截断漏掉。
     session = db.get_session()
     try:
         v2 = Video(bvid="BV1eeeeeeeee", title="未标情感视频")
@@ -280,12 +281,20 @@ def test_brief_attaches_desensitized_local_comment_feedback(db) -> None:
             Comment(rpid="11", video_id=v2.id, content="真的好垃圾太差了", sentiment="neutral", like=50),
             Comment(rpid="12", video_id=v2.id, content="讲解太棒很喜欢", sentiment="neutral", like=60),
         ])
+        v3 = Video(bvid="BV1fffffffff", title="低赞高危视频")
+        session.add(v3)
+        session.flush()
+        filler = [Comment(rpid=f"f{i}", video_id=v3.id, content="前排打卡", sentiment="neutral", sentiment_score=1.0, like=100 - (i % 50)) for i in range(125)]
+        low_like_risk = Comment(rpid="f_risk", video_id=v3.id, content="涉嫌抄袭已实锤", sentiment="risk", sentiment_score=1.0, like=1)
+        session.add_all([*filler, low_like_risk])
         session.commit()
     finally:
         session.close()
     tpl = _run(_brief_service(db).generate(source_type="manual", topic="主题D", comment_bvid="BV1eeeeeeeee"))
     assert any("垃圾" in r for r in tpl["brief"]["risks"])
     assert any("太棒" in i for i in tpl["brief"]["interaction_design"])
+    tpl3 = _run(_brief_service(db).generate(source_type="manual", topic="主题E", comment_bvid="BV1fffffffff"))
+    assert any("抄袭" in r for r in tpl3["brief"]["risks"])
 
 
 def test_render_brief_markdown_sections() -> None:

@@ -336,6 +336,11 @@ function buildSingleVideoMonitorHtml(result, sentiment) {
         `;
     }
 
+    const llmRefinedCount = Number(result.llm_refined_count);
+    if (llmRefinedCount > 0) {
+        html += `<p>AI 复核疑难评论: ${llmRefinedCount} 条（改判 ${Number(result.llm_changed_count) || 0} 条）</p>`;
+    }
+
     // 保留原有逐条预警展示，并对级别及消息执行转义。
     if (Array.isArray(result.alerts) && result.alerts.length > 0) {
         html += '<h4 class="monitor-danger">预警信息</h4>';

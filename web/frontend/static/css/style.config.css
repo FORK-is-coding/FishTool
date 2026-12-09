@@ -210,6 +210,28 @@
     box-shadow: 0 -1px 0 var(--paper-3);
 }
 
+.config-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.config-toggle-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0;
+}
+
+.config-toggle-row input[type="checkbox"] {
+    width: auto;
+    height: auto;
+}
+
+.config-inline-status {
+    color: var(--danger-color, #c0392b);
+}
+
 .guide-summary {
     display: flex;
     align-items: center;

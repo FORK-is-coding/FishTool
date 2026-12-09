@@ -694,7 +694,16 @@ class ResidentCommentMonitor:
                     session_factory=get_session,
                 )
                 if comments:
-                    sentiment = monitor.analyzer.analyze_batch(detection_comments)
+                    # 增量分页可能返回跨页重复 rpid，分析和统计前先按规范化 rpid 稳定去重，避免分布和预警错位。
+                    deduped_comments = monitor.collector._merge_comments_by_rpid(comments) if hasattr(monitor.collector, '_merge_comments_by_rpid') else comments
+                    detection_comments, _ = filter_noise_comments(deduped_comments, monitor.noise_rules)
+                    # 标题作话题语境；已落库 AI 精标优先，开关开启时疑难评论再送 LLM 复核（失败保留规则标签）。
+                    video_title = monitor._video_title(bvid)
+                    sentiment = monitor._analyze_with_title(detection_comments, video_title)
+                    sentiment = await monitor._refine_sentiment_with_llm(
+                        bvid, detection_comments, sentiment, video_title=video_title,
+                        llm_refine_enabled=(self.config.get("monitor.llm_refine_enabled", False) is True),
+                    )
                     monitor._apply_sentiment_results(detection_comments, sentiment)
                     processed = monitor.deduplicator.deduplicate(detection_comments)['deduplicated_comments']
                     alerts = await monitor._detect_alerts(
@@ -702,8 +711,8 @@ class ResidentCommentMonitor:
                     )
                     if surge_alert:
                         alerts.append(surge_alert)
-                    await monitor._save_monitoring_record(bvid, comments, alerts)
-                    total += len(comments)
+                    await monitor._save_monitoring_record(bvid, deduped_comments, alerts)
+                    total += len(deduped_comments)
             except Exception as exc:
                 # CancelledError 不是 Exception 子类，停止监控时仍会正常上抛。
                 logger.exception("评论常驻采集目标失败 bvid=%s，继续处理下一个目标", bvid)

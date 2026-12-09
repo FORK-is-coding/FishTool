@@ -291,18 +291,30 @@ def test_dashboard_with_seeded_video(client, db, monkeypatch):
         video = Video(bvid="BV1DASH", title="大屏视频")
         session.add(video)
         session.commit()
-        session.add(
+        session.add_all([
             Comment(
                 rpid="d-1",
                 video_id=video.id,
                 uid=1,
                 uname="观众",
-                content="不错",
+                content="真的太差太垃圾了",
                 ctime=datetime(2030, 1, 1, 12, 0, 0),
                 like=3,
-                sentiment="positive",
-            )
-        )
+                sentiment="neutral",
+                sentiment_score=1.0,
+            ),
+            Comment(
+                rpid="d-2",
+                video_id=video.id,
+                uid=2,
+                uname="观众2",
+                content="真的太差太垃圾了",
+                ctime=datetime(2030, 1, 1, 12, 1, 0),
+                like=1,
+                sentiment="neutral",
+                sentiment_score=None,
+            ),
+        ])
         session.commit()
     finally:
         session.close()
@@ -322,7 +334,8 @@ def test_dashboard_with_seeded_video(client, db, monkeypatch):
         assert closed.is_set()
         assert threading.get_ident() != loop_thread
         assert loop_progressed.wait(1), "去重阻塞了事件循环"
-        assert comments[0]["content"] == "不错"
+        by_rpid = {item["rpid"]: item["sentiment"] for item in comments}
+        assert by_rpid == {"d-1": "neutral", "d-2": "negative"}
         return None
 
     async def advance_loop():

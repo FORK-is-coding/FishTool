@@ -124,13 +124,30 @@ def test_save_creates_video_comments_and_checkpoint(db):
 
 
 def test_save_reuses_existing_video_record(db):
-    """视频已存在时不再新建占位记录，评论挂在原视频下。"""
-    video_id = seed_video(db)
+    """视频已存在时不再新建占位记录，评论挂在原视频下，且真实标题不被空标题缓存覆盖。"""
+    video_id = seed_video(db, title="原真实标题")
 
     run(build_collector()._save_comments_to_db(BVID, [make_comment(9)]))
 
-    assert len(query(db, Video)) == 1
+    videos = query(db, Video)
+    assert len(videos) == 1
+    assert videos[0].title == "原真实标题"
     assert query(db, Comment)[0].video_id == video_id
+
+
+def test_save_updates_placeholder_title_from_collector_cache(db):
+    """采集到真实标题时创建实名视频，并能原位替换旧的占位标题。"""
+    collector = build_collector()
+    collector._video_titles[BVID] = "真实投稿标题"
+    run(collector._save_comments_to_db(BVID, [make_comment(1)]))
+    assert query(db, Video)[0].title == "真实投稿标题"
+
+    bvid2 = "BV1placeholder"
+    seed_video(db, bvid=bvid2, title=f"视频_{bvid2}")
+    collector._video_titles[bvid2] = "补齐后的真标题"
+    run(collector._save_comments_to_db(bvid2, [make_comment(2)]))
+    videos = {v.bvid: v.title for v in query(db, Video)}
+    assert videos[bvid2] == "补齐后的真标题"
 
 
 def test_save_deduplicates_rpids_within_same_batch(db):

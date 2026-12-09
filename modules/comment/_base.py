@@ -4,19 +4,74 @@
 拆分自 monitor.py 原始 L79-L346（类常量 + 初始化 + 基础方法）。
 类常量与 __init__ 必须保留在继承链首位，确保实例化时先初始化。
 """
-from typing import List, Dict, Any, Optional, Set
+from typing import List, Dict, Any, Optional, Set, Tuple
 from datetime import datetime, timedelta
 from collections import deque
 import logging
 
+from sqlalchemy.exc import SQLAlchemyError
+
 from bilibili.api import BilibiliAPI
+from core.config import config
+from core.database import Comment, Video, get_session
+from core.exceptions import LLMError
 from llm.client import LLMClient
 from core.logger import get_logger
 from .collector import CommentCollector
 from .deduplicator import CommentDeduplicator
-from .sentiment import SentimentAnalyzer
+from .sentiment import SENTIMENT_LABELS, SentimentAnalyzer, is_llm_refine_candidate, llm_label_batch
 
 logger = get_logger(__name__)
+
+# rpid IN 查询分批大小：兼容旧 SQLite 的绑定参数上限（与 storage_mixin 一致）。
+_RPID_CHUNK = 500
+
+
+def _load_video_title(bvid: str) -> str:
+    """短会话读取 Video.title，读完立即关闭会话。"""
+    session = get_session()
+    try:
+        row = session.query(Video.title).filter(Video.bvid == bvid).first()
+    finally:
+        session.close()
+    return str(row[0] or '').strip() if row else ''
+
+
+def _load_stored_labels(rpids: List[str]) -> Dict[str, Tuple[str, float]]:
+    """短会话读取已落库的 AI 精标（sentiment_score 非空且标签合法），读完立即关闭会话。"""
+    stored: Dict[str, Tuple[str, float]] = {}
+    session = get_session()
+    try:
+        for start in range(0, len(rpids), _RPID_CHUNK):
+            rows = (
+                session.query(Comment.rpid, Comment.sentiment, Comment.sentiment_score)
+                .filter(Comment.rpid.in_(rpids[start:start + _RPID_CHUNK]), Comment.sentiment_score.isnot(None))
+                .all()
+            )
+            stored.update({rpid: (label, float(score)) for rpid, label, score in rows if label in SENTIMENT_LABELS})
+    finally:
+        session.close()
+    return stored
+
+
+def _persist_refined_labels(labels: Dict[str, str]) -> int:
+    """短会话按标签分组条件回写：只更新 sentiment_score 仍为 NULL 的行；返回实际更新行数（已被他处精标的不重算）。"""
+    rpids_by_label: Dict[str, List[str]] = {}
+    for rpid, label in labels.items():
+        rpids_by_label.setdefault(label, []).append(rpid)
+    updated = 0
+    session = get_session()
+    try:
+        for label, rpids in rpids_by_label.items():
+            for start in range(0, len(rpids), _RPID_CHUNK):
+                updated += session.query(Comment).filter(
+                    Comment.rpid.in_(rpids[start:start + _RPID_CHUNK]),
+                    Comment.sentiment_score.is_(None),
+                ).update({Comment.sentiment: label, Comment.sentiment_score: 1.0}, synchronize_session=False)
+        session.commit()
+    finally:
+        session.close()
+    return int(updated)
 
 
 class MonitorBaseMixin:
@@ -27,6 +82,10 @@ class MonitorBaseMixin:
     COMMENT_SURGE_THRESHOLD = 2.0   # 评论数突增2倍预警
 
     RISK_COUNT_THRESHOLD = 5        # 风险评论超过5条预警
+
+    MAX_REFINE_PER_RUN = 100        # 单次监控最多取 100 条候选送 AI 复核（按点赞降序），限制全量采集的耗时与费用
+
+    REFINE_BATCH_SIZE = 20          # 每次 LLM 请求复核的评论条数
 
     def __init__(self,
                  api: BilibiliAPI,
@@ -63,6 +122,131 @@ class MonitorBaseMixin:
         self.noise_rules: List[str] = []
         self.alert_dedupe_window_hours: int = 0
 
+    def _video_title(self, bvid: str) -> str:
+        """取视频真实标题作情感话题语境：采集器缓存优先，其次短会话查库；占位标题视为无标题。"""
+        titles = getattr(self.collector, '_video_titles', None) or {}
+        title = str(titles.get(bvid) or '').strip()
+        if not title:
+            try:
+                title = _load_video_title(bvid)
+            except SQLAlchemyError as exc:
+                logger.warning("读取视频标题失败，按无标题继续 bvid=%s: %s", bvid, exc)
+        return '' if title == f'视频_{bvid}' else title
+
+    def _analyze_with_title(self, comments: List[Dict[str, Any]], video_title: str) -> Dict[str, Any]:
+        """规则批量分析；有真实标题时临时作为缺语境评论的 topic，触发争议话题反讽降置信。
+
+        直接传入原列表，分析后移除临时字段，评论列表与元素引用都保持不变。
+        """
+        tagged = [c for c in comments if video_title and 'topic' not in c and 'video_title' not in c]
+        for comment in tagged:
+            comment['topic'] = video_title
+        try:
+            return self.analyzer.analyze_batch(comments)
+        finally:
+            for comment in tagged:
+                del comment['topic']
+
+    async def _refine_sentiment_with_llm(self,
+                                         bvid: str,
+                                         comments: List[Dict[str, Any]],
+                                         sentiment_result: Optional[Dict[str, Any]], *,
+                                         video_title: str = '',
+                                         llm_refine_enabled: Optional[bool] = None) -> Optional[Dict[str, Any]]:
+        """复用已落库 AI 精标，按开关把疑难评论送 LLM 复核，再重算情感分布与占比。
+
+        两段数据库访问都是用完即关的短会话，LLM 请求期间不持有会话；
+        LLM 失败只记警告并保留规则标签，不中断监控。
+
+        Args:
+            bvid: 视频 BV 号（日志用）。
+            comments: 与 sentiment_result 同批的原始评论。
+            sentiment_result: analyze_batch 的返回值，原地更新。
+            video_title: 视频真实标题，随评论送审作反讽语境。
+            llm_refine_enabled: 显式开关；None 时读取 monitor.llm_refine_enabled。
+
+        Returns:
+            更新后的 sentiment_result，新增 llm_refined_count（AI 复核条数）与 llm_changed_count（改判条数）。
+        """
+        if not comments or not sentiment_result or 'analyzed_comments' not in sentiment_result:
+            return sentiment_result
+        analyzed = sentiment_result['analyzed_comments']
+        analyses = {str(item.get('rpid')): item for item in analyzed if item.get('rpid') is not None}
+        try:
+            stored = _load_stored_labels(list(analyses))
+        except SQLAlchemyError as exc:
+            logger.warning("读取已落库 AI 精标失败，本次保留规则标签 bvid=%s: %s", bvid, exc)
+            return sentiment_result
+        # 已有 AI 精标优先于规则结果：重复采集不覆盖，也不再次送审。
+        for rpid, (label, score) in stored.items():
+            analyses[rpid].update(sentiment=label, confidence=score)
+
+        refined: Dict[str, str] = {}
+        raw_enabled = config.get('monitor.llm_refine_enabled', False) if llm_refine_enabled is None else llm_refine_enabled
+        # 严格只认布尔 True，防止配置文件里手填 "false" 等非空字符串被当成真开启外发
+        if (raw_enabled is True) and self.llm_client is not None:
+            candidates = [
+                comment for comment in comments
+                if str(comment.get('rpid')) in analyses and str(comment.get('rpid')) not in stored
+                and is_llm_refine_candidate(comment, analyses[str(comment.get('rpid'))])
+            ]
+            refined = await self._request_llm_labels(bvid, candidates, video_title)
+
+        persisted_count = 0
+        changed = 0
+        if refined:
+            try:
+                persisted_count = _persist_refined_labels(refined)
+                # 若并发竞态导致部分行已被另一任务抢先写入，按库内胜出标签重读同步，保证内存与数据库一致
+                if persisted_count < len(refined):
+                    winners = _load_stored_labels(list(refined))
+                else:
+                    winners = {}
+            except SQLAlchemyError as exc:
+                logger.warning("AI 复核结果落库失败，仅本次监控生效 bvid=%s: %s", bvid, exc)
+                winners = {}
+            for rpid, label in refined.items():
+                final_label, final_score = winners.get(rpid, (label, 1.0))
+                if analyses[rpid].get('sentiment') != final_label:
+                    changed += 1
+                analyses[rpid].update(sentiment=final_label, confidence=final_score)
+            logger.info("评论 AI 复核完成 bvid=%s 复核=%d 落库=%d 改判=%d", bvid, len(refined), persisted_count, changed)
+
+        counts = {label: 0 for label in SENTIMENT_LABELS}
+        for item in analyzed:
+            label = item.get('sentiment')
+            counts[label if label in counts else 'neutral'] += 1
+        total = len(analyzed)
+        sentiment_result['sentiment_distribution'] = counts
+        for label in SENTIMENT_LABELS:
+            sentiment_result[f'{label}_ratio'] = counts[label] / total if total else 0
+        sentiment_result['llm_refined_count'] = len(refined)
+        sentiment_result['llm_changed_count'] = changed
+        return sentiment_result
+
+    async def _request_llm_labels(self, bvid: str, candidates: List[Dict[str, Any]], video_title: str) -> Dict[str, str]:
+        """取点赞最高的 MAX_REFINE_PER_RUN 条候选，按归一化正文精确分组，每组送 1 条代表，结果回填同组全部 rpid。"""
+        ranked = sorted(candidates, key=lambda item: int(item.get('like') or 0), reverse=True)[:self.MAX_REFINE_PER_RUN]
+        groups: Dict[str, Tuple[str, List[str]]] = {}
+        for comment in ranked:
+            content = str(comment.get('content') or '')
+            groups.setdefault(self.deduplicator._normalize_content(content), (content, []))[1].append(str(comment['rpid']))
+
+        refined: Dict[str, str] = {}
+        items = list(groups.values())
+        for start in range(0, len(items), self.REFINE_BATCH_SIZE):
+            batch = items[start:start + self.REFINE_BATCH_SIZE]
+            try:
+                labels = await llm_label_batch(self.llm_client, [content for content, _ in batch], video_title)
+            except (LLMError, ValueError, TypeError, KeyError) as exc:
+                # json.JSONDecodeError 属于 ValueError；失败后不再请求剩余批次，未复核评论保留规则标签。
+                logger.warning("评论 AI 复核失败，剩余评论保留规则标签 bvid=%s: %s", bvid, exc)
+                break
+            for (_, rpids), label in zip(batch, labels):
+                if label:
+                    refined.update(dict.fromkeys(rpids, label))
+        return refined
+
     @staticmethod
     def _apply_sentiment_results(comments: List[Dict[str, Any]], sentiment_result: Dict[str, Any]) -> None:
         """将情感分析结果按评论 ID 回写，保证后续统计读取到真实标签。
@@ -81,6 +265,7 @@ class MonitorBaseMixin:
             if not analysis:
                 continue
             comment['sentiment'] = analysis.get('sentiment') or 'neutral'
+            # 内存字典供当次可视化/预警参考规则置信度；库里同名的 sentiment_score 仅由 _persist_refined_labels 写入。
             comment['sentiment_score'] = analysis.get('confidence', 0)
             comment['matched_keywords'] = analysis.get('matched_keywords', {})
 

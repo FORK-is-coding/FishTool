@@ -113,6 +113,7 @@ function refreshPageOnEnter(pageName) {
     // 每次进入配置页都刷新模型列表，确保 Base URL 变更后内容及时更新。
     if (pageName === 'config') {
         loadLLMConfig();
+        if (typeof loadMonitorLLMRefineConfig === 'function') loadMonitorLLMRefineConfig();
         if (typeof loadLLMUsage === 'function') loadLLMUsage();
     }
 

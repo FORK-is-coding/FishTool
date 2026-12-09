@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/static/css/style.base.css?v=split-20260824-ui20261101-v029ui20261101-dark20261115-navcue20261202-v037-nodot20261207-noflexgap20261208">
 <link rel="stylesheet" href="/static/css/style.pages.css?v=ui-20261026-ui20261101-dark20261115-v037-noflexgap20261208">
 <link rel="stylesheet" href="/static/css/style.log.css?v=progress-20261026-ui20261101-dark20261115">
-<link rel="stylesheet" href="/static/css/style.config.css?v=split-20260824-ui20261101-dark20261115-v037">
+<link rel="stylesheet" href="/static/css/style.config.css?v=split-20260824-ui20261101-dark20261115-v037-refine20261208">
 <link rel="stylesheet" href="/static/css/style.comment.css?v=progress-20261026-ui20261101-dark20261115-nodot20261207">
 <link rel="stylesheet" href="/static/css/style.comment.semantic.css?v=semantic-20261102-budget20261104-dark20261115-v037-noflexgap20261208">
 <link rel="stylesheet" href="/static/css/style.comment.search.css?v=commentsearch20261202-v037">
@@ -948,6 +948,18 @@
                                 </div>
                                 <small>每次 AI 回复最多生成的 token 数。AI 自诊等功能提示“未按 JSON 返回”或输出被截断时调大；开启思考模式的模型，思考过程也计入这个上限。超过模型支持的最大值时服务商会报错。</small>
                             </div>
+                            <!-- 评论监控疑难评论复核：独立保存，不改变词典规则。 -->
+                            <div class="form-group config-sub-group">
+                                <div class="config-toggle-row">
+                                    <label for="monitor-llm-refine-enabled">
+                                        <input type="checkbox" id="monitor-llm-refine-enabled">
+                                        评论监控 · 疑难评论 AI 复核
+                                    </label>
+                                    <button id="save-monitor-llm-refine-btn" class="btn btn-secondary" type="button" onclick="saveMonitorLLMRefineConfig()">保存开关</button>
+                                </div>
+                                <small id="monitor-llm-refine-status" class="config-inline-status" aria-live="polite"></small>
+                                <small>默认关闭。开启后，评论监控会将规则判不准的长评、正负冲突或可疑反讽正文与视频标题发送至你配置的 AI 模型复核；复核成功落库的结果会保存，之后不再重复送审（词典规则本身不会因此改变）。</small>
+                            </div>
                         </section>
 
                         <details id="ai-guide-collapse" class="section ai-guide-card">
@@ -1579,14 +1591,14 @@
     <!-- ECharts 固定为本地静态资源，断网环境不依赖 CDN。 -->
     <script src="/static/vendor/echarts.min.js"></script>
     <!-- 版本参数用于让 8000 端口加载本次弹窗修复后的脚本，避免旧 JS 缓存导致 onclick 无响应。 -->
-    <script src="/static/js/app.core.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-video20261201-creator20261201-navcue20261202-v037-noflexgap20261208"></script>
+<script src="/static/js/app.core.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-video20261201-creator20261201-navcue20261202-v037-noflexgap20261208-refine20261208"></script>
 <!-- 开场动画控制器：three.js 与 LOGO 数据只在播放完整版时按需加载。 -->
 <script src="/static/js/app.intro.js?v=ui20261101-v029ui20261101-v030-v031-v035-v038" data-three="/static/vendor/three.min.js?v=r160" data-logo="/static/intro/logo-mark.js?v=ui20261101"></script>
 <script src="/static/js/app.hotspot.js?v=progress-20261026-fix20261027-fix20261030-ui20261101-fix20261107-dark20261115-v037-flow20261207"></script>
 <!-- 第三批 g：事件工作台 / 机会列表 / 证据回看 / 最小反馈（新增脚本，不改既有结构）。 -->
 <script src="/static/js/app.events.js?v=batch3h-20261003-fix20261027-fix20261107"></script>
-<script src="/static/js/app.comment.js?v=progress-20261026-ui20261101-semantic20261102-budget20261104-dark20261115-v037"></script>
-<script src="/static/js/app.config.js?v=split-20260824-fix20261030-fix20261107-v037-logui20261207"></script>
+<script src="/static/js/app.comment.js?v=progress-20261026-ui20261101-semantic20261102-budget20261104-dark20261115-v037-refine20261208"></script>
+<script src="/static/js/app.config.js?v=split-20260824-fix20261030-fix20261107-v037-logui20261207-refine20261208"></script>
 <script src="/static/js/app.up.js?v=report5-20261026-fix20261027-ui20261101-dark20261115-v037"></script>
 <script src="/static/js/app.auth.js?v=split-20260824-fix20261027-fix20261030-ui20261101-v029ui20261101-v037"></script>
 <script src="/static/js/app.lottery.js?v=welcomefix-20261026-fix20261027-fix20261030-v029ui20261101-fix20261107-commentmode20261109-v037"></script>

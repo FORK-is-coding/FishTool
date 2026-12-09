@@ -1,6 +1,8 @@
 // ===== app.config.js —— 拆分自 app.js（配置管理：LLM配置 / 日志查看），原始行 L790-L1019 =====
 // ============ 配置管理 ============
 
+let monitorLLMRefineBusy = false;
+
 // 将模型输入切换为手填框，保证模型接口不可用时仍能保存自定义模型名。
 function useManualModelInput(message = '') {
     const input = document.getElementById('llm-model');
@@ -85,6 +87,53 @@ async function loadLLMConfig() {
     } catch (error) {
         console.error('加载 AI 大模型配置失败:', error);
         useManualModelInput('配置读取失败，当前支持手动填写。');
+    }
+}
+
+// 读取评论监控疑难评论 AI 复核开关；接口失败时就地提示且不弹打断性模态框。
+async function loadMonitorLLMRefineConfig() {
+    const checkbox = document.getElementById('monitor-llm-refine-enabled');
+    const button = document.getElementById('save-monitor-llm-refine-btn');
+    const status = document.getElementById('monitor-llm-refine-status');
+    if (!checkbox || !button || monitorLLMRefineBusy) return;
+    monitorLLMRefineBusy = true;
+    checkbox.disabled = button.disabled = true;
+    if (status) status.textContent = '';
+    try {
+        const data = await apiRequest('/config/', {}, false);
+        checkbox.defaultChecked = checkbox.checked = data.config?.monitor?.llm_refine_enabled === true;
+        checkbox.disabled = button.disabled = false;
+    } catch (error) {
+        if (status) status.textContent = `开关状态读取失败：${error.message}`;
+    } finally {
+        monitorLLMRefineBusy = false;
+    }
+}
+
+// 保存评论监控疑难评论 AI 复核开关，按后端返回实际生效值回显，失败时恢复最近一次已保存状态。
+async function saveMonitorLLMRefineConfig() {
+    const checkbox = document.getElementById('monitor-llm-refine-enabled');
+    const button = document.getElementById('save-monitor-llm-refine-btn');
+    const status = document.getElementById('monitor-llm-refine-status');
+    if (!checkbox || !button || button.disabled || monitorLLMRefineBusy) return;
+    const nextValue = Boolean(checkbox.checked);
+    monitorLLMRefineBusy = true;
+    checkbox.disabled = button.disabled = true;
+    try {
+        const resp = await apiRequest('/config/', {
+            method: 'PUT',
+            body: JSON.stringify({ key: 'monitor.llm_refine_enabled', value: nextValue })
+        }, false);
+        const effective = typeof resp?.value === 'boolean' ? resp.value : nextValue;
+        checkbox.defaultChecked = checkbox.checked = effective;
+        if (status) status.textContent = '';
+        showAppAlert(effective ? '已开启疑难评论 AI 复核' : '已关闭疑难评论 AI 复核');
+    } catch (error) {
+        checkbox.checked = checkbox.defaultChecked;
+        showAppAlert(`保存失败: ${error.message}`);
+    } finally {
+        checkbox.disabled = button.disabled = false;
+        monitorLLMRefineBusy = false;
     }
 }
 

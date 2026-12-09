@@ -65,6 +65,8 @@ class CommentCollectorBase:
             'warning': None,
         }
         self._cursor_cache: Dict[str, Any] = {}
+        # 按 bvid 缓存视频真实标题（由 _get_video_oid 顺带记录），避免并发采集或占位标题串台。
+        self._video_titles: Dict[str, str] = {}
 
     def _update_progress(self, bvid: str, **fields: Any) -> None:
         """更新采集进度（内存态，供前端进度条轮询）。
