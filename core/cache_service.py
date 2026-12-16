@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 import time
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any
 
@@ -28,7 +29,8 @@ class CacheService:
             with cls._instance_lock:
                 if cls._instance is None:
                     cls._instance = super().__new__(cls)
-                    cls._instance._items = {}
+                    cls._instance._items = OrderedDict()
+                    cls._instance._max_size = 2048
                     cls._instance._lock = threading.RLock()
         return cls._instance
 
@@ -40,8 +42,17 @@ class CacheService:
     def set(self, key: str, value: Any, ttl: int = 3600) -> None:
         """写入带过期时间的缓存值。"""
         self._validate_key(key)
+        now = time.monotonic()
         with self._lock:
-            self._items[key] = _Entry(value=value, expires_at=time.monotonic() + max(1, ttl))
+            if key in self._items:
+                self._items.move_to_end(key)
+            self._items[key] = _Entry(value=value, expires_at=now + max(1, ttl))
+            if len(self._items) > self._max_size:
+                expired = [k for k, v in self._items.items() if v.expires_at <= now]
+                for k in expired:
+                    self._items.pop(k, None)
+                while len(self._items) > self._max_size:
+                    self._items.popitem(last=False)
 
     def get(self, key: str, default: Any = None) -> Any:
         """读取缓存，过期或不存在时返回默认值。"""
@@ -53,6 +64,7 @@ class CacheService:
             if entry.expires_at <= time.monotonic():
                 self._items.pop(key, None)
                 return default
+            self._items.move_to_end(key)
             return entry.value
 
     def delete(self, key: str) -> None:
